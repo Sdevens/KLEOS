@@ -10,7 +10,7 @@ namespace SurvivalGame.Combat
     {
         [Header("Drawing")]
         [Tooltip("Time to reach full draw, in seconds.")]
-        [SerializeField, Min(0.05f)] private float _drawTime = 0.8f;
+        [SerializeField, Min(0.05f)] private float _drawTime = 1.2f;
         [Tooltip("Letting go with less draw than this cancels instead of shooting. 0 to 1.")]
         [SerializeField, Range(0f, 1f)] private float _minDraw = 0.2f;
         [Tooltip("Pause after a shot before the next draw can start, in seconds.")]
@@ -43,7 +43,7 @@ namespace SurvivalGame.Combat
         [SerializeField, Min(1f)] private float _minArrowSpeed = 25f;
         [SerializeField, Min(1f)] private float _maxArrowSpeed = 65f;
         [Tooltip("Downward pull on arrows, in meters per second squared.")]
-        [SerializeField, Min(0f)] private float _arrowGravity = 9.81f;
+        [SerializeField, Min(0f)] private float _arrowGravity = 4.9f;
         [Tooltip("Arrows that hit nothing disappear after this long, in seconds.")]
         [SerializeField, Min(0.5f)] private float _maxFlightTime = 5f;
         [Tooltip("How long arrows stay stuck where they land, in seconds.")]

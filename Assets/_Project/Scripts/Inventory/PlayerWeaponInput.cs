@@ -13,16 +13,26 @@ namespace SurvivalGame.Inventory
     [DefaultExecutionOrder(-8)] // Switch first, so combat sees the new weapon this frame.
     public class PlayerWeaponInput : NetworkBehaviour
     {
+        // Some computers report one wheel click as 1, others as 120.
+        private const float LargeScrollStep = 120f;
+
         [SerializeField] private InputActionAsset _inputActions;
 
-        [Tooltip("Shortest time between scroll switches, so one flick doesn't switch twice, in seconds.")]
-        [SerializeField, Min(0f)] private float _scrollCooldown = 0.15f;
+        [Header("Scroll wheel")]
+        [Tooltip("Wheel clicks needed to switch weapon. Higher is less sensitive.")]
+        [SerializeField, Min(0.5f)] private float _clicksPerSwitch = 2f;
+        [Tooltip("Scrolling is ignored for this long after a switch, so one flick can't switch twice, in seconds.")]
+        [SerializeField, Min(0f)] private float _scrollCooldown = 0.3f;
+        [Tooltip("Half-finished scrolling is forgotten after this long without moving the wheel, in seconds.")]
+        [SerializeField, Min(0f)] private float _scrollForgetTime = 0.4f;
 
         private PlayerWeapons _weapons;
         private PlayerLook _look;
         private InputAction _swordAction;
         private InputAction _bowAction;
         private InputAction _scrollAction;
+        private float _scrolled;
+        private float _lastScrollTime;
         private float _nextScrollTime;
 
         private void Awake()
@@ -71,11 +81,36 @@ namespace SurvivalGame.Inventory
                 _weapons.Select(WeaponType.Bow);
             }
 
+            UpdateScroll();
+        }
+
+        private void UpdateScroll()
+        {
             float scroll = _scrollAction.ReadValue<float>();
-            if (scroll != 0f && Time.time >= _nextScrollTime)
+            if (scroll == 0f || Time.time < _nextScrollTime)
             {
+                return;
+            }
+
+            if (Mathf.Abs(scroll) >= LargeScrollStep * 0.5f)
+            {
+                scroll /= LargeScrollStep;
+            }
+
+            // Start counting again after a pause or a change of direction.
+            if (Time.time - _lastScrollTime > _scrollForgetTime || scroll * _scrolled < 0f)
+            {
+                _scrolled = 0f;
+            }
+
+            _lastScrollTime = Time.time;
+            _scrolled += scroll;
+
+            if (Mathf.Abs(_scrolled) >= _clicksPerSwitch)
+            {
+                _weapons.Cycle(_scrolled > 0f ? -1 : 1);
+                _scrolled = 0f;
                 _nextScrollTime = Time.time + _scrollCooldown;
-                _weapons.Cycle(scroll > 0f ? -1 : 1);
             }
         }
     }

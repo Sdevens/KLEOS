@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0b1d71d519c834e46983c62cf05ec8d0, type: 3}
   m_Name: Bow
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Combat.BowWeapon
-  _drawTime: 0.8
+  _drawTime: 1.2
   _minDraw: 0.2
   _shotCooldown: 0.35
   _drawingMoveMultiplier: 0.55
@@ -28,6 +28,6 @@ MonoBehaviour:
   _knockback: 2
   _minArrowSpeed: 25
   _maxArrowSpeed: 65
-  _arrowGravity: 9.81
+  _arrowGravity: 4.9
   _maxFlightTime: 5
   _stuckTime: 6

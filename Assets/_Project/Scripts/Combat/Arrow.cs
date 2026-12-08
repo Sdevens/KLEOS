@@ -36,6 +36,7 @@ namespace SurvivalGame.Combat
         private HitTarget _shooterTarget;
         private byte _id;
         private float _rewind;
+        private bool _shooterIsHost;
 
         private Health _stuckInHealth;
         private bool _stuckInWasDead;
@@ -52,11 +53,13 @@ namespace SurvivalGame.Combat
         }
 
         /// <summary>Host only: lets this copy of the arrow hit things for real.</summary>
-        public void MakeAuthoritative(PlayerBow shooter, byte id, HitTarget shooterTarget, float rewind)
+        public void MakeAuthoritative(PlayerBow shooter, byte id, HitTarget shooterTarget, bool shooterIsHost,
+            float rewind)
         {
             _shooter = shooter;
             _id = id;
             _shooterTarget = shooterTarget;
+            _shooterIsHost = shooterIsHost;
             _rewind = rewind;
         }
 
@@ -170,7 +173,7 @@ namespace SurvivalGame.Combat
                     continue;
                 }
 
-                Vector3 feet = target.GetPositionAgo(_rewind);
+                Vector3 feet = target.GetPositionSeenBy(_shooterIsHost, _rewind);
                 if (TryEnter(target, feet, from, direction, length, out float distance) && distance < closestDistance)
                 {
                     closest = target;

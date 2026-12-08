@@ -4,7 +4,7 @@ using UnityEngine;
 namespace SurvivalGame.Combat
 {
     /// <summary>
-    /// A practice target. Never dies, never moves, and shows how much damage each hit did.
+    /// A practice target. Never dies and shows how much damage each hit did.
     /// </summary>
     [RequireComponent(typeof(CapsuleCollider))]
     [RequireComponent(typeof(HitFlash))]

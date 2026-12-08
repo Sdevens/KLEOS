@@ -71,6 +71,13 @@ namespace SurvivalGame.Combat
             base.OnDestroy();
         }
 
+        /// <summary>Host only: where an attacker saw this target, for judging their hit.</summary>
+        public Vector3 GetPositionSeenBy(bool attackerIsHost, float rewind)
+        {
+            // The host moves its own bots, so on the host's screen they are not behind at all.
+            return attackerIsHost && IsOwnedByServer ? LatestPosition : GetPositionAgo(rewind);
+        }
+
         /// <summary>Host only: where this target was a moment ago.</summary>
         public Vector3 GetPositionAgo(float seconds)
         {

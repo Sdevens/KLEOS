@@ -140,7 +140,7 @@ namespace SurvivalGame.Combat
 
         public bool TryStartDraw()
         {
-            if (!IsOwner || IsDrawing || !CanUseBow || _quiver.Count <= 0 || Time.time < _readyTime)
+            if (!IsOwner || IsDrawing || !CanUseBow || !_quiver.HasArrows || Time.time < _readyTime)
             {
                 return false;
             }
@@ -236,7 +236,7 @@ namespace SurvivalGame.Combat
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
         private void RequestDrawRpc()
         {
-            if (!CanUseBow || _quiver.Count <= 0 || Time.time < _readyTime - _timingTolerance)
+            if (!CanUseBow || !_quiver.HasArrows || Time.time < _readyTime - _timingTolerance)
             {
                 RefuseDrawRpc();
                 return;
@@ -282,7 +282,7 @@ namespace SurvivalGame.Combat
 
             _shotDamage[shotId] = _bow.GetDamage(draw);
             Arrow arrow = SpawnArrow(shotId, origin, velocity);
-            arrow.MakeAuthoritative(this, shotId, _self, _lag.GetRewind());
+            arrow.MakeAuthoritative(this, shotId, _self, IsOwnedByServer, _lag.GetRewind());
 
             Fired?.Invoke();
             ShowShotRpc(shotId, origin, velocity);

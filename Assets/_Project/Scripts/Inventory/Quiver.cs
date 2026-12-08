@@ -10,6 +10,8 @@ namespace SurvivalGame.Inventory
     public class Quiver : NetworkBehaviour
     {
         [SerializeField, Min(0)] private int _startingArrows = 20;
+        [Tooltip("TESTING: shooting never uses up arrows.")]
+        [SerializeField] private bool _infiniteArrows;
 
         private readonly NetworkVariable<int> _count = new NetworkVariable<int>(
             readPerm: NetworkVariableReadPermission.Owner);
@@ -18,6 +20,10 @@ namespace SurvivalGame.Inventory
         public event Action Changed;
 
         public int Count => _count.Value;
+
+        public bool IsInfinite => _infiniteArrows;
+
+        public bool HasArrows => _infiniteArrows || _count.Value > 0;
 
         public override void OnNetworkSpawn()
         {
@@ -37,12 +43,16 @@ namespace SurvivalGame.Inventory
         /// <summary>Host only: takes one arrow out, or returns false if there are none.</summary>
         public bool TryTakeArrow()
         {
-            if (!IsServer || _count.Value <= 0)
+            if (!IsServer || !HasArrows)
             {
                 return false;
             }
 
-            _count.Value--;
+            if (!_infiniteArrows)
+            {
+                _count.Value--;
+            }
+
             return true;
         }
 

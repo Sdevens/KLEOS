@@ -70,7 +70,9 @@ namespace SurvivalGame.Combat
             float bladeRadius)
         {
             // The host looks back in time to what the attacker saw. The attacker just uses their screen.
-            Vector3 targetFeet = IsServer ? target.GetPositionAgo(rewind) : target.transform.position;
+            Vector3 targetFeet = IsServer
+                ? target.GetPositionSeenBy(IsOwnedByServer, rewind)
+                : target.transform.position;
             Vector3 bottom = targetFeet + Vector3.up * target.Radius;
             Vector3 top = targetFeet + Vector3.up * (target.Height - target.Radius);
             float reach = target.Radius + bladeRadius;

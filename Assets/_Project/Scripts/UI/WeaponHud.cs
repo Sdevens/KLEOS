@@ -79,8 +79,8 @@ namespace SurvivalGame.UI
                 _slots[i].color = i == (int)_weapons.Current ? _selectedColor : _otherColor;
             }
 
-            _arrowText.text = $"Arrows: {_quiver.Count}";
-            _arrowText.color = _quiver.Count > 0 ? Color.white : _emptyColor;
+            _arrowText.text = _quiver.IsInfinite ? "Arrows: \u221e" : $"Arrows: {_quiver.Count}";
+            _arrowText.color = _quiver.HasArrows ? Color.white : _emptyColor;
         }
     }
 }

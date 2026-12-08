@@ -16,6 +16,10 @@ namespace SurvivalGame.Combat
         /// <summary>Raised on every computer whenever the value changes.</summary>
         public event Action Changed;
 
+        public float Current => _current.Value;
+
+        public float Max => _maxHealth;
+
         /// <summary>Health from 0 (dead) to 1 (full).</summary>
         public float Normalized => _current.Value / _maxHealth;
 
