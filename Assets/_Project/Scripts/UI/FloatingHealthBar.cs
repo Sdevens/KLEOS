@@ -5,7 +5,8 @@ using UnityEngine.UI;
 namespace SurvivalGame.UI
 {
     /// <summary>
-    /// The small health bar above other players. Hidden over your own head and over the dead.
+    /// The small health bar above other players and mobs. Hidden over your own head and over
+    /// the dead.
     /// </summary>
     public class FloatingHealthBar : MonoBehaviour
     {
@@ -22,7 +23,8 @@ namespace SurvivalGame.UI
 
         private void LateUpdate()
         {
-            bool isVisible = _camera != null && _health.IsSpawned && !_health.IsOwner && !_health.IsDead;
+            // "Local player" rather than "owner": the host also owns every mob.
+            bool isVisible = _camera != null && _health.IsSpawned && !_health.IsLocalPlayer && !_health.IsDead;
             _canvas.enabled = isVisible;
 
             if (isVisible)

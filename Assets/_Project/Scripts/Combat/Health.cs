@@ -12,16 +12,19 @@ namespace SurvivalGame.Combat
         [SerializeField, Min(1f)] private float _maxHealth = 100f;
 
         private readonly NetworkVariable<float> _current = new NetworkVariable<float>();
+        private readonly NetworkVariable<float> _max = new NetworkVariable<float>();
+
+        private float _scale = 1f;
 
         /// <summary>Raised on every computer whenever the value changes.</summary>
         public event Action Changed;
 
         public float Current => _current.Value;
 
-        public float Max => _maxHealth;
+        public float Max => IsSpawned ? _max.Value : _maxHealth;
 
         /// <summary>Health from 0 (dead) to 1 (full).</summary>
-        public float Normalized => _current.Value / _maxHealth;
+        public float Normalized => _current.Value / Max;
 
         public bool IsDead => IsSpawned && _current.Value <= 0f;
 
@@ -29,7 +32,8 @@ namespace SurvivalGame.Combat
         {
             if (IsServer)
             {
-                _current.Value = _maxHealth;
+                _max.Value = _maxHealth * _scale;
+                _current.Value = _max.Value;
             }
 
             _current.OnValueChanged += HandleValueChanged;
@@ -38,6 +42,12 @@ namespace SurvivalGame.Combat
         public override void OnNetworkDespawn()
         {
             _current.OnValueChanged -= HandleValueChanged;
+        }
+
+        /// <summary>Host only, before spawning: multiplies the maximum, for difficulty.</summary>
+        public void ScaleMax(float scale)
+        {
+            _scale = scale;
         }
 
         /// <summary>Host only.</summary>
@@ -54,7 +64,7 @@ namespace SurvivalGame.Combat
         {
             if (IsServer)
             {
-                _current.Value = _maxHealth;
+                _current.Value = _max.Value;
             }
         }
 
