@@ -1,0 +1,502 @@
+using System;
+using System.Collections.Generic;
+using SurvivalGame.Inventory;
+using SurvivalGame.Networking;
+using SurvivalGame.Player;
+using SurvivalGame.SurvivalStats;
+using Unity.Netcode;
+using UnityEngine;
+
+namespace SurvivalGame.Combat
+{
+    /// <summary>
+    /// Drawing, aiming and shooting. Your own shot appears on your screen straight away, but
+    /// the host times the draw, takes the arrow out of your quiver and decides what it hits.
+    /// </summary>
+    [RequireComponent(typeof(PlayerController))]
+    [RequireComponent(typeof(PlayerLook))]
+    [RequireComponent(typeof(PlayerCombat))]
+    [RequireComponent(typeof(PlayerWeapons))]
+    [RequireComponent(typeof(Quiver))]
+    [RequireComponent(typeof(AimSway))]
+    [RequireComponent(typeof(LagCompensation))]
+    [DefaultExecutionOrder(-4)] // After PlayerCombat has set the movement limits, before moving.
+    public class PlayerBow : NetworkBehaviour
+    {
+        [SerializeField] private BowWeapon _bow;
+        [SerializeField] private Arrow _arrowPrefab;
+
+        [Header("Where arrows start")]
+        [Tooltip("Relative to the feet: x right, y up, z forward, in meters.")]
+        [SerializeField] private Vector3 _launchOffset = new Vector3(0.55f, 1.4f, 0.5f);
+
+        [Header("Aiming")]
+        [Tooltip("What the crosshair can land on.")]
+        [SerializeField] private LayerMask _aimMask = 1 | (1 << 6);
+        [Tooltip("What stops an arrow, apart from characters.")]
+        [SerializeField] private LayerMask _wallMask = 1;
+        [SerializeField, Min(10f)] private float _aimRange = 150f;
+        [Tooltip("Mouse sensitivity while aiming. 1 is normal.")]
+        [SerializeField, Range(0.1f, 1f)] private float _aimSensitivity = 0.7f;
+
+        [Header("Network")]
+        [Tooltip("How early a draw may arrive at the host and still count, to absorb uneven lag, in seconds.")]
+        [SerializeField, Min(0f)] private float _timingTolerance = 0.1f;
+        [Tooltip("How far a player's reported arrow start may be from where the host sees them, in meters.")]
+        [SerializeField, Min(0f)] private float _originTolerance = 1.5f;
+
+        // The host's word on whether this player's string is pulled back, for everyone else to see.
+        private readonly NetworkVariable<bool> _drawingShared = new NetworkVariable<bool>();
+
+        private readonly NetworkVariable<float> _pitchShared = new NetworkVariable<float>(
+            writePerm: NetworkVariableWritePermission.Owner);
+
+        private readonly Dictionary<byte, Arrow> _arrows = new Dictionary<byte, Arrow>();
+
+        // Host only: what each arrow in the air will do to a body.
+        private readonly Dictionary<byte, float> _shotDamage = new Dictionary<byte, float>();
+
+        private readonly RaycastHit[] _aimHits = new RaycastHit[16];
+
+        private PlayerController _controller;
+        private PlayerLook _look;
+        private PlayerCombat _combat;
+        private PlayerWeapons _weapons;
+        private Quiver _quiver;
+        private AimSway _sway;
+        private LagCompensation _lag;
+        private Stamina _stamina;
+        private Health _health;
+        private HitTarget _self;
+        private Camera _camera;
+        private float _heldTime;
+        private float _tiredTime;
+        private float _readyTime;
+        private bool _aimHeld;
+        private byte _shotId;
+
+        /// <summary>Raised on every computer when this player looses an arrow.</summary>
+        public event Action Fired;
+
+        /// <summary>Raised on every computer when this player's arrow strikes a character.</summary>
+        public event Action<HitOutcome, Vector3, bool> ArrowHit;
+
+        public bool IsDrawing { get; private set; }
+
+        /// <summary>Draw strength from 0 to 1.</summary>
+        public float Draw => IsDrawing ? _bow.GetDraw(_heldTime, _tiredTime) : 0f;
+
+        /// <summary>True once the arms have given out and the draw is sagging.</summary>
+        public bool IsTired => IsDrawing && _tiredTime > 0f;
+
+        /// <summary>Owner only: zoomed in over the shoulder.</summary>
+        public bool IsAiming => _aimHeld && CanUseBow;
+
+        /// <summary>How far up or down this player is aiming, in degrees. Positive is down.</summary>
+        public float AimPitch => IsOwner ? _look.Pitch : _pitchShared.Value;
+
+        private bool CanUseBow => _weapons.Current == WeaponType.Bow && !_health.IsDead &&
+            _combat.Action == CombatAction.Idle;
+
+        private void Awake()
+        {
+            _controller = GetComponent<PlayerController>();
+            _look = GetComponent<PlayerLook>();
+            _combat = GetComponent<PlayerCombat>();
+            _weapons = GetComponent<PlayerWeapons>();
+            _quiver = GetComponent<Quiver>();
+            _sway = GetComponent<AimSway>();
+            _lag = GetComponent<LagCompensation>();
+            _stamina = GetComponent<Stamina>();
+            _health = GetComponent<Health>();
+            _self = GetComponent<HitTarget>();
+        }
+
+        public override void OnNetworkSpawn()
+        {
+            _drawingShared.OnValueChanged += HandleDrawingShared;
+            if (IsOwner)
+            {
+                _camera = Camera.main;
+            }
+            else if (_drawingShared.Value)
+            {
+                StartLocalDraw();
+            }
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            _drawingShared.OnValueChanged -= HandleDrawingShared;
+            StopLocalDraw();
+        }
+
+        // ---------- Called by the owner's input ----------
+
+        public void SetAimHeld(bool isHeld)
+        {
+            _aimHeld = isHeld;
+        }
+
+        public bool TryStartDraw()
+        {
+            if (!IsOwner || IsDrawing || !CanUseBow || _quiver.Count <= 0 || Time.time < _readyTime)
+            {
+                return false;
+            }
+
+            if (!IsServer)
+            {
+                StartLocalDraw();
+            }
+
+            RequestDrawRpc();
+            return true;
+        }
+
+        /// <summary>Lets go of the string: shoots, or just lowers the bow if barely drawn.</summary>
+        public void Release()
+        {
+            if (!IsOwner || !IsDrawing)
+            {
+                return;
+            }
+
+            float draw = Draw;
+            if (draw < _bow.MinDraw)
+            {
+                CancelDraw();
+                return;
+            }
+
+            Vector3 origin = GetLaunchPoint(transform.position, transform.rotation);
+            Vector3 direction = GetShotDirection(origin);
+            _shotId++;
+
+            if (!IsServer)
+            {
+                // Show it right away. This copy can't hurt anyone.
+                StopLocalDraw();
+                _readyTime = Time.time + _bow.ShotCooldown;
+                SpawnArrow(_shotId, origin, direction * _bow.GetArrowSpeed(draw));
+                Fired?.Invoke();
+            }
+
+            RequestShotRpc(_shotId, origin, direction);
+        }
+
+        public void CancelDraw()
+        {
+            if (IsOwner && IsDrawing)
+            {
+                StopLocalDraw();
+                CancelDrawRpc();
+            }
+        }
+
+        /// <summary>Owner only: the direction from the camera through the swaying crosshair.</summary>
+        public Vector3 GetCrosshairDirection()
+        {
+            return _camera.transform.rotation * Quaternion.Euler(_sway.Offset.y, _sway.Offset.x, 0f) *
+                Vector3.forward;
+        }
+
+        // ---------- Called by the host's arrows ----------
+
+        /// <summary>Host only: applies an arrow hit. Returns false if the arrow should fly on.</summary>
+        public bool ResolveHit(byte shotId, HitTarget target, Vector3 targetFeet, Vector3 point, Vector3 direction)
+        {
+            bool isHeadshot = point.y >= targetFeet.y + target.Height * (1f - _bow.HeadFraction);
+            float damage = _shotDamage[shotId] * (isHeadshot ? _bow.HeadshotMultiplier : 1f);
+
+            Vector3 flat = new Vector3(direction.x, 0f, direction.z).normalized;
+            HitInfo hit = new HitInfo(damage, flat, _bow.Knockback, false);
+            HitOutcome outcome = target.ReceiveHit(hit, out float damageDealt);
+            if (outcome == HitOutcome.Ignored)
+            {
+                return false;
+            }
+
+            // Sent relative to the target, so the arrow lands on the same spot of the body on
+            // every screen, even though each sees the target in a slightly different place.
+            Quaternion inverse = Quaternion.Inverse(target.LatestRotation);
+            ShowCharacterHitRpc(shotId, target, outcome, damageDealt, isHeadshot,
+                inverse * (point - targetFeet), inverse * direction);
+            return true;
+        }
+
+        /// <summary>Host only.</summary>
+        public void ReportWallHit(byte shotId, Vector3 point, Vector3 direction)
+        {
+            ShowWallHitRpc(shotId, point, direction);
+        }
+
+        // ---------- Messages ----------
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        private void RequestDrawRpc()
+        {
+            if (!CanUseBow || _quiver.Count <= 0 || Time.time < _readyTime - _timingTolerance)
+            {
+                RefuseDrawRpc();
+                return;
+            }
+
+            StartLocalDraw();
+            _drawingShared.Value = true;
+        }
+
+        [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server)]
+        private void RefuseDrawRpc()
+        {
+            StopLocalDraw();
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        private void CancelDrawRpc()
+        {
+            StopLocalDraw();
+            _drawingShared.Value = false;
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        private void RequestShotRpc(byte shotId, Vector3 origin, Vector3 direction)
+        {
+            // The host measures the draw itself instead of trusting the player.
+            float draw = IsDrawing ? _bow.GetDraw(_heldTime + _timingTolerance, _tiredTime) : 0f;
+            bool isValid = IsDrawing && CanUseBow && draw >= _bow.MinDraw && IsFinite(origin) &&
+                IsFinite(direction) && direction.sqrMagnitude > 0.5f;
+
+            StopLocalDraw();
+            _drawingShared.Value = false;
+
+            if (!isValid || !_quiver.TryTakeArrow())
+            {
+                RefuseShotRpc(shotId);
+                return;
+            }
+
+            _readyTime = Time.time + _bow.ShotCooldown;
+            origin = CheckOrigin(origin);
+            Vector3 velocity = direction.normalized * _bow.GetArrowSpeed(draw);
+
+            _shotDamage[shotId] = _bow.GetDamage(draw);
+            Arrow arrow = SpawnArrow(shotId, origin, velocity);
+            arrow.MakeAuthoritative(this, shotId, _self, _lag.GetRewind());
+
+            Fired?.Invoke();
+            ShowShotRpc(shotId, origin, velocity);
+        }
+
+        [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server)]
+        private void RefuseShotRpc(byte shotId)
+        {
+            if (!IsServer && _arrows.Remove(shotId, out Arrow arrow) && arrow != null)
+            {
+                Destroy(arrow.gameObject);
+            }
+        }
+
+        // The shooter already has their own copy, so only the other players need this one.
+        [Rpc(SendTo.NotServer, InvokePermission = RpcInvokePermission.Server)]
+        private void ShowShotRpc(byte shotId, Vector3 origin, Vector3 velocity)
+        {
+            if (!IsOwner)
+            {
+                SpawnArrow(shotId, origin, velocity);
+                Fired?.Invoke();
+            }
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        private void ShowWallHitRpc(byte shotId, Vector3 point, Vector3 direction)
+        {
+            if (_arrows.TryGetValue(shotId, out Arrow arrow) && arrow != null)
+            {
+                arrow.Stick(point, direction, null, null);
+            }
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        private void ShowCharacterHitRpc(byte shotId, NetworkBehaviourReference targetReference, HitOutcome outcome,
+            float damage, bool isHeadshot, Vector3 localPoint, Vector3 localDirection)
+        {
+            if (!targetReference.TryGet(out HitTarget target))
+            {
+                return;
+            }
+
+            Transform targetTransform = target.transform;
+            Vector3 point = targetTransform.position + targetTransform.rotation * localPoint;
+            Vector3 direction = targetTransform.rotation * localDirection;
+
+            if (_arrows.TryGetValue(shotId, out Arrow arrow) && arrow != null)
+            {
+                // A parried arrow is knocked out of the air.
+                if (outcome == HitOutcome.Parried)
+                {
+                    Destroy(arrow.gameObject);
+                }
+                else
+                {
+                    arrow.Stick(point, direction, target.ArrowAnchor, target.Health);
+                }
+            }
+
+            target.ShowHit(outcome, damage, new Vector3(direction.x, 0f, direction.z).normalized, isHeadshot);
+            ArrowHit?.Invoke(outcome, point, isHeadshot);
+        }
+
+        // ---------- Every frame ----------
+
+        private void Update()
+        {
+            if (!IsSpawned)
+            {
+                return;
+            }
+
+            // Dodging, getting staggered, dying or switching weapon lowers the bow.
+            if (IsDrawing && (IsOwner || IsServer) && !CanUseBow)
+            {
+                StopLocalDraw();
+                if (IsServer)
+                {
+                    _drawingShared.Value = false;
+                }
+            }
+
+            if (IsDrawing)
+            {
+                AdvanceDraw();
+            }
+
+            if (IsOwner)
+            {
+                _pitchShared.Value = _look.Pitch;
+                _sway.Tick(IsAiming);
+                _look.SensitivityMultiplier = IsAiming ? _aimSensitivity : 1f;
+                LimitMovement();
+            }
+        }
+
+        private void AdvanceDraw()
+        {
+            _heldTime += Time.deltaTime;
+
+            // Only the owner and the host know this player's stamina.
+            if ((!IsOwner && !IsServer) || _heldTime < _bow.DrawTime + _bow.FreeHoldTime)
+            {
+                return;
+            }
+
+            if (IsServer)
+            {
+                _stamina.Drain(_bow.HoldStaminaDrain * Time.deltaTime);
+            }
+
+            if (_tiredTime > 0f || _stamina.Normalized <= 0f)
+            {
+                _tiredTime += Time.deltaTime;
+            }
+        }
+
+        private void LimitMovement()
+        {
+            if (IsDrawing || IsAiming)
+            {
+                _controller.SprintAllowed = false;
+                _controller.SpeedMultiplier *= IsDrawing ? _bow.DrawingMoveMultiplier : _bow.AimingMoveMultiplier;
+            }
+        }
+
+        private void StartLocalDraw()
+        {
+            IsDrawing = true;
+            _heldTime = 0f;
+            _tiredTime = 0f;
+        }
+
+        private void StopLocalDraw()
+        {
+            IsDrawing = false;
+        }
+
+        private void HandleDrawingShared(bool previous, bool current)
+        {
+            // The owner and the host already track this themselves.
+            if (IsOwner || IsServer)
+            {
+                return;
+            }
+
+            if (current)
+            {
+                StartLocalDraw();
+            }
+            else
+            {
+                StopLocalDraw();
+            }
+        }
+
+        private Arrow SpawnArrow(byte shotId, Vector3 origin, Vector3 velocity)
+        {
+            Arrow arrow = Instantiate(_arrowPrefab);
+            arrow.Launch(origin, velocity, _bow, _wallMask);
+            _arrows[shotId] = arrow;
+            return arrow;
+        }
+
+        private Vector3 GetLaunchPoint(Vector3 feet, Quaternion facing)
+        {
+            Vector3 offset = _launchOffset;
+            offset.y *= _controller.HeightFraction;
+            return feet + facing * offset;
+        }
+
+        // Host only: stops arrows starting far from the player or on the other side of a wall.
+        private Vector3 CheckOrigin(Vector3 reported)
+        {
+            Vector3 expected = GetLaunchPoint(_self.LatestPosition, _self.LatestRotation);
+            Vector3 origin = (reported - expected).sqrMagnitude <= _originTolerance * _originTolerance
+                ? reported
+                : expected;
+
+            Vector3 chest = _self.LatestPosition + Vector3.up * (_controller.Height * 0.6f);
+            return Physics.Linecast(chest, origin, _wallMask, QueryTriggerInteraction.Ignore) ? chest : origin;
+        }
+
+        // The camera looks from over the shoulder, so first find what is under the crosshair,
+        // then point the arrow from the bow to that spot. Gravity still pulls it down after.
+        private Vector3 GetShotDirection(Vector3 origin)
+        {
+            Vector3 aim = GetCrosshairDirection();
+            Vector3 eye = _camera.transform.position;
+
+            // Start level with the player, so nothing behind them is picked.
+            Vector3 start = eye + aim * Mathf.Max(0f, Vector3.Dot(origin - eye, aim));
+            int count = Physics.RaycastNonAlloc(start, aim, _aimHits, _aimRange, _aimMask,
+                QueryTriggerInteraction.Ignore);
+
+            float distance = _aimRange;
+            for (int i = 0; i < count; i++)
+            {
+                if (_aimHits[i].distance < distance && !_aimHits[i].transform.IsChildOf(transform))
+                {
+                    distance = _aimHits[i].distance;
+                }
+            }
+
+            Vector3 direction = (start + aim * distance - origin).normalized;
+
+            // Something right against the face would send the arrow sideways.
+            return Vector3.Dot(direction, aim) > 0.7f ? direction : aim;
+        }
+
+        private static bool IsFinite(Vector3 value)
+        {
+            return float.IsFinite(value.x) && float.IsFinite(value.y) && float.IsFinite(value.z);
+        }
+    }
+}

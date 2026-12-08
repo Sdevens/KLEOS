@@ -28,6 +28,12 @@ namespace SurvivalGame.Player
         /// </summary>
         public bool HasControl { get; private set; }
 
+        /// <summary>How far up or down the player looks, in degrees. Positive is down.</summary>
+        public float Pitch => _pitch;
+
+        /// <summary>Scales mouse speed, for example while aiming.</summary>
+        public float SensitivityMultiplier { get; set; } = 1f;
+
         private void Awake()
         {
             _lookAction = _inputActions.FindAction("Player/Look", true);
@@ -76,7 +82,7 @@ namespace SurvivalGame.Player
             }
 
             // Mouse movement is already "per frame", so it must not be multiplied by deltaTime.
-            Vector2 look = _lookAction.ReadValue<Vector2>() * _mouseSensitivity;
+            Vector2 look = _lookAction.ReadValue<Vector2>() * (_mouseSensitivity * SensitivityMultiplier);
             transform.Rotate(0f, look.x, 0f);
             _pitch = Mathf.Clamp(_pitch - look.y, -_maxLookUp, _maxLookDown);
             _cameraTarget.localRotation = Quaternion.Euler(_pitch, 0f, 0f);

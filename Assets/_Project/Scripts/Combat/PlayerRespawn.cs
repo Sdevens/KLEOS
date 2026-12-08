@@ -1,4 +1,5 @@
 using System.Collections;
+using SurvivalGame.Inventory;
 using SurvivalGame.Networking;
 using SurvivalGame.Player;
 using SurvivalGame.SurvivalStats;
@@ -15,6 +16,7 @@ namespace SurvivalGame.Combat
     [RequireComponent(typeof(Stamina))]
     [RequireComponent(typeof(PlayerController))]
     [RequireComponent(typeof(PlayerHitTarget))]
+    [RequireComponent(typeof(Quiver))]
     public class PlayerRespawn : NetworkBehaviour
     {
         // The body moves slightly before standing up, so nobody sees it get up where it died.
@@ -28,6 +30,7 @@ namespace SurvivalGame.Combat
         private Stamina _stamina;
         private PlayerController _controller;
         private PlayerHitTarget _hitTarget;
+        private Quiver _quiver;
         private bool _wasDead;
 
         private void Awake()
@@ -36,6 +39,7 @@ namespace SurvivalGame.Combat
             _stamina = GetComponent<Stamina>();
             _controller = GetComponent<PlayerController>();
             _hitTarget = GetComponent<PlayerHitTarget>();
+            _quiver = GetComponent<Quiver>();
         }
 
         private void Update()
@@ -68,6 +72,7 @@ namespace SurvivalGame.Combat
 
             _hitTarget.Protect(_spawnProtection);
             _stamina.RestoreFull();
+            _quiver.Refill();
             _health.RestoreFull();
         }
 

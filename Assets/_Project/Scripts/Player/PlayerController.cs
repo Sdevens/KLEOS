@@ -88,6 +88,8 @@ namespace SurvivalGame.Player
 
         public bool IsGrounded => _coyoteTimer > 0f;
 
+        public bool IsCrouching => _isCrouching.Value;
+
         /// <summary>1 when standing, smaller when crouched.</summary>
         public float HeightFraction => _controller.height / _standingHeight;
 

@@ -36,13 +36,13 @@ namespace SurvivalGame.Combat
             return HitOutcome.Hit;
         }
 
-        public override void ShowHit(HitOutcome outcome, float damage, Vector3 direction)
+        public override void ShowHit(HitOutcome outcome, float damage, Vector3 direction, bool isHeadshot = false)
         {
             _flash.Flash(outcome);
 
             // Scatter the numbers a little so combo hits don't overlap.
             Vector3 position = transform.position + Vector3.up * (Height + 0.3f) + Random.insideUnitSphere * 0.3f;
-            Instantiate(_damageNumberPrefab, position, Quaternion.identity).Show(damage);
+            Instantiate(_damageNumberPrefab, position, Quaternion.identity).Show(damage, isHeadshot);
         }
     }
 }

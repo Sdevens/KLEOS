@@ -1,3 +1,4 @@
+using SurvivalGame.Inventory;
 using SurvivalGame.Player;
 using Unity.Netcode;
 using UnityEngine;
@@ -12,6 +13,7 @@ namespace SurvivalGame.Combat
     [RequireComponent(typeof(PlayerCombat))]
     [RequireComponent(typeof(PlayerLook))]
     [RequireComponent(typeof(Health))]
+    [RequireComponent(typeof(PlayerWeapons))]
     [DefaultExecutionOrder(-6)] // Just before PlayerCombat.
     public class PlayerCombatInput : NetworkBehaviour
     {
@@ -29,6 +31,7 @@ namespace SurvivalGame.Combat
         private PlayerCombat _combat;
         private PlayerLook _look;
         private Health _health;
+        private PlayerWeapons _weapons;
         private InputAction _attackAction;
         private InputAction _blockAction;
         private InputAction _dodgeAction;
@@ -44,6 +47,7 @@ namespace SurvivalGame.Combat
             _combat = GetComponent<PlayerCombat>();
             _look = GetComponent<PlayerLook>();
             _health = GetComponent<Health>();
+            _weapons = GetComponent<PlayerWeapons>();
 
             _attackAction = _inputActions.FindAction("Player/Attack", true);
             _blockAction = _inputActions.FindAction("Player/Block", true);
@@ -85,6 +89,15 @@ namespace SurvivalGame.Combat
             }
 
             UpdateDodge();
+
+            // With the bow out, the mouse buttons belong to PlayerBowInput.
+            if (_weapons.Current != WeaponType.Sword)
+            {
+                _isHoldingAttack = false;
+                _lightBufferedUntil = float.NegativeInfinity;
+                return;
+            }
+
             UpdateAttack();
             UpdateBlock();
         }

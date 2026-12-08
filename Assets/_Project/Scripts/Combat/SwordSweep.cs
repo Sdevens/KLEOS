@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SurvivalGame.Networking;
 using SurvivalGame.Player;
 using Unity.Netcode;
 using UnityEngine;
@@ -11,27 +12,24 @@ namespace SurvivalGame.Combat
     /// answer is the real one; the attacker's computer only uses it for instant effects.
     /// </summary>
     [RequireComponent(typeof(PlayerController))]
+    [RequireComponent(typeof(LagCompensation))]
     public class SwordSweep : NetworkBehaviour
     {
         [Tooltip("The blade is checked once per this many seconds of swing.")]
         [SerializeField, Range(0.002f, 0.05f)] private float _stepTime = 0.01f;
-
-        [Tooltip("How far in the past other players are shown to keep their movement smooth, in seconds.")]
-        [SerializeField, Min(0f)] private float _interpolationDelay = 0.14f;
-
-        [Tooltip("The most lag that is forgiven. Higher helps laggy attackers but feels unfair to their targets.")]
-        [SerializeField, Range(0f, 0.5f)] private float _maxRewind = 0.3f;
 
         [Tooltip("What stops a blade, such as walls.")]
         [SerializeField] private LayerMask _wallMask = 1;
 
         private PlayerController _controller;
         private HitTarget _self;
+        private LagCompensation _lag;
 
         private void Awake()
         {
             _controller = GetComponent<PlayerController>();
             _self = GetComponent<HitTarget>();
+            _lag = GetComponent<LagCompensation>();
         }
 
         /// <summary>
@@ -43,7 +41,7 @@ namespace SurvivalGame.Combat
         {
             Vector3 feet = _self.LatestPosition;
             Quaternion facing = _self.LatestRotation;
-            float rewind = GetRewind();
+            float rewind = _lag.GetRewind();
             int steps = Mathf.Max(1, Mathf.CeilToInt((to - from) * attack.Active / _stepTime));
 
             for (int step = 0; step <= steps; step++)
@@ -86,18 +84,6 @@ namespace SurvivalGame.Combat
             Vector3 chest = feet + Vector3.up * (_controller.Height * 0.6f);
             Vector3 targetChest = targetFeet + Vector3.up * (target.Height * 0.6f);
             return !Physics.Linecast(chest, targetChest, _wallMask, QueryTriggerInteraction.Ignore);
-        }
-
-        // How far in the past this attacker saw everyone else when they swung.
-        private float GetRewind()
-        {
-            float roundTrip = 0f;
-            if (!IsOwnedByServer)
-            {
-                roundTrip = NetworkManager.NetworkConfig.NetworkTransport.GetCurrentRtt(OwnerClientId) / 1000f;
-            }
-
-            return Mathf.Min(roundTrip + _interpolationDelay, _maxRewind);
         }
     }
 }

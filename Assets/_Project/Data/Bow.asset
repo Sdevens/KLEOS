@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0b1d71d519c834e46983c62cf05ec8d0, type: 3}
+  m_Name: Bow
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Combat.BowWeapon
+  _drawTime: 0.8
+  _minDraw: 0.2
+  _shotCooldown: 0.35
+  _drawingMoveMultiplier: 0.55
+  _aimingMoveMultiplier: 0.7
+  _freeHoldTime: 2
+  _holdStaminaDrain: 25
+  _tiredDraw: 0.4
+  _weakenTime: 1
+  _minDamage: 8
+  _maxDamage: 35
+  _headshotMultiplier: 1.5
+  _headFraction: 0.3
+  _knockback: 2
+  _minArrowSpeed: 25
+  _maxArrowSpeed: 65
+  _arrowGravity: 9.81
+  _maxFlightTime: 5
+  _stuckTime: 6

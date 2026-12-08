@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SurvivalGame.Inventory;
 using SurvivalGame.Player;
 using SurvivalGame.SurvivalStats;
 using Unity.Netcode;
@@ -16,8 +17,9 @@ namespace SurvivalGame.Combat
     [RequireComponent(typeof(Stamina))]
     [RequireComponent(typeof(Health))]
     [RequireComponent(typeof(SwordSweep))]
+    [RequireComponent(typeof(PlayerWeapons))]
     [DefaultExecutionOrder(-5)] // After looking, before moving.
-    public class PlayerCombat : NetworkBehaviour
+    public class PlayerCombat : NetworkBehaviour, IWeaponSwitchBlocker
     {
         [SerializeField] private MeleeWeapon _weapon;
 
@@ -55,6 +57,7 @@ namespace SurvivalGame.Combat
         private Stamina _stamina;
         private Health _health;
         private SwordSweep _sweep;
+        private PlayerWeapons _weapons;
         private CombatActionData _current;
         private float _elapsed;
         private float _freezeTimer;
@@ -106,6 +109,44 @@ namespace SurvivalGame.Combat
             _stamina = GetComponent<Stamina>();
             _health = GetComponent<Health>();
             _sweep = GetComponent<SwordSweep>();
+            _weapons = GetComponent<PlayerWeapons>();
+        }
+
+        private void OnEnable()
+        {
+            _weapons.Changed += HandleWeaponChanged;
+        }
+
+        private void OnDisable()
+        {
+            _weapons.Changed -= HandleWeaponChanged;
+        }
+
+        /// <summary>No switching in the middle of a swing, a dodge, a stun or while dead.</summary>
+        public bool BlocksWeaponSwitch(float tolerance)
+        {
+            if (_health.IsDead)
+            {
+                return true;
+            }
+
+            return Action switch
+            {
+                CombatAction.Attacking => _elapsed < CurrentAttack.Duration - tolerance,
+                CombatAction.Dodging => _elapsed < DodgeDuration - tolerance,
+                CombatAction.Staggered => _elapsed < _current.Duration - tolerance,
+                _ => false,
+            };
+        }
+
+        // Putting the sword away lowers a block or drops a charge.
+        private void HandleWeaponChanged()
+        {
+            if (_weapons.Current != WeaponType.Sword &&
+                (Action == CombatAction.Blocking || Action == CombatAction.Charging))
+            {
+                Begin(default);
+            }
         }
 
         // ---------- Called by the owner's input ----------
@@ -350,6 +391,12 @@ namespace SurvivalGame.Combat
             if (request.Action == CombatAction.Idle)
             {
                 return Action == CombatAction.Blocking || Action == CombatAction.Charging;
+            }
+
+            // Swinging and blocking need the sword in hand. Dodging works with any weapon.
+            if (request.Action != CombatAction.Dodging && _weapons.Current != WeaponType.Sword)
+            {
+                return false;
             }
 
             // A heavy attack has to be charged first.

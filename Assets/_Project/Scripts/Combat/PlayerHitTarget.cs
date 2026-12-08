@@ -17,6 +17,9 @@ namespace SurvivalGame.Combat
     [RequireComponent(typeof(HitFlash))]
     public class PlayerHitTarget : HitTarget
     {
+        [Tooltip("Arrows stuck in this player move with this, so they fall and flip with the body.")]
+        [SerializeField] private Transform _model;
+
         [Header("Block")]
         [Tooltip("Fraction of damage and knockback a block removes. 0.7 is 70%.")]
         [SerializeField, Range(0f, 1f)] private float _blockReduction = 0.7f;
@@ -44,6 +47,10 @@ namespace SurvivalGame.Combat
         public override float Radius => _controller.Radius;
 
         public override float Height => _controller.Height;
+
+        public override Transform ArrowAnchor => _model;
+
+        public override Health Health => _health;
 
         private void Awake()
         {
@@ -102,7 +109,7 @@ namespace SurvivalGame.Combat
             return hit.BreaksBlock ? HitOutcome.GuardBroken : HitOutcome.Blocked;
         }
 
-        public override void ShowHit(HitOutcome outcome, float damage, Vector3 direction)
+        public override void ShowHit(HitOutcome outcome, float damage, Vector3 direction, bool isHeadshot = false)
         {
             _combat.Freeze(_combat.HitStop);
             _flash.Flash(outcome);

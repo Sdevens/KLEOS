@@ -29,6 +29,12 @@ namespace SurvivalGame.Combat
 
         public abstract float Height { get; }
 
+        /// <summary>What an arrow stuck in this target should move with.</summary>
+        public virtual Transform ArrowAnchor => transform;
+
+        /// <summary>This target's health, or null if it can't die.</summary>
+        public virtual Health Health => null;
+
         /// <summary>The newest position this computer knows about, skipping on-screen smoothing.</summary>
         public Vector3 LatestPosition => _networkTransform != null
             ? _networkTransform.LatestPosition
@@ -45,7 +51,7 @@ namespace SurvivalGame.Combat
         public abstract HitOutcome GuessOutcome(in HitInfo hit);
 
         /// <summary>Runs on every computer after a hit, for effects only.</summary>
-        public abstract void ShowHit(HitOutcome outcome, float damage, Vector3 direction);
+        public abstract void ShowHit(HitOutcome outcome, float damage, Vector3 direction, bool isHeadshot = false);
 
         public override void OnNetworkSpawn()
         {

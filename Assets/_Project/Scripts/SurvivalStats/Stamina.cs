@@ -100,6 +100,16 @@ namespace SurvivalGame.SurvivalStats
             return true;
         }
 
+        /// <summary>Host only: wears stamina down over time, stopping at zero.</summary>
+        public void Drain(float amount)
+        {
+            if (IsServer)
+            {
+                SetCurrent(_current.Value - amount);
+                _regenAllowedTime = Time.time + _regenDelay;
+            }
+        }
+
         /// <summary>Host only.</summary>
         public void Empty()
         {
