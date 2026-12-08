@@ -28,6 +28,9 @@ namespace SurvivalGame.Player
         /// </summary>
         public bool HasControl { get; private set; }
 
+        /// <summary>True while a screen such as the inventory has the mouse.</summary>
+        public bool IsMenuOpen { get; private set; }
+
         /// <summary>How far up or down the player looks, in degrees. Positive is down.</summary>
         public float Pitch => _pitch;
 
@@ -53,13 +56,28 @@ namespace SurvivalGame.Player
             if (IsOwner)
             {
                 _lookAction.Disable();
+                IsMenuOpen = false;
                 SetCursorLocked(false);
             }
+        }
+
+        /// <summary>Owner only: frees the mouse for a menu, or takes it back.</summary>
+        public void SetMenuOpen(bool isOpen)
+        {
+            IsMenuOpen = isOpen;
+            HasControl = false;
+            SetCursorLocked(!isOpen);
         }
 
         private void Update()
         {
             if (!IsSpawned || !IsOwner)
+            {
+                return;
+            }
+
+            // While a menu is open, clicks belong to the menu.
+            if (IsMenuOpen)
             {
                 return;
             }

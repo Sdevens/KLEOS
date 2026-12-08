@@ -1,0 +1,94 @@
+using SurvivalGame.Inventory;
+using Unity.Netcode;
+using UnityEngine;
+
+namespace SurvivalGame.Loot
+{
+    /// <summary>
+    /// A chest opened with E, once per match. The host rolls its loot table and throws the
+    /// results out in front of it.
+    /// </summary>
+    public class LootChest : NetworkBehaviour, IInteractable
+    {
+        [SerializeField] private LootTable _table;
+        [SerializeField] private ItemDatabase _database;
+        [SerializeField] private ItemPickup _pickupPrefab;
+
+        [Header("Where the loot lands")]
+        [SerializeField, Min(0.5f)] private float _dropRadius = 1.5f;
+        [Tooltip("Width of the fan of loot in front of the chest, in degrees.")]
+        [SerializeField, Range(10f, 360f)] private float _dropArc = 150f;
+
+        [Header("Looks")]
+        [Tooltip("Pivot at the back edge of the lid.")]
+        [SerializeField] private Transform _lid;
+        [SerializeField] private float _openAngle = -110f;
+        [SerializeField, Min(1f)] private float _openSpeed = 300f;
+
+        private readonly NetworkVariable<bool> _isOpen = new NetworkVariable<bool>();
+
+        private float _lidAngle;
+
+        public Transform Transform => transform;
+
+        public bool CanInteract => IsSpawned && !_isOpen.Value;
+
+        public override void OnNetworkSpawn()
+        {
+            if (IsServer)
+            {
+                _isOpen.Value = false;
+            }
+
+            // Someone joining late sees an opened chest already open.
+            SetLid(_isOpen.Value ? _openAngle : 0f);
+            PlayerInteractor.Register(this);
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            PlayerInteractor.Unregister(this);
+        }
+
+        public override void OnDestroy()
+        {
+            PlayerInteractor.Unregister(this);
+            base.OnDestroy();
+        }
+
+        public string GetPrompt(PlayerInventory player)
+        {
+            return "E  Open chest";
+        }
+
+        /// <summary>Host only.</summary>
+        public void Interact(PlayerInventory player)
+        {
+            if (!IsServer || !CanInteract)
+            {
+                return;
+            }
+
+            _isOpen.Value = true;
+
+            // Start just in front, so the chest itself doesn't count as a wall in the way.
+            ItemPickup.Scatter(_pickupPrefab, _table.Roll(_database), transform.position + transform.forward * 0.8f,
+                transform.forward, _dropRadius, _dropArc);
+        }
+
+        private void Update()
+        {
+            float target = IsSpawned && _isOpen.Value ? _openAngle : 0f;
+            if (!Mathf.Approximately(_lidAngle, target))
+            {
+                SetLid(Mathf.MoveTowards(_lidAngle, target, _openSpeed * Time.deltaTime));
+            }
+        }
+
+        private void SetLid(float angle)
+        {
+            _lidAngle = angle;
+            _lid.localRotation = Quaternion.Euler(angle, 0f, 0f);
+        }
+    }
+}

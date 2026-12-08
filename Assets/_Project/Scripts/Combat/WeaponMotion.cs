@@ -7,7 +7,7 @@ namespace SurvivalGame.Combat
     /// Small movements shared by every held weapon: bobbing in step while walking or running, and
     /// rising into the hand after switching. Looks only, and works for other players too.
     /// </summary>
-    [RequireComponent(typeof(PlayerWeapons))]
+    [RequireComponent(typeof(PlayerHotbar))]
     public class WeaponMotion : MonoBehaviour
     {
         [Header("Bobbing")]
@@ -23,7 +23,8 @@ namespace SurvivalGame.Combat
         [Tooltip("Where a weapon rises from, relative to where it is held.")]
         [SerializeField] private Vector3 _equipFrom = new Vector3(0f, -0.45f, -0.25f);
 
-        private PlayerWeapons _weapons;
+        private PlayerHotbar _hotbar;
+        private ItemDefinition _held;
         private Vector3 _lastPosition;
         private float _speed;
         private float _speedChange;
@@ -38,23 +39,29 @@ namespace SurvivalGame.Combat
 
         private void Awake()
         {
-            _weapons = GetComponent<PlayerWeapons>();
+            _hotbar = GetComponent<PlayerHotbar>();
         }
 
         private void OnEnable()
         {
-            _weapons.Changed += StartEquip;
+            _hotbar.Changed += StartEquip;
             _lastPosition = transform.position;
         }
 
         private void OnDisable()
         {
-            _weapons.Changed -= StartEquip;
+            _hotbar.Changed -= StartEquip;
         }
 
+        // The hotbar also reports pickups and the like; only a new item in hand is raised.
         private void StartEquip()
         {
-            _equip = 0f;
+            ItemDefinition held = _hotbar.HeldItem;
+            if (held != _held)
+            {
+                _held = held;
+                _equip = 0f;
+            }
         }
 
         private void Update()

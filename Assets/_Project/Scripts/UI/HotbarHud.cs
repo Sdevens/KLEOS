@@ -1,26 +1,30 @@
 using SurvivalGame.Inventory;
 using SurvivalGame.Player;
+using SurvivalGame.SurvivalStats;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace SurvivalGame.UI
 {
     /// <summary>
-    /// Shows which weapon the local player holds and how many arrows are left.
+    /// The local player's hotbar at the bottom of the screen, the arrow count by the crosshair,
+    /// and a hint when holding a consumable.
     /// </summary>
-    public class WeaponHud : MonoBehaviour
+    public class HotbarHud : MonoBehaviour
     {
         [Tooltip("The visible panel. Must be a child object, so this script stays active while it is hidden.")]
         [SerializeField] private GameObject _panel;
-        [Tooltip("One label per weapon, in hotbar order.")]
-        [SerializeField] private Text[] _slots;
+        [Tooltip("One square per hotbar slot, left to right.")]
+        [SerializeField] private InventorySlotView[] _slots;
         [SerializeField] private Text _arrowText;
-        [SerializeField] private Color _selectedColor = new Color(1f, 0.85f, 0.2f);
-        [SerializeField] private Color _otherColor = new Color(1f, 1f, 1f, 0.5f);
+        [SerializeField] private Text _hintText;
+        [SerializeField] private Color _arrowColor = Color.white;
         [SerializeField] private Color _emptyColor = new Color(1f, 0.35f, 0.3f);
 
-        private PlayerWeapons _weapons;
+        private PlayerInventory _inventory;
+        private PlayerHotbar _hotbar;
         private Quiver _quiver;
+        private PlayerConsumables _consumables;
 
         private void OnEnable()
         {
@@ -30,7 +34,7 @@ namespace SurvivalGame.UI
 
         private void Start()
         {
-            _panel.SetActive(_weapons != null);
+            _panel.SetActive(_inventory != null);
         }
 
         private void OnDisable()
@@ -42,9 +46,11 @@ namespace SurvivalGame.UI
 
         private void Attach(LocalPlayer player)
         {
-            _weapons = player.Weapons;
+            _inventory = player.Inventory;
+            _hotbar = player.Hotbar;
             _quiver = player.Quiver;
-            _weapons.Changed += Refresh;
+            _consumables = player.Consumables;
+            _hotbar.Changed += Refresh;
             _quiver.Changed += Refresh;
             _panel.SetActive(true);
             Refresh();
@@ -63,12 +69,11 @@ namespace SurvivalGame.UI
 
         private void Unsubscribe()
         {
-            if (_weapons != null)
+            if (_inventory != null)
             {
-                _weapons.Changed -= Refresh;
+                _hotbar.Changed -= Refresh;
                 _quiver.Changed -= Refresh;
-                _weapons = null;
-                _quiver = null;
+                _inventory = null;
             }
         }
 
@@ -76,11 +81,33 @@ namespace SurvivalGame.UI
         {
             for (int i = 0; i < _slots.Length; i++)
             {
-                _slots[i].color = i == (int)_weapons.Current ? _selectedColor : _otherColor;
+                _slots[i].Show(_inventory.GetItem(i), _inventory.GetSlot(i).Count, i == _hotbar.SelectedSlot);
             }
 
             _arrowText.text = _quiver.IsInfinite ? "Arrows: \u221e" : $"Arrows: {_quiver.Count}";
-            _arrowText.color = _quiver.HasArrows ? Color.white : _emptyColor;
+            _arrowText.color = _quiver.HasArrows ? _arrowColor : _emptyColor;
+        }
+
+        private void Update()
+        {
+            if (_inventory == null)
+            {
+                return;
+            }
+
+            ItemDefinition held = _hotbar.HeldItem;
+            if (_consumables.IsHealing)
+            {
+                _hintText.text = "Healing...";
+            }
+            else if (held != null && held.Type == ItemType.Consumable)
+            {
+                _hintText.text = $"Left click: use {held.DisplayName}";
+            }
+            else
+            {
+                _hintText.text = string.Empty;
+            }
         }
     }
 }

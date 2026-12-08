@@ -35,7 +35,7 @@ namespace SurvivalGame.UI
         [SerializeField, Min(0f)] private float _hitMarkerTime = 0.2f;
 
         private PlayerBow _bow;
-        private PlayerWeapons _weapons;
+        private PlayerHotbar _hotbar;
         private Health _health;
         private AimSway _sway;
         private Camera _camera;
@@ -68,7 +68,7 @@ namespace SurvivalGame.UI
         private void Attach(LocalPlayer player)
         {
             _bow = player.Bow;
-            _weapons = player.Weapons;
+            _hotbar = player.Hotbar;
             _health = player.Health;
             _sway = player.Sway;
             _camera = Camera.main;
@@ -100,7 +100,7 @@ namespace SurvivalGame.UI
                 return;
             }
 
-            if (_weapons.Current == WeaponType.Bow)
+            if (_hotbar.Current == WeaponType.Bow)
             {
                 UpdateForBow();
             }

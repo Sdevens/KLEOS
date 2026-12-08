@@ -1,71 +1,52 @@
 using System;
-using Unity.Netcode;
 using UnityEngine;
 
 namespace SurvivalGame.Inventory
 {
     /// <summary>
-    /// A player's arrows. Only the host can change the count; the owner receives a copy.
+    /// The bow's view of the inventory: how many arrows are carried, and a way for the host to
+    /// use one up. The arrows themselves live in the inventory's pouch.
     /// </summary>
-    public class Quiver : NetworkBehaviour
+    [RequireComponent(typeof(PlayerInventory))]
+    public class Quiver : MonoBehaviour
     {
-        [SerializeField, Min(0)] private int _startingArrows = 20;
+        [SerializeField] private ItemDefinition _arrowItem;
         [Tooltip("TESTING: shooting never uses up arrows.")]
         [SerializeField] private bool _infiniteArrows;
 
-        private readonly NetworkVariable<int> _count = new NetworkVariable<int>(
-            readPerm: NetworkVariableReadPermission.Owner);
+        private PlayerInventory _inventory;
 
-        /// <summary>Raised whenever the number of arrows changes.</summary>
+        /// <summary>Raised whenever the number of arrows may have changed.</summary>
         public event Action Changed;
 
-        public int Count => _count.Value;
+        public int Count => _inventory.GetCount(_arrowItem);
 
         public bool IsInfinite => _infiniteArrows;
 
-        public bool HasArrows => _infiniteArrows || _count.Value > 0;
+        public bool HasArrows => _infiniteArrows || Count > 0;
 
-        public override void OnNetworkSpawn()
+        private void Awake()
         {
-            if (IsServer)
-            {
-                _count.Value = _startingArrows;
-            }
-
-            _count.OnValueChanged += HandleCountChanged;
+            _inventory = GetComponent<PlayerInventory>();
         }
 
-        public override void OnNetworkDespawn()
+        private void OnEnable()
         {
-            _count.OnValueChanged -= HandleCountChanged;
+            _inventory.Changed += HandleInventoryChanged;
+        }
+
+        private void OnDisable()
+        {
+            _inventory.Changed -= HandleInventoryChanged;
         }
 
         /// <summary>Host only: takes one arrow out, or returns false if there are none.</summary>
         public bool TryTakeArrow()
         {
-            if (!IsServer || !HasArrows)
-            {
-                return false;
-            }
-
-            if (!_infiniteArrows)
-            {
-                _count.Value--;
-            }
-
-            return true;
+            return _infiniteArrows ? _inventory.IsServer : _inventory.TryRemove(_arrowItem, 1);
         }
 
-        /// <summary>Host only.</summary>
-        public void Refill()
-        {
-            if (IsServer)
-            {
-                _count.Value = _startingArrows;
-            }
-        }
-
-        private void HandleCountChanged(int previous, int current)
+        private void HandleInventoryChanged()
         {
             Changed?.Invoke();
         }

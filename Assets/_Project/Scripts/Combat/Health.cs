@@ -59,6 +59,15 @@ namespace SurvivalGame.Combat
             }
         }
 
+        /// <summary>Host only: gives some health back. Does nothing to the dead.</summary>
+        public void Heal(float amount)
+        {
+            if (IsServer && !IsDead)
+            {
+                _current.Value = Mathf.Min(_max.Value, _current.Value + amount);
+            }
+        }
+
         /// <summary>Host only.</summary>
         public void RestoreFull()
         {

@@ -9,7 +9,7 @@ namespace SurvivalGame.Combat
     /// when drawing or aiming, limbs bending as the string comes back and a kick on release.
     /// Looks only.
     /// </summary>
-    [RequireComponent(typeof(PlayerWeapons))]
+    [RequireComponent(typeof(PlayerHotbar))]
     [RequireComponent(typeof(PlayerBow))]
     [RequireComponent(typeof(PlayerController))]
     [RequireComponent(typeof(WeaponMotion))]
@@ -52,7 +52,7 @@ namespace SurvivalGame.Combat
         [Tooltip("How far the loose string shakes, in meters.")]
         [SerializeField, Min(0f)] private float _stringShake = 0.07f;
 
-        private PlayerWeapons _weapons;
+        private PlayerHotbar _hotbar;
         private PlayerBow _playerBow;
         private PlayerController _controller;
         private WeaponMotion _motion;
@@ -62,7 +62,7 @@ namespace SurvivalGame.Combat
 
         private void Awake()
         {
-            _weapons = GetComponent<PlayerWeapons>();
+            _hotbar = GetComponent<PlayerHotbar>();
             _playerBow = GetComponent<PlayerBow>();
             _controller = GetComponent<PlayerController>();
             _motion = GetComponent<WeaponMotion>();
@@ -85,8 +85,8 @@ namespace SurvivalGame.Combat
 
         private void LateUpdate()
         {
-            bool holdsBow = _weapons.Current == WeaponType.Bow;
-            _sword.SetActive(!holdsBow);
+            bool holdsBow = _hotbar.Current == WeaponType.Bow;
+            _sword.SetActive(_hotbar.Current == WeaponType.Sword);
             _bow.gameObject.SetActive(holdsBow);
             if (!holdsBow)
             {

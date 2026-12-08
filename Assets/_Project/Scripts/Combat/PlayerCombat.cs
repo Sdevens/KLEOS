@@ -17,7 +17,7 @@ namespace SurvivalGame.Combat
     [RequireComponent(typeof(Stamina))]
     [RequireComponent(typeof(Health))]
     [RequireComponent(typeof(SwordSweep))]
-    [RequireComponent(typeof(PlayerWeapons))]
+    [RequireComponent(typeof(PlayerHotbar))]
     [DefaultExecutionOrder(-5)] // After looking, before moving.
     public class PlayerCombat : NetworkBehaviour, IWeaponSwitchBlocker
     {
@@ -57,7 +57,7 @@ namespace SurvivalGame.Combat
         private Stamina _stamina;
         private Health _health;
         private SwordSweep _sweep;
-        private PlayerWeapons _weapons;
+        private PlayerHotbar _hotbar;
         private CombatActionData _current;
         private float _elapsed;
         private float _freezeTimer;
@@ -109,17 +109,17 @@ namespace SurvivalGame.Combat
             _stamina = GetComponent<Stamina>();
             _health = GetComponent<Health>();
             _sweep = GetComponent<SwordSweep>();
-            _weapons = GetComponent<PlayerWeapons>();
+            _hotbar = GetComponent<PlayerHotbar>();
         }
 
         private void OnEnable()
         {
-            _weapons.Changed += HandleWeaponChanged;
+            _hotbar.Changed += HandleWeaponChanged;
         }
 
         private void OnDisable()
         {
-            _weapons.Changed -= HandleWeaponChanged;
+            _hotbar.Changed -= HandleWeaponChanged;
         }
 
         /// <summary>No switching in the middle of a swing, a dodge, a stun or while dead.</summary>
@@ -142,7 +142,7 @@ namespace SurvivalGame.Combat
         // Putting the sword away lowers a block or drops a charge.
         private void HandleWeaponChanged()
         {
-            if (_weapons.Current != WeaponType.Sword &&
+            if (_hotbar.Current != WeaponType.Sword &&
                 (Action == CombatAction.Blocking || Action == CombatAction.Charging))
             {
                 Begin(default);
@@ -394,7 +394,7 @@ namespace SurvivalGame.Combat
             }
 
             // Swinging and blocking need the sword in hand. Dodging works with any weapon.
-            if (request.Action != CombatAction.Dodging && _weapons.Current != WeaponType.Sword)
+            if (request.Action != CombatAction.Dodging && _hotbar.Current != WeaponType.Sword)
             {
                 return false;
             }

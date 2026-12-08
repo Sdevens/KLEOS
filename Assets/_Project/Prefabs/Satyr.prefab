@@ -111,6 +111,7 @@ GameObject:
   - component: {fileID: 3340544938172998160}
   - component: {fileID: 6072435513735314875}
   - component: {fileID: 4971341210679094672}
+  - component: {fileID: 5057638849007729586}
   m_Layer: 6
   m_Name: Satyr
   m_TagString: Untagged
@@ -421,6 +422,23 @@ MonoBehaviour:
   _blocked: {fileID: 8300000, guid: 29f2160dfa804724dbac10d9f8d1994d, type: 3}
   _parried: {fileID: 8300000, guid: 987316a4f3d25d440b81b0af6a5956a2, type: 3}
   _volume: 0.7
+--- !u!114 &5057638849007729586
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1777937932629199320}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f15ea6fff881781459392b6c9a7dd2a1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Loot.LootOnDeath
+  ShowTopMostFoldoutHeaderGroup: 1
+  _table: {fileID: 11400000, guid: 6f9177387a1bc4048a6b6305a72d6586, type: 2}
+  _database: {fileID: 11400000, guid: 7a20b9111c29dad4c96a00be385290a5, type: 2}
+  _pickupPrefab: {fileID: 279829125714843760, guid: af5e3b113cd584b48a2d5ff89265fbc7, type: 3}
+  _dropRadius: 1
 --- !u!1 &2273188009631063836
 GameObject:
   m_ObjectHideFlags: 0

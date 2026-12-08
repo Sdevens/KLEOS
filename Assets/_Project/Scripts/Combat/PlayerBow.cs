@@ -16,7 +16,7 @@ namespace SurvivalGame.Combat
     [RequireComponent(typeof(PlayerController))]
     [RequireComponent(typeof(PlayerLook))]
     [RequireComponent(typeof(PlayerCombat))]
-    [RequireComponent(typeof(PlayerWeapons))]
+    [RequireComponent(typeof(PlayerHotbar))]
     [RequireComponent(typeof(Quiver))]
     [RequireComponent(typeof(AimSway))]
     [RequireComponent(typeof(LagCompensation))]
@@ -70,7 +70,7 @@ namespace SurvivalGame.Combat
         private PlayerController _controller;
         private PlayerLook _look;
         private PlayerCombat _combat;
-        private PlayerWeapons _weapons;
+        private PlayerHotbar _hotbar;
         private Quiver _quiver;
         private AimSway _sway;
         private LagCompensation _lag;
@@ -108,7 +108,7 @@ namespace SurvivalGame.Combat
         /// <summary>How far up or down this player is aiming, in degrees. Positive is down.</summary>
         public float AimPitch => IsOwner ? _look.Pitch : _pitchShared.Value;
 
-        private bool CanUseBow => _weapons.Current == WeaponType.Bow && !_health.IsDead &&
+        private bool CanUseBow => _hotbar.Current == WeaponType.Bow && !_health.IsDead &&
             _combat.Action == CombatAction.Idle;
 
         private void Awake()
@@ -116,7 +116,7 @@ namespace SurvivalGame.Combat
             _controller = GetComponent<PlayerController>();
             _look = GetComponent<PlayerLook>();
             _combat = GetComponent<PlayerCombat>();
-            _weapons = GetComponent<PlayerWeapons>();
+            _hotbar = GetComponent<PlayerHotbar>();
             _quiver = GetComponent<Quiver>();
             _sway = GetComponent<AimSway>();
             _lag = GetComponent<LagCompensation>();
