@@ -26,6 +26,14 @@ namespace SurvivalGame.Networking
             return _slotsByClient[clientId];
         }
 
+        /// <summary>The place on the spawn circle that belongs to a slot, facing the middle.</summary>
+        public void GetSpawnPoint(int slot, out Vector3 position, out Quaternion rotation)
+        {
+            Vector3 offset = Quaternion.Euler(0f, slot * GoldenAngle, 0f) * Vector3.back * _spawnRadius;
+            position = transform.position + offset;
+            rotation = Quaternion.LookRotation(-offset);
+        }
+
         private void Awake()
         {
             _networkManager.ConnectionApprovalCallback = ApproveConnection;
@@ -54,11 +62,11 @@ namespace SurvivalGame.Networking
 
             _slotsByClient[request.ClientNetworkId] = slot;
 
-            Vector3 offset = Quaternion.Euler(0f, slot * GoldenAngle, 0f) * Vector3.back * _spawnRadius;
+            GetSpawnPoint(slot, out Vector3 position, out Quaternion rotation);
             response.Approved = true;
             response.CreatePlayerObject = true;
-            response.Position = transform.position + offset;
-            response.Rotation = Quaternion.LookRotation(-offset);
+            response.Position = position;
+            response.Rotation = rotation;
         }
 
         private void ReleaseSlot(ulong clientId)

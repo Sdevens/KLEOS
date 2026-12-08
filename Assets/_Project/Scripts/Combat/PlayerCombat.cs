@@ -1,0 +1,544 @@
+using System;
+using System.Collections.Generic;
+using SurvivalGame.Player;
+using SurvivalGame.SurvivalStats;
+using Unity.Netcode;
+using UnityEngine;
+
+namespace SurvivalGame.Combat
+{
+    /// <summary>
+    /// Runs a player's attacks, blocks and dodges. Your own actions start on your screen
+    /// straight away so they feel instant, but the host checks every one, refuses cheats,
+    /// and is the only one who decides what gets hit.
+    /// </summary>
+    [RequireComponent(typeof(PlayerController))]
+    [RequireComponent(typeof(Stamina))]
+    [RequireComponent(typeof(Health))]
+    [RequireComponent(typeof(SwordSweep))]
+    [DefaultExecutionOrder(-5)] // After looking, before moving.
+    public class PlayerCombat : NetworkBehaviour
+    {
+        [SerializeField] private MeleeWeapon _weapon;
+
+        [Header("Block")]
+        [Tooltip("Stamina to raise a block. Stops players tapping block to fish for parries.")]
+        [SerializeField, Min(0f)] private float _blockStartCost = 5f;
+        [Tooltip("Walking speed while blocking. 1 is normal.")]
+        [SerializeField, Range(0f, 1f)] private float _blockMoveMultiplier = 0.5f;
+
+        [Header("Dodge roll")]
+        [SerializeField, Min(0f)] private float _dodgeCost = 20f;
+        [SerializeField, Min(0f)] private float _dodgeSpeed = 9f;
+        [SerializeField, Min(0.05f)] private float _dodgeDuration = 0.45f;
+        [Tooltip("How long nothing can hit you, from the start of the roll, in seconds.")]
+        [SerializeField, Min(0f)] private float _dodgeInvulnerability = 0.3f;
+
+        [Header("Hit feel")]
+        [Tooltip("How long attacker and target freeze when a hit lands, in seconds.")]
+        [SerializeField, Min(0f)] private float _hitStop = 0.05f;
+
+        [Header("Parry")]
+        [Tooltip("How long an attacker is stunned after being parried, in seconds.")]
+        [SerializeField, Min(0f)] private float _parriedStagger = 1f;
+
+        [Header("Network")]
+        [Tooltip("How early an action may arrive at the host and still count, to absorb uneven lag, in seconds.")]
+        [SerializeField, Min(0f)] private float _timingTolerance = 0.12f;
+        [Tooltip("A running charge counts if the host saw the player sprinting this recently, in seconds.")]
+        [SerializeField, Min(0f)] private float _sprintGrace = 0.3f;
+
+        private readonly HashSet<HitTarget> _hitThisSwing = new HashSet<HitTarget>();
+        private readonly List<HitTarget> _newHits = new List<HitTarget>();
+        private readonly Dictionary<HitTarget, HitOutcome> _guessedHits = new Dictionary<HitTarget, HitOutcome>();
+
+        private PlayerController _controller;
+        private Stamina _stamina;
+        private Health _health;
+        private SwordSweep _sweep;
+        private CombatActionData _current;
+        private float _elapsed;
+        private float _freezeTimer;
+        private float _lastLightEndTime = float.NegativeInfinity;
+        private int _nextLight;
+        private byte _sequence;
+
+        /// <summary>Raised on every computer when this fighter starts a new action.</summary>
+        public event Action ActionStarted;
+
+        /// <summary>Raised on every computer when this fighter's blade touches something.</summary>
+        public event Action<HitOutcome, Vector3> BladeConnected;
+
+        public MeleeWeapon Weapon => _weapon;
+
+        public CombatAction Action => _current.Action;
+
+        /// <summary>The attack in progress. Only meaningful while attacking.</summary>
+        public AttackDefinition CurrentAttack => _weapon.GetAttack(_current.AttackId);
+
+        /// <summary>Seconds since the current action started.</summary>
+        public float Elapsed => _elapsed;
+
+        /// <summary>Direction of the current dodge, in degrees relative to facing.</summary>
+        public float DodgeAngle => _current.Angle;
+
+        public float DodgeDuration => _dodgeDuration;
+
+        public float HitStop => _hitStop;
+
+        public bool CanParry => _current.CanParry;
+
+        public bool IsInvulnerable => Action == CombatAction.Dodging && _elapsed <= _dodgeInvulnerability;
+
+        /// <summary>How charged the heavy attack is, from 0 to 1.</summary>
+        public float Charge => Action == CombatAction.Charging
+            ? Mathf.Clamp01(_elapsed / _weapon.FullChargeTime)
+            : 0f;
+
+        private void Awake()
+        {
+            _controller = GetComponent<PlayerController>();
+            _stamina = GetComponent<Stamina>();
+            _health = GetComponent<Health>();
+            _sweep = GetComponent<SwordSweep>();
+        }
+
+        // ---------- Called by the owner's input ----------
+
+        public bool TryLightAttack()
+        {
+            CombatActionData request = new CombatActionData { Action = CombatAction.Attacking };
+
+            if (_controller.IsSprinting)
+            {
+                request.AttackId = (byte)_weapon.RunningChargeId;
+            }
+            else
+            {
+                bool continuesCombo = Time.time - _lastLightEndTime <= _weapon.ComboWindow;
+                request.AttackId = (byte)(continuesCombo ? _nextLight : 0);
+                request.Lunge = _controller.MoveInput.y > 0.5f;
+            }
+
+            return TryStart(request);
+        }
+
+        public bool TryStartCharging()
+        {
+            // Charging itself is free, but there is no point if the swing can't be paid for.
+            return _stamina.CanAfford(_weapon.GetAttack(_weapon.HeavyId).StaminaCost) &&
+                TryStart(new CombatActionData { Action = CombatAction.Charging });
+        }
+
+        public bool TryHeavyAttack()
+        {
+            return TryStart(new CombatActionData
+            {
+                Action = CombatAction.Attacking,
+                AttackId = (byte)_weapon.HeavyId,
+            });
+        }
+
+        public bool TryBlock(bool canParry)
+        {
+            return TryStart(new CombatActionData { Action = CombatAction.Blocking, CanParry = canParry });
+        }
+
+        public bool TryDodge()
+        {
+            if (!_controller.IsGrounded)
+            {
+                return false;
+            }
+
+            // Roll the way the player is walking, or backward when standing still.
+            Vector2 input = _controller.MoveInput;
+            float angle = input.sqrMagnitude > 0.01f ? Mathf.Atan2(input.x, input.y) * Mathf.Rad2Deg : 180f;
+            return TryStart(new CombatActionData { Action = CombatAction.Dodging, Angle = angle });
+        }
+
+        /// <summary>Lowers a block or cancels a charge.</summary>
+        public void StopHolding()
+        {
+            TryStart(new CombatActionData { Action = CombatAction.Idle });
+        }
+
+        // ---------- Called by the host ----------
+
+        /// <summary>Host only: stuns this fighter.</summary>
+        public void Stagger(float duration)
+        {
+            if (IsServer && !_health.IsDead)
+            {
+                CombatActionData data = new CombatActionData
+                {
+                    Action = CombatAction.Staggered,
+                    Duration = duration,
+                };
+                Begin(data);
+                ForceActionRpc(data);
+            }
+        }
+
+        // ---------- Called on every computer ----------
+
+        /// <summary>Freezes this fighter for a moment so a hit feels solid.</summary>
+        public void Freeze(float duration)
+        {
+            _freezeTimer = duration;
+            if (IsOwner)
+            {
+                _controller.Freeze(duration);
+            }
+        }
+
+        private void Update()
+        {
+            if (!IsSpawned)
+            {
+                return;
+            }
+
+            if (_health.IsDead)
+            {
+                if (Action != CombatAction.Idle)
+                {
+                    Begin(default);
+                }
+            }
+            else
+            {
+                Advance();
+            }
+
+            if (IsServer)
+            {
+                _stamina.RegenPaused = Action == CombatAction.Blocking;
+            }
+
+            if (IsOwner)
+            {
+                LimitMovement();
+            }
+        }
+
+        private bool TryStart(CombatActionData request)
+        {
+            if (!IsOwner || _health.IsDead || !CanStart(request, 0f) || !_stamina.CanAfford(GetCost(request)))
+            {
+                return false;
+            }
+
+            // 0 is kept for actions the host forces, so refusals never match those.
+            _sequence = _sequence == byte.MaxValue ? (byte)1 : (byte)(_sequence + 1);
+            request.Sequence = _sequence;
+
+            // Start right away on our own screen. The host's own player starts inside the request.
+            if (!IsServer)
+            {
+                Begin(request);
+            }
+
+            RequestActionRpc(request);
+            return true;
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        private void RequestActionRpc(CombatActionData request)
+        {
+            if (_health.IsDead || !IsValid(request) || !CanStart(request, _timingTolerance) ||
+                !_stamina.TrySpend(GetCost(request)))
+            {
+                RefuseActionRpc(request.Sequence);
+                return;
+            }
+
+            // The host measures the charge itself instead of trusting the player.
+            request.Charge = Charge;
+            request.Duration = 0f;
+            Begin(request);
+            ShowActionRpc(request);
+        }
+
+        [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server)]
+        private void RefuseActionRpc(byte sequence)
+        {
+            if (_current.Sequence == sequence)
+            {
+                Begin(default);
+            }
+        }
+
+        // The owner already started this action, so only the other players need it.
+        [Rpc(SendTo.NotServer, InvokePermission = RpcInvokePermission.Server)]
+        private void ShowActionRpc(CombatActionData data)
+        {
+            if (!IsOwner)
+            {
+                Begin(data);
+            }
+        }
+
+        [Rpc(SendTo.NotServer, InvokePermission = RpcInvokePermission.Server)]
+        private void ForceActionRpc(CombatActionData data)
+        {
+            Begin(data);
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        private void ShowHitRpc(NetworkBehaviourReference targetReference, HitOutcome outcome, float damage,
+            Vector3 direction)
+        {
+            if (!targetReference.TryGet(out HitTarget target))
+            {
+                return;
+            }
+
+            target.ShowHit(outcome, damage, direction);
+
+            // Skip effects the attacker already saw when their own computer guessed this hit.
+            bool wasGuessed = _guessedHits.Remove(target, out HitOutcome guess) && guess == outcome;
+            if (!wasGuessed)
+            {
+                ShowBladeConnected(target, outcome);
+            }
+        }
+
+        private void ShowBladeConnected(HitTarget target, HitOutcome outcome)
+        {
+            Freeze(_hitStop);
+            BladeConnected?.Invoke(outcome, target.transform.position + Vector3.up * (target.Height * 0.6f));
+        }
+
+        // Host only: rejects requests that make no sense, such as a running charge while standing still.
+        private bool IsValid(CombatActionData request)
+        {
+            switch (request.Action)
+            {
+                case CombatAction.Attacking:
+                    if (request.AttackId == _weapon.RunningChargeId)
+                    {
+                        return _stamina.WasSprintingWithin(_sprintGrace);
+                    }
+
+                    return request.AttackId == _weapon.HeavyId || request.AttackId == 0 ||
+                        request.AttackId == _nextLight;
+                case CombatAction.Dodging:
+                    return float.IsFinite(request.Angle);
+                case CombatAction.Idle:
+                case CombatAction.Charging:
+                case CombatAction.Blocking:
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        private bool CanStart(CombatActionData request, float tolerance)
+        {
+            // Lowering a block only makes sense while holding one, and so on.
+            if (request.Action == CombatAction.Idle)
+            {
+                return Action == CombatAction.Blocking || Action == CombatAction.Charging;
+            }
+
+            // A heavy attack has to be charged first.
+            if (request.Action == CombatAction.Attacking && request.AttackId == _weapon.HeavyId)
+            {
+                return Action == CombatAction.Charging;
+            }
+
+            switch (Action)
+            {
+                case CombatAction.Attacking:
+                    // A dodge can cut the recovery short.
+                    float freeTime = request.Action == CombatAction.Dodging
+                        ? CurrentAttack.ActiveEnd
+                        : CurrentAttack.Duration;
+                    return _elapsed >= freeTime - tolerance;
+                case CombatAction.Dodging:
+                    return _elapsed >= _dodgeDuration - tolerance;
+                case CombatAction.Staggered:
+                    return _elapsed >= _current.Duration - tolerance;
+                default:
+                    return true;
+            }
+        }
+
+        private float GetCost(CombatActionData request)
+        {
+            switch (request.Action)
+            {
+                case CombatAction.Attacking:
+                    return _weapon.GetAttack(request.AttackId).StaminaCost;
+                case CombatAction.Blocking:
+                    return _blockStartCost;
+                case CombatAction.Dodging:
+                    return _dodgeCost;
+                default:
+                    return 0f;
+            }
+        }
+
+        private void Begin(CombatActionData data)
+        {
+            _current = data;
+            _elapsed = 0f;
+            _hitThisSwing.Clear();
+            if (data.Action == CombatAction.Attacking)
+            {
+                _guessedHits.Clear();
+            }
+
+            if (data.Action == CombatAction.Attacking && data.AttackId < _weapon.LightCount)
+            {
+                _nextLight = (data.AttackId + 1) % _weapon.LightCount;
+                _lastLightEndTime = Time.time + CurrentAttack.Duration;
+            }
+            else if (data.Action != CombatAction.Idle && data.Action != CombatAction.Blocking)
+            {
+                _nextLight = 0;
+            }
+
+            if (IsOwner)
+            {
+                StartDash(data);
+            }
+
+            ActionStarted?.Invoke();
+        }
+
+        private void StartDash(CombatActionData data)
+        {
+            if (data.Action == CombatAction.Dodging)
+            {
+                Vector3 direction = transform.rotation * Quaternion.Euler(0f, data.Angle, 0f) * Vector3.forward;
+                _controller.Dash(direction * _dodgeSpeed, _dodgeDuration);
+            }
+            else if (data.Action == CombatAction.Attacking && CurrentAttack.DashSpeed > 0f)
+            {
+                _controller.Dash(transform.forward * CurrentAttack.DashSpeed, CurrentAttack.DashDuration);
+            }
+            else if (data.Action == CombatAction.Attacking && data.Lunge)
+            {
+                _controller.Dash(transform.forward * _weapon.LungeSpeed, _weapon.LungeDuration);
+            }
+        }
+
+        private void Advance()
+        {
+            if (_freezeTimer > 0f)
+            {
+                _freezeTimer -= Time.deltaTime;
+                return;
+            }
+
+            float previous = _elapsed;
+            _elapsed += Time.deltaTime;
+
+            if (Action == CombatAction.Attacking && (IsServer || IsOwner))
+            {
+                SweepBlade(previous, _elapsed);
+            }
+
+            // Checked after the sweep, because a parry may have just changed the action.
+            bool isFinished = Action switch
+            {
+                CombatAction.Attacking => _elapsed >= CurrentAttack.Duration,
+                CombatAction.Dodging => _elapsed >= _dodgeDuration,
+                CombatAction.Staggered => _elapsed >= _current.Duration,
+                _ => false,
+            };
+
+            if (isFinished)
+            {
+                Begin(default);
+            }
+        }
+
+        // Checks the slice of the swing that happened since the last frame.
+        private void SweepBlade(float previous, float current)
+        {
+            AttackDefinition attack = CurrentAttack;
+            if (current < attack.Windup || previous >= attack.ActiveEnd)
+            {
+                return;
+            }
+
+            float from = Mathf.Clamp01((previous - attack.Windup) / attack.Active);
+            float to = Mathf.Clamp01((current - attack.Windup) / attack.Active);
+            _newHits.Clear();
+            _sweep.Sweep(_weapon, attack, from, to, _hitThisSwing, _newHits);
+
+            if (IsServer)
+            {
+                ApplyHits();
+            }
+            else
+            {
+                GuessHits();
+            }
+        }
+
+        // Waiting for the host's answer would make hits feel mushy, so the attacker's computer
+        // plays the impact right away. No damage happens here; that is always up to the host.
+        private void GuessHits()
+        {
+            foreach (HitTarget target in _newHits)
+            {
+                HitOutcome guess = target.GuessOutcome(CreateHit(target));
+                if (guess != HitOutcome.Ignored)
+                {
+                    _guessedHits[target] = guess;
+                    ShowBladeConnected(target, guess);
+                }
+            }
+        }
+
+        // Host only.
+        private void ApplyHits()
+        {
+            foreach (HitTarget target in _newHits)
+            {
+                HitInfo hit = CreateHit(target);
+                HitOutcome outcome = target.ReceiveHit(hit, out float damageDealt);
+                if (outcome == HitOutcome.Ignored)
+                {
+                    continue;
+                }
+
+                ShowHitRpc(target, outcome, damageDealt, hit.Direction);
+
+                // A parry stops the swing dead.
+                if (outcome == HitOutcome.Parried)
+                {
+                    Stagger(_parriedStagger);
+                    return;
+                }
+            }
+        }
+
+        private HitInfo CreateHit(HitTarget target)
+        {
+            Vector3 direction = target.LatestPosition - transform.position;
+            direction.y = 0f;
+            direction = direction.sqrMagnitude > 0.001f ? direction.normalized : transform.forward;
+
+            float damage = _weapon.GetDamage(_current.AttackId, _current.Charge);
+            return new HitInfo(damage, direction, CurrentAttack.Knockback, CurrentAttack.BreaksBlock);
+        }
+
+        private void LimitMovement()
+        {
+            _controller.InputLocked = _health.IsDead || Action == CombatAction.Staggered;
+            _controller.SprintAllowed = Action == CombatAction.Idle;
+            _controller.SpeedMultiplier = Action switch
+            {
+                CombatAction.Attacking => CurrentAttack.MoveMultiplier,
+                CombatAction.Charging => _weapon.ChargingMoveMultiplier,
+                CombatAction.Blocking => _blockMoveMultiplier,
+                _ => 1f,
+            };
+        }
+    }
+}

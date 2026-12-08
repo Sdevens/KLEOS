@@ -32,6 +32,7 @@ namespace SurvivalGame.Networking
 
             // Relay counts only the players who join, not the host.
             Allocation allocation = await RelayService.Instance.CreateAllocationAsync(_maxPlayers - 1);
+            Debug.Log($"Room created in Relay region {allocation.Region}.");
             string joinCode = await RelayService.Instance.GetJoinCodeAsync(allocation.AllocationId);
 
             ThrowIfPlayModeEnded();

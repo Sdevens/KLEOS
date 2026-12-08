@@ -1,0 +1,33 @@
+using Unity.Netcode;
+
+namespace SurvivalGame.Combat
+{
+    /// <summary>
+    /// The small message sent over the network when a fighter starts doing something.
+    /// </summary>
+    public struct CombatActionData : INetworkSerializeByMemcpy
+    {
+        public CombatAction Action;
+
+        /// <summary>Which attack (see MeleeWeapon.GetAttack). Only used when attacking.</summary>
+        public byte AttackId;
+
+        /// <summary>Counts the owner's requests, so a refusal cancels only the action it was about.</summary>
+        public byte Sequence;
+
+        /// <summary>Light attacks only: step forward while swinging.</summary>
+        public bool Lunge;
+
+        /// <summary>Blocks only: true if block was freshly pressed, rather than held down since earlier.</summary>
+        public bool CanParry;
+
+        /// <summary>Dodge direction in degrees, relative to where the player faces.</summary>
+        public float Angle;
+
+        /// <summary>Heavy attack charge from 0 to 1. Decided by the host.</summary>
+        public float Charge;
+
+        /// <summary>Stagger length in seconds.</summary>
+        public float Duration;
+    }
+}

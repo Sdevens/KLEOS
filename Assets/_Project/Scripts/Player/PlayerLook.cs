@@ -22,6 +22,12 @@ namespace SurvivalGame.Player
         private InputAction _lookAction;
         private float _pitch;
 
+        /// <summary>
+        /// True while the mouse is captured by the game. Stays false for the click that captures
+        /// it, so clicking back into the window doesn't swing the sword.
+        /// </summary>
+        public bool HasControl { get; private set; }
+
         private void Awake()
         {
             _lookAction = _inputActions.FindAction("Player/Look", true);
@@ -51,6 +57,8 @@ namespace SurvivalGame.Player
             {
                 return;
             }
+
+            HasControl = Cursor.lockState == CursorLockMode.Locked;
 
             // Escape frees the mouse; clicking the game captures it again.
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)

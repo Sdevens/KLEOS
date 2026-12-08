@@ -1,0 +1,116 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b95f3652548b224ca66452089fb95a4, type: 3}
+  m_Name: Sword
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Combat.MeleeWeapon
+  _lightCombo:
+  - _name: 'Light 1: right slash'
+    _damage: 8
+    _staminaCost: 8
+    _knockback: 2
+    _breaksBlock: 0
+    _windup: 0.1
+    _active: 0.12
+    _recovery: 0.18
+    _moveMultiplier: 0.6
+    _dashSpeed: 0
+    _dashDuration: 0
+    _swingStart:
+      HandPosition: {x: 0.6, y: 1.25, z: 0.35}
+      BladeAngles: {x: 0, y: 95, z: 0}
+    _swingEnd:
+      HandPosition: {x: -0.45, y: 1.1, z: 0.5}
+      BladeAngles: {x: 5, y: -75, z: 0}
+  - _name: 'Light 2: left slash'
+    _damage: 8
+    _staminaCost: 8
+    _knockback: 2
+    _breaksBlock: 0
+    _windup: 0.1
+    _active: 0.12
+    _recovery: 0.18
+    _moveMultiplier: 0.6
+    _dashSpeed: 0
+    _dashDuration: 0
+    _swingStart:
+      HandPosition: {x: -0.45, y: 1.2, z: 0.4}
+      BladeAngles: {x: 0, y: -95, z: 0}
+    _swingEnd:
+      HandPosition: {x: 0.55, y: 1.1, z: 0.5}
+      BladeAngles: {x: 5, y: 75, z: 0}
+  - _name: 'Light 3: overhead'
+    _damage: 12
+    _staminaCost: 10
+    _knockback: 5
+    _breaksBlock: 0
+    _windup: 0.14
+    _active: 0.12
+    _recovery: 0.28
+    _moveMultiplier: 0.5
+    _dashSpeed: 0
+    _dashDuration: 0
+    _swingStart:
+      HandPosition: {x: 0.25, y: 1.75, z: 0.2}
+      BladeAngles: {x: -110, y: 0, z: 0}
+    _swingEnd:
+      HandPosition: {x: 0.1, y: 0.95, z: 0.6}
+      BladeAngles: {x: 30, y: 0, z: 0}
+  _heavy:
+    _name: 'Heavy: wide sweep'
+    _damage: 40
+    _staminaCost: 25
+    _knockback: 8
+    _breaksBlock: 1
+    _windup: 0.2
+    _active: 0.16
+    _recovery: 0.5
+    _moveMultiplier: 0.2
+    _dashSpeed: 0
+    _dashDuration: 0
+    _swingStart:
+      HandPosition: {x: 0.6, y: 1.4, z: 0}
+      BladeAngles: {x: -20, y: 130, z: 0}
+    _swingEnd:
+      HandPosition: {x: -0.5, y: 1, z: 0.45}
+      BladeAngles: {x: 10, y: -90, z: 0}
+  _runningCharge:
+    _name: 'Running charge: thrust'
+    _damage: 15
+    _staminaCost: 20
+    _knockback: 12
+    _breaksBlock: 0
+    _windup: 0.12
+    _active: 0.25
+    _recovery: 0.45
+    _moveMultiplier: 0.3
+    _dashSpeed: 10
+    _dashDuration: 0.37
+    _swingStart:
+      HandPosition: {x: 0.4, y: 1.1, z: 0.1}
+      BladeAngles: {x: 0, y: 0, z: 0}
+    _swingEnd:
+      HandPosition: {x: 0.15, y: 1.15, z: 0.8}
+      BladeAngles: {x: 0, y: 0, z: 0}
+  _comboWindow: 0.6
+  _fullChargeTime: 0.8
+  _unchargedDamage: 0.5
+  _chargingMoveMultiplier: 0.5
+  _lungeSpeed: 8
+  _lungeDuration: 0.15
+  _bladeLength: 1.2
+  _bladeRadius: 0.15
+  _restPose:
+    HandPosition: {x: 0.6, y: 1, z: 0.25}
+    BladeAngles: {x: -50, y: 0, z: 0}
+  _blockPose:
+    HandPosition: {x: 0.5, y: 1.1, z: 0.65}
+    BladeAngles: {x: -20, y: -90, z: 0}

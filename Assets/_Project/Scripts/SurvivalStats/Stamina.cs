@@ -1,63 +1,157 @@
 using System;
+using Unity.Netcode;
 using UnityEngine;
 
 namespace SurvivalGame.SurvivalStats
 {
     /// <summary>
-    /// Holds a stamina value that drains while something (like sprinting) is using it
-    /// and refills the rest of the time.
+    /// Stamina for sprinting and fighting. The host keeps the real value, so nobody can
+    /// attack for free; the player who owns this character receives a copy for their bar.
     /// </summary>
-    public class Stamina : MonoBehaviour
+    public class Stamina : NetworkBehaviour
     {
         [SerializeField, Min(1f)] private float _maxStamina = 100f;
 
         [Tooltip("Stamina lost per second while sprinting.")]
         [SerializeField, Min(0f)] private float _drainPerSecond = 20f;
 
-        [Tooltip("Stamina gained per second while not sprinting.")]
-        [SerializeField, Min(0f)] private float _regenPerSecond = 15f;
+        [Tooltip("Stamina gained per second while resting.")]
+        [SerializeField, Min(0f)] private float _regenPerSecond = 25f;
 
-        [Tooltip("After hitting zero, stamina must refill to this fraction of the maximum before it can be used again.")]
+        [Tooltip("Pause before refilling starts after attacking, blocking a hit or dodging, in seconds.")]
+        [SerializeField, Min(0f)] private float _regenDelay = 0.6f;
+
+        [Tooltip("After hitting zero, stamina must refill to this fraction of the maximum before sprinting again.")]
         [SerializeField, Range(0f, 1f)] private float _recoveryFraction = 0.2f;
 
-        private float _current;
+        private readonly NetworkVariable<float> _current = new NetworkVariable<float>(
+            readPerm: NetworkVariableReadPermission.Owner);
 
-        /// <summary>Raised whenever the stamina value changes.</summary>
+        private readonly NetworkVariable<bool> _isExhausted = new NetworkVariable<bool>(
+            readPerm: NetworkVariableReadPermission.Owner);
+
+        // Sprinting is movement, so the owner reports it. The host does the draining.
+        private readonly NetworkVariable<bool> _isSprinting = new NetworkVariable<bool>(
+            writePerm: NetworkVariableWritePermission.Owner);
+
+        private float _regenAllowedTime;
+        private float _lastSprintTime = float.NegativeInfinity;
+
+        /// <summary>Raised whenever the stamina value or exhausted state changes.</summary>
         public event Action Changed;
 
-        /// <summary>Set to true by whatever is currently using stamina.</summary>
-        public bool IsDraining { get; set; }
+        /// <summary>Host only: stops stamina refilling, for example while blocking.</summary>
+        public bool RegenPaused { get; set; }
 
         /// <summary>True after stamina hits zero, until it has partly recovered.</summary>
-        public bool IsExhausted { get; private set; }
+        public bool IsExhausted => _isExhausted.Value;
 
         /// <summary>Stamina from 0 (empty) to 1 (full).</summary>
-        public float Normalized => _current / _maxStamina;
+        public float Normalized => _current.Value / _maxStamina;
 
-        private void Awake()
+        public override void OnNetworkSpawn()
         {
-            _current = _maxStamina;
+            if (IsServer)
+            {
+                _current.Value = _maxStamina;
+            }
+
+            _current.OnValueChanged += HandleValueChanged;
+            _isExhausted.OnValueChanged += HandleExhaustedChanged;
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            _current.OnValueChanged -= HandleValueChanged;
+            _isExhausted.OnValueChanged -= HandleExhaustedChanged;
+        }
+
+        /// <summary>Owner only: reports whether this player is sprinting.</summary>
+        public void SetSprinting(bool isSprinting)
+        {
+            _isSprinting.Value = isSprinting;
+        }
+
+        /// <summary>Host only: whether the player was sprinting within the last few moments.</summary>
+        public bool WasSprintingWithin(float seconds)
+        {
+            return Time.time - _lastSprintTime <= seconds;
+        }
+
+        public bool CanAfford(float cost)
+        {
+            return _current.Value >= cost;
+        }
+
+        /// <summary>Host only: spends stamina, or spends nothing and returns false if there is not enough.</summary>
+        public bool TrySpend(float cost)
+        {
+            if (!IsServer || !CanAfford(cost))
+            {
+                return false;
+            }
+
+            if (cost > 0f)
+            {
+                SetCurrent(_current.Value - cost);
+                _regenAllowedTime = Time.time + _regenDelay;
+            }
+
+            return true;
+        }
+
+        /// <summary>Host only.</summary>
+        public void Empty()
+        {
+            TrySpend(_current.Value);
+        }
+
+        /// <summary>Host only.</summary>
+        public void RestoreFull()
+        {
+            SetCurrent(_maxStamina);
         }
 
         private void Update()
         {
-            float previous = _current;
-            float ratePerSecond = IsDraining ? -_drainPerSecond : _regenPerSecond;
-            _current = Mathf.Clamp(_current + ratePerSecond * Time.deltaTime, 0f, _maxStamina);
-
-            if (_current <= 0f)
+            if (!IsSpawned || !IsServer)
             {
-                IsExhausted = true;
-            }
-            else if (IsExhausted && Normalized >= _recoveryFraction)
-            {
-                IsExhausted = false;
+                return;
             }
 
-            if (!Mathf.Approximately(previous, _current))
+            if (_isSprinting.Value)
             {
-                Changed?.Invoke();
+                _lastSprintTime = Time.time;
+                SetCurrent(_current.Value - _drainPerSecond * Time.deltaTime);
             }
+            else if (!RegenPaused && Time.time >= _regenAllowedTime)
+            {
+                SetCurrent(_current.Value + _regenPerSecond * Time.deltaTime);
+            }
+        }
+
+        private void SetCurrent(float value)
+        {
+            _current.Value = Mathf.Clamp(value, 0f, _maxStamina);
+
+            if (_current.Value <= 0f)
+            {
+                _isExhausted.Value = true;
+            }
+            else if (Normalized >= _recoveryFraction)
+            {
+                _isExhausted.Value = false;
+            }
+        }
+
+        private void HandleValueChanged(float previous, float current)
+        {
+            Changed?.Invoke();
+        }
+
+        private void HandleExhaustedChanged(bool previous, bool current)
+        {
+            Changed?.Invoke();
         }
     }
 }

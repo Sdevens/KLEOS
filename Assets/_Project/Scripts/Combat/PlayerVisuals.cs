@@ -1,0 +1,147 @@
+using SurvivalGame.Player;
+using UnityEngine;
+
+namespace SurvivalGame.Combat
+{
+    /// <summary>
+    /// Moves the sword and tips the body to show what a player is doing. Looks only: hits are
+    /// decided by the host using the same swing numbers.
+    /// </summary>
+    [RequireComponent(typeof(PlayerCombat))]
+    [RequireComponent(typeof(PlayerController))]
+    [RequireComponent(typeof(Health))]
+    public class PlayerVisuals : MonoBehaviour
+    {
+        private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+
+        [Tooltip("Parent of the body and sword.")]
+        [SerializeField] private Transform _model;
+        [SerializeField] private Transform _sword;
+        [SerializeField] private Renderer _blade;
+
+        [Tooltip("How quickly the sword moves between poses when not attacking, in seconds.")]
+        [SerializeField, Min(0.01f)] private float _poseTime = 0.1f;
+        [SerializeField, ColorUsage(false, true)] private Color _bladeColor = new Color(0.8f, 0.85f, 0.9f);
+        [SerializeField, ColorUsage(false, true)] private Color _chargedColor = new Color(4f, 1.2f, 0.1f);
+
+        [Header("Body")]
+        [SerializeField, Min(0.05f)] private float _fallTime = 0.45f;
+        [SerializeField] private float _staggerLean = 25f;
+
+        private PlayerCombat _combat;
+        private PlayerController _controller;
+        private Health _health;
+        private MaterialPropertyBlock _bladeBlock;
+        private SwordPose _pose;
+        private SwordPose _previousPose;
+        private float _fall;
+
+        private void Awake()
+        {
+            _combat = GetComponent<PlayerCombat>();
+            _controller = GetComponent<PlayerController>();
+            _health = GetComponent<Health>();
+            _bladeBlock = new MaterialPropertyBlock();
+            _pose = _previousPose = _combat.Weapon.RestPose;
+        }
+
+        private void OnEnable()
+        {
+            _combat.ActionStarted += RememberPose;
+        }
+
+        private void OnDisable()
+        {
+            _combat.ActionStarted -= RememberPose;
+        }
+
+        private void LateUpdate()
+        {
+            UpdateSword();
+            UpdateBody();
+        }
+
+        // Each action blends from wherever the sword was when it started.
+        private void RememberPose()
+        {
+            _previousPose = _pose;
+        }
+
+        private void UpdateSword()
+        {
+            _pose = GetPose();
+            Vector3 hand = _pose.HandPosition;
+            hand.y *= _controller.HeightFraction;
+            _sword.SetLocalPositionAndRotation(hand, Quaternion.Euler(_pose.BladeAngles));
+
+            _bladeBlock.SetColor(BaseColor, Color.Lerp(_bladeColor, _chargedColor, _combat.Charge));
+            _blade.SetPropertyBlock(_bladeBlock);
+        }
+
+        private SwordPose GetPose()
+        {
+            MeleeWeapon weapon = _combat.Weapon;
+            float elapsed = _combat.Elapsed;
+
+            switch (_combat.Action)
+            {
+                case CombatAction.Attacking:
+                    AttackDefinition attack = _combat.CurrentAttack;
+                    if (elapsed < attack.Windup)
+                    {
+                        return SwordPose.Lerp(_previousPose, attack.SwingStart, elapsed / attack.Windup);
+                    }
+
+                    if (elapsed < attack.ActiveEnd)
+                    {
+                        return SwordPose.Lerp(attack.SwingStart, attack.SwingEnd,
+                            (elapsed - attack.Windup) / attack.Active);
+                    }
+
+                    // Hold the end of the swing briefly, then return to rest.
+                    float recovery = (elapsed - attack.ActiveEnd) / attack.Recovery;
+                    return SwordPose.Lerp(attack.SwingEnd, weapon.RestPose, recovery * recovery);
+                case CombatAction.Charging:
+                    SwordPose raised = weapon.GetAttack(weapon.HeavyId).SwingStart;
+                    return SwordPose.Lerp(_previousPose, raised, elapsed / (_poseTime * 2f));
+                case CombatAction.Blocking:
+                    return SwordPose.Lerp(_previousPose, weapon.BlockPose, elapsed / _poseTime);
+                default:
+                    return SwordPose.Lerp(_previousPose, weapon.RestPose, elapsed / _poseTime);
+            }
+        }
+
+        private void UpdateBody()
+        {
+            _fall = Mathf.MoveTowards(_fall, _health.IsDead ? 1f : 0f, Time.deltaTime / _fallTime);
+
+            if (_fall > 0f)
+            {
+                // Tip over backward, speeding up like a falling tree. Lifted so the body lies on the ground.
+                float amount = _fall * _fall;
+                _model.SetLocalPositionAndRotation(Vector3.up * (_controller.Radius * amount),
+                    Quaternion.Euler(-90f * amount, 0f, 0f));
+            }
+            else if (_combat.Action == CombatAction.Dodging)
+            {
+                // One full roll around the middle of the body, staying low.
+                float progress = Mathf.Clamp01(_combat.Elapsed / _combat.DodgeDuration);
+                Vector3 direction = Quaternion.Euler(0f, _combat.DodgeAngle, 0f) * Vector3.forward;
+                Quaternion roll = Quaternion.AngleAxis(360f * progress, Vector3.Cross(Vector3.up, direction));
+                Vector3 middle = Vector3.up * (_controller.Height * 0.5f);
+                Vector3 drop = Vector3.down * ((middle.y - _controller.Radius) * Mathf.Sin(progress * Mathf.PI));
+                _model.SetLocalPositionAndRotation(middle - roll * middle + drop, roll);
+            }
+            else if (_combat.Action == CombatAction.Staggered)
+            {
+                // Lean back and sway dizzily.
+                float sway = Mathf.Sin(_combat.Elapsed * 14f) * _staggerLean * 0.4f;
+                _model.SetLocalPositionAndRotation(Vector3.zero, Quaternion.Euler(-_staggerLean, 0f, sway));
+            }
+            else
+            {
+                _model.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            }
+        }
+    }
+}

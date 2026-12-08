@@ -1,5 +1,6 @@
 using SurvivalGame.SurvivalStats;
 using Unity.Netcode;
+using Unity.Netcode.Components;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -7,9 +8,11 @@ namespace SurvivalGame.Player
 {
     /// <summary>
     /// Walk, sprint, crouch and jump. Only the player who owns this character moves it;
-    /// NetworkTransform then copies the position to everyone else.
+    /// NetworkTransform then copies the position to everyone else. Combat uses the public
+    /// methods here to slow, dash, push or freeze the player.
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
+    [RequireComponent(typeof(NetworkTransform))]
     [RequireComponent(typeof(Stamina))]
     public class PlayerController : NetworkBehaviour
     {
@@ -29,6 +32,8 @@ namespace SurvivalGame.Player
         [SerializeField, Min(0f)] private float _crouchSpeed = 2f;
         [Tooltip("How quickly the player reaches full speed and stops.")]
         [SerializeField, Min(0f)] private float _acceleration = 40f;
+        [Tooltip("How quickly knockback fades. Higher means shorter slides.")]
+        [SerializeField, Min(0.1f)] private float _knockbackFriction = 20f;
 
         [Header("Jumping")]
         [SerializeField, Min(0f)] private float _jumpHeight = 1.2f;
@@ -51,18 +56,47 @@ namespace SurvivalGame.Player
             writePerm: NetworkVariableWritePermission.Owner);
 
         private CharacterController _controller;
+        private NetworkTransform _networkTransform;
         private Stamina _stamina;
         private InputAction _moveAction;
         private InputAction _sprintAction;
         private InputAction _crouchAction;
         private InputAction _jumpAction;
         private Vector3 _horizontalVelocity;
+        private Vector3 _pushVelocity;
+        private Vector3 _dashVelocity;
+        private float _dashTimer;
+        private float _freezeTimer;
         private float _verticalVelocity;
         private float _coyoteTimer;
+
+        /// <summary>Scales movement speed, for example while attacking.</summary>
+        public float SpeedMultiplier { get; set; } = 1f;
+
+        /// <summary>When true the player cannot walk, jump or crouch (staggered or dead).</summary>
+        public bool InputLocked { get; set; }
+
+        /// <summary>When false the player cannot sprint (attacking or blocking).</summary>
+        public bool SprintAllowed { get; set; } = true;
+
+        /// <summary>The movement keys: x is left/right, y is back/forward.</summary>
+        public Vector2 MoveInput { get; private set; }
+
+        public bool IsSprinting { get; private set; }
+
+        public bool IsGrounded => _coyoteTimer > 0f;
+
+        /// <summary>1 when standing, smaller when crouched.</summary>
+        public float HeightFraction => _controller.height / _standingHeight;
+
+        public float Height => _controller.height;
+
+        public float Radius => _controller.radius;
 
         private void Awake()
         {
             _controller = GetComponent<CharacterController>();
+            _networkTransform = GetComponent<NetworkTransform>();
             _stamina = GetComponent<Stamina>();
 
             _moveAction = _inputActions.FindAction("Player/Move", true);
@@ -79,9 +113,6 @@ namespace SurvivalGame.Player
             // to it. Switching it off and on makes it accept the spawn point.
             _controller.enabled = false;
             _controller.enabled = true;
-
-            // Stamina only matters on the computer that controls this player.
-            _stamina.enabled = IsOwner;
 
             if (IsOwner)
             {
@@ -103,6 +134,47 @@ namespace SurvivalGame.Player
             }
         }
 
+        /// <summary>Owner only: moves at a fixed speed for a short time, ignoring the keys.</summary>
+        public void Dash(Vector3 velocity, float duration)
+        {
+            _dashVelocity = velocity;
+            _dashTimer = duration;
+        }
+
+        /// <summary>Owner only: knockback that fades out.</summary>
+        public void Push(Vector3 velocity)
+        {
+            _dashTimer = 0f;
+            _pushVelocity = velocity;
+        }
+
+        /// <summary>Owner only: stops all movement for a moment (hit-stop).</summary>
+        public void Freeze(float duration)
+        {
+            _freezeTimer = Mathf.Max(_freezeTimer, duration);
+        }
+
+        /// <summary>Owner only: moves instantly, without sliding across the map for other players.</summary>
+        public void Teleport(Vector3 position, Quaternion rotation)
+        {
+            _horizontalVelocity = Vector3.zero;
+            _pushVelocity = Vector3.zero;
+            _verticalVelocity = 0f;
+            _dashTimer = 0f;
+
+            _controller.enabled = false;
+            transform.SetPositionAndRotation(position, rotation);
+            _networkTransform.Teleport(position, rotation, transform.localScale);
+            _controller.enabled = true;
+        }
+
+        /// <summary>Makes this character solid to others, or lets them walk through it.</summary>
+        public void SetSolid(bool isSolid)
+        {
+            // The owner's copy must stay on, because it also does the moving and falling.
+            _controller.enabled = isSolid || IsOwner;
+        }
+
         private void Update()
         {
             if (!IsSpawned)
@@ -113,7 +185,8 @@ namespace SurvivalGame.Player
             if (IsOwner)
             {
                 // Stay crouched if there is no room to stand up.
-                _isCrouching.Value = _crouchAction.IsPressed() || (_isCrouching.Value && IsCeilingBlocked());
+                bool wantsCrouch = !InputLocked && _crouchAction.IsPressed();
+                _isCrouching.Value = wantsCrouch || (_isCrouching.Value && IsCeilingBlocked());
             }
 
             UpdateHeight();
@@ -136,10 +209,30 @@ namespace SurvivalGame.Player
 
         private void UpdateMovement()
         {
+            MoveInput = InputLocked
+                ? Vector2.zero
+                : Vector2.ClampMagnitude(_moveAction.ReadValue<Vector2>(), 1f);
+
+            if (_freezeTimer > 0f)
+            {
+                _freezeTimer -= Time.deltaTime;
+                return;
+            }
+
             UpdateHorizontalVelocity();
             UpdateVerticalVelocity();
 
-            Vector3 velocity = _horizontalVelocity + Vector3.up * _verticalVelocity;
+            Vector3 horizontal = _horizontalVelocity;
+            if (_dashTimer > 0f)
+            {
+                _dashTimer -= Time.deltaTime;
+                horizontal = _dashVelocity;
+            }
+
+            _pushVelocity = Vector3.MoveTowards(_pushVelocity, Vector3.zero,
+                _knockbackFriction * Time.deltaTime);
+
+            Vector3 velocity = horizontal + _pushVelocity + Vector3.up * _verticalVelocity;
             CollisionFlags collisions = _controller.Move(velocity * Time.deltaTime);
 
             // Bumping a ceiling ends the jump instead of hovering against it.
@@ -152,16 +245,15 @@ namespace SurvivalGame.Player
         private void UpdateHorizontalVelocity()
         {
             // The character always faces where the camera looks, so A and D strafe.
-            Vector2 input = Vector2.ClampMagnitude(_moveAction.ReadValue<Vector2>(), 1f);
-            Vector3 direction = transform.rotation * new Vector3(input.x, 0f, input.y);
-            bool isMoving = input.sqrMagnitude > 0.01f;
+            Vector3 direction = transform.rotation * new Vector3(MoveInput.x, 0f, MoveInput.y);
+            bool isMoving = MoveInput.sqrMagnitude > 0.01f;
 
-            bool isSprinting = isMoving && !_isCrouching.Value && !_stamina.IsExhausted &&
+            IsSprinting = isMoving && SprintAllowed && !_isCrouching.Value && !_stamina.IsExhausted &&
                 _sprintAction.IsPressed();
-            _stamina.IsDraining = isSprinting;
+            _stamina.SetSprinting(IsSprinting);
 
-            float speed = _isCrouching.Value ? _crouchSpeed : isSprinting ? _sprintSpeed : _walkSpeed;
-            _horizontalVelocity = Vector3.MoveTowards(_horizontalVelocity, direction * speed,
+            float speed = _isCrouching.Value ? _crouchSpeed : IsSprinting ? _sprintSpeed : _walkSpeed;
+            _horizontalVelocity = Vector3.MoveTowards(_horizontalVelocity, direction * (speed * SpeedMultiplier),
                 _acceleration * Time.deltaTime);
         }
 
@@ -180,7 +272,7 @@ namespace SurvivalGame.Player
                 _coyoteTimer -= Time.deltaTime;
             }
 
-            bool canJump = !_isCrouching.Value && (_controller.isGrounded || _coyoteTimer > 0f);
+            bool canJump = IsGrounded && !InputLocked && !_isCrouching.Value && _dashTimer <= 0f;
             if (canJump && _jumpAction.WasPressedThisFrame())
             {
                 // Physics formula for the launch speed needed to reach a given height.

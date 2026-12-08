@@ -1,4 +1,5 @@
 using System;
+using SurvivalGame.Combat;
 using SurvivalGame.SurvivalStats;
 using Unity.Netcode;
 using UnityEngine;
@@ -14,12 +15,18 @@ namespace SurvivalGame.Player
         [Tooltip("The point the camera follows.")]
         [SerializeField] private Transform _cameraTarget;
         [SerializeField] private Stamina _stamina;
+        [SerializeField] private Health _health;
+        [SerializeField] private PlayerCombat _combat;
+        [SerializeField] private PlayerHitTarget _hitTarget;
 
         public static event Action<LocalPlayer> Spawned;
         public static event Action Despawned;
 
         public Transform CameraTarget => _cameraTarget;
         public Stamina Stamina => _stamina;
+        public Health Health => _health;
+        public PlayerCombat Combat => _combat;
+        public PlayerHitTarget HitTarget => _hitTarget;
 
         // Runs after every script on the player has finished its own spawn setup.
         protected override void OnNetworkPostSpawn()
