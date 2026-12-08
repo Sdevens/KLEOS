@@ -146,6 +146,20 @@ namespace SurvivalGame.Player
             _dashTimer = duration;
         }
 
+        /// <summary>Owner only: jumps a fixed distance, ignoring the keys until landing.</summary>
+        public void Leap(Vector3 offset, float height)
+        {
+            float airTime = GetAirTime(height);
+            Dash(offset / airTime, airTime);
+            _verticalVelocity = GetLaunchSpeed(height);
+        }
+
+        /// <summary>How long a jump of this height lasts on flat ground, in seconds.</summary>
+        public float GetAirTime(float height)
+        {
+            return 2f * GetLaunchSpeed(height) / -_gravity;
+        }
+
         /// <summary>Owner only: knockback that fades out.</summary>
         public void Push(Vector3 velocity)
         {
@@ -286,12 +300,17 @@ namespace SurvivalGame.Player
             bool canJump = IsGrounded && !InputLocked && !_isCrouching.Value && _dashTimer <= 0f;
             if (canJump && _jumpAction.WasPressedThisFrame())
             {
-                // Physics formula for the launch speed needed to reach a given height.
-                _verticalVelocity = Mathf.Sqrt(_jumpHeight * -2f * _gravity);
+                _verticalVelocity = GetLaunchSpeed(_jumpHeight);
                 _coyoteTimer = 0f;
             }
 
             _verticalVelocity += _gravity * Time.deltaTime;
+        }
+
+        // Physics formula for the launch speed needed to reach a given height.
+        private float GetLaunchSpeed(float height)
+        {
+            return Mathf.Sqrt(height * -2f * _gravity);
         }
 
         private bool IsCeilingBlocked()

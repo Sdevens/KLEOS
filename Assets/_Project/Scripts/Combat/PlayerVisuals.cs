@@ -27,6 +27,8 @@ namespace SurvivalGame.Combat
         [Header("Body")]
         [SerializeField, Min(0.05f)] private float _fallTime = 0.45f;
         [SerializeField] private float _staggerLean = 25f;
+        [Tooltip("How far the body tilts into a hop, in degrees.")]
+        [SerializeField] private float _hopLean = 15f;
 
         private PlayerCombat _combat;
         private PlayerController _controller;
@@ -124,13 +126,7 @@ namespace SurvivalGame.Combat
             }
             else if (_combat.Action == CombatAction.Dodging)
             {
-                // One full roll around the middle of the body, staying low.
-                float progress = Mathf.Clamp01(_combat.Elapsed / _combat.DodgeDuration);
-                Vector3 direction = Quaternion.Euler(0f, _combat.DodgeAngle, 0f) * Vector3.forward;
-                Quaternion roll = Quaternion.AngleAxis(360f * progress, Vector3.Cross(Vector3.up, direction));
-                Vector3 middle = Vector3.up * (_controller.Height * 0.5f);
-                Vector3 drop = Vector3.down * ((middle.y - _controller.Radius) * Mathf.Sin(progress * Mathf.PI));
-                _model.SetLocalPositionAndRotation(middle - roll * middle + drop, roll);
+                UpdateDodge();
             }
             else if (_combat.Action == CombatAction.Staggered)
             {
@@ -142,6 +138,29 @@ namespace SurvivalGame.Combat
             {
                 _model.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
             }
+        }
+
+        // Tips the body toward the dodge: all the way around for a flip, a little for a hop.
+        // Going forward that makes a front flip, sideways a side flip and backward a backflip.
+        private void UpdateDodge()
+        {
+            float progress = Mathf.Clamp01(_combat.Elapsed / _combat.DodgeDuration);
+            float tilt = 0f;
+            if (_combat.IsFlip)
+            {
+                tilt = Mathf.SmoothStep(0f, 360f, progress);
+            }
+            else if (!_combat.IsDodgeInPlace)
+            {
+                tilt = _hopLean * Mathf.Sin(progress * Mathf.PI);
+            }
+
+            Vector3 direction = Quaternion.Euler(0f, _combat.DodgeAngle, 0f) * Vector3.forward;
+            Quaternion rotation = Quaternion.AngleAxis(tilt, Vector3.Cross(Vector3.up, direction));
+
+            // Turn around the middle of the body instead of the feet.
+            Vector3 middle = Vector3.up * (_controller.Height * 0.5f);
+            _model.SetLocalPositionAndRotation(middle - rotation * middle, rotation);
         }
     }
 }

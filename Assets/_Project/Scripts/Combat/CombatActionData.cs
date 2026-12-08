@@ -24,6 +24,12 @@ namespace SurvivalGame.Combat
         /// <summary>Dodge direction in degrees, relative to where the player faces.</summary>
         public float Angle;
 
+        /// <summary>Dodges only: a big flip (from a sprint) instead of a short hop.</summary>
+        public bool Flip;
+
+        /// <summary>Dodges only: hop straight up instead of moving.</summary>
+        public bool InPlace;
+
         /// <summary>Heavy attack charge from 0 to 1. Decided by the host.</summary>
         public float Charge;
 

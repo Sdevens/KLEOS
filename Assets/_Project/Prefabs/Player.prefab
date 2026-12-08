@@ -810,10 +810,16 @@ MonoBehaviour:
   _weapon: {fileID: 11400000, guid: 7545ec2842541ad49a096b54e8235d14, type: 2}
   _blockStartCost: 5
   _blockMoveMultiplier: 0.5
-  _dodgeCost: 20
-  _dodgeSpeed: 9
-  _dodgeDuration: 0.45
-  _dodgeInvulnerability: 0.3
+  _hop:
+    _staminaCost: 12
+    _distance: 2.2
+    _height: 0.25
+    _invulnerability: 0.2
+  _flip:
+    _staminaCost: 20
+    _distance: 5
+    _height: 0.8
+    _invulnerability: 0.3
   _hitStop: 0.05
   _parriedStagger: 1
   _timingTolerance: 0.12
@@ -888,6 +894,7 @@ MonoBehaviour:
   _chargedColor: {r: 4, g: 1.2, b: 0.1, a: 1}
   _fallTime: 0.45
   _staggerLean: 25
+  _hopLean: 15
 --- !u!114 &4722525855717110046
 MonoBehaviour:
   m_ObjectHideFlags: 0

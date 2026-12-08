@@ -27,12 +27,11 @@ namespace SurvivalGame.Combat
         [Tooltip("Walking speed while blocking. 1 is normal.")]
         [SerializeField, Range(0f, 1f)] private float _blockMoveMultiplier = 0.5f;
 
-        [Header("Dodge roll")]
-        [SerializeField, Min(0f)] private float _dodgeCost = 20f;
-        [SerializeField, Min(0f)] private float _dodgeSpeed = 9f;
-        [SerializeField, Min(0.05f)] private float _dodgeDuration = 0.45f;
-        [Tooltip("How long nothing can hit you, from the start of the roll, in seconds.")]
-        [SerializeField, Min(0f)] private float _dodgeInvulnerability = 0.3f;
+        [Header("Dodge")]
+        [Tooltip("The normal dodge: a short hop.")]
+        [SerializeField] private DodgeDefinition _hop = new DodgeDefinition();
+        [Tooltip("The dodge while sprinting: a front, side or back flip.")]
+        [SerializeField] private DodgeDefinition _flip = new DodgeDefinition();
 
         [Header("Hit feel")]
         [Tooltip("How long attacker and target freeze when a hit lands, in seconds.")]
@@ -82,13 +81,19 @@ namespace SurvivalGame.Combat
         /// <summary>Direction of the current dodge, in degrees relative to facing.</summary>
         public float DodgeAngle => _current.Angle;
 
-        public float DodgeDuration => _dodgeDuration;
+        /// <summary>True for a flip, false for a hop. Only meaningful while dodging.</summary>
+        public bool IsFlip => _current.Flip;
+
+        /// <summary>True when hopping straight up. Only meaningful while dodging.</summary>
+        public bool IsDodgeInPlace => _current.InPlace;
+
+        public float DodgeDuration => _controller.GetAirTime(GetDodge(_current).Height);
 
         public float HitStop => _hitStop;
 
         public bool CanParry => _current.CanParry;
 
-        public bool IsInvulnerable => Action == CombatAction.Dodging && _elapsed <= _dodgeInvulnerability;
+        public bool IsInvulnerable => Action == CombatAction.Dodging && _elapsed <= GetDodge(_current).Invulnerability;
 
         /// <summary>How charged the heavy attack is, from 0 to 1.</summary>
         public float Charge => Action == CombatAction.Charging
@@ -151,10 +156,15 @@ namespace SurvivalGame.Combat
                 return false;
             }
 
-            // Roll the way the player is walking, or backward when standing still.
+            // Sprinting turns the hop into a flip. Both go the way the player is moving.
             Vector2 input = _controller.MoveInput;
-            float angle = input.sqrMagnitude > 0.01f ? Mathf.Atan2(input.x, input.y) * Mathf.Rad2Deg : 180f;
-            return TryStart(new CombatActionData { Action = CombatAction.Dodging, Angle = angle });
+            return TryStart(new CombatActionData
+            {
+                Action = CombatAction.Dodging,
+                Angle = Mathf.Atan2(input.x, input.y) * Mathf.Rad2Deg,
+                Flip = _controller.IsSprinting,
+                InPlace = input.sqrMagnitude <= 0.01f,
+            });
         }
 
         /// <summary>Lowers a block or cancels a charge.</summary>
@@ -357,7 +367,7 @@ namespace SurvivalGame.Combat
                         : CurrentAttack.Duration;
                     return _elapsed >= freeTime - tolerance;
                 case CombatAction.Dodging:
-                    return _elapsed >= _dodgeDuration - tolerance;
+                    return _elapsed >= DodgeDuration - tolerance;
                 case CombatAction.Staggered:
                     return _elapsed >= _current.Duration - tolerance;
                 default:
@@ -374,10 +384,15 @@ namespace SurvivalGame.Combat
                 case CombatAction.Blocking:
                     return _blockStartCost;
                 case CombatAction.Dodging:
-                    return _dodgeCost;
+                    return GetDodge(request).StaminaCost;
                 default:
                     return 0f;
             }
+        }
+
+        private DodgeDefinition GetDodge(CombatActionData data)
+        {
+            return data.Flip ? _flip : _hop;
         }
 
         private void Begin(CombatActionData data)
@@ -413,7 +428,8 @@ namespace SurvivalGame.Combat
             if (data.Action == CombatAction.Dodging)
             {
                 Vector3 direction = transform.rotation * Quaternion.Euler(0f, data.Angle, 0f) * Vector3.forward;
-                _controller.Dash(direction * _dodgeSpeed, _dodgeDuration);
+                DodgeDefinition dodge = GetDodge(data);
+                _controller.Leap(data.InPlace ? Vector3.zero : direction * dodge.Distance, dodge.Height);
             }
             else if (data.Action == CombatAction.Attacking && CurrentAttack.DashSpeed > 0f)
             {
@@ -445,7 +461,7 @@ namespace SurvivalGame.Combat
             bool isFinished = Action switch
             {
                 CombatAction.Attacking => _elapsed >= CurrentAttack.Duration,
-                CombatAction.Dodging => _elapsed >= _dodgeDuration,
+                CombatAction.Dodging => _elapsed >= DodgeDuration,
                 CombatAction.Staggered => _elapsed >= _current.Duration,
                 _ => false,
             };
