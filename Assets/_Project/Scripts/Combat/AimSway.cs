@@ -19,7 +19,7 @@ namespace SurvivalGame.Combat
         [SerializeField, Min(0f)] private float _airBloom = 4f;
         [SerializeField, Min(0f)] private float _sprintJumpBloom = 4.5f;
         [SerializeField, Min(0f)] private float _walkBloom = 1.8f;
-        [SerializeField, Min(0f)] private float _standBloom = 0.65f;
+        [SerializeField, Min(0f)] private float _standBloom = 0.325f;
         [Tooltip("Crouched and still, without aiming. Crouched, still and aiming is always 0.")]
         [SerializeField, Min(0f)] private float _crouchBloom = 0.3f;
         [Tooltip("Crouch-walking bloom, as a fraction of walking bloom.")]

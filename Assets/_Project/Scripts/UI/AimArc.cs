@@ -6,17 +6,21 @@ using UnityEngine;
 namespace SurvivalGame.UI
 {
     /// <summary>
-    /// While the local player is drawing the bow, shows the arrow's path from the bow to where it
-    /// would land at the current draw. Fades away at full draw, when the reticle takes over.
+    /// While the local player is drawing the bow, shows the arrow's path from the bow towards
+    /// where it would land. Near full draw the end of the path rises to meet the reticle, which
+    /// rides it there, and the path then fades away.
     /// </summary>
-    [DefaultExecutionOrder(1000)] // After the camera has moved.
+    [DefaultExecutionOrder(999)] // After the camera has moved, and before the reticle reads it.
     public class AimArc : MonoBehaviour
     {
         [SerializeField] private LineRenderer _line;
-        [Tooltip("A dot on screen marking the landing point.")]
-        [SerializeField] private RectTransform _landingMarker;
-        [SerializeField] private CanvasGroup _landingGroup;
+        [SerializeField, Min(0.001f)] private float _startWidth = 0.015f;
+        [SerializeField, Min(0.001f)] private float _endWidth = 0.06f;
+        [Tooltip("Widens a distant end so it stays visible: meters of width per meter of distance.")]
+        [SerializeField, Min(0f)] private float _farWidthPerMeter = 0.0015f;
         [SerializeField] private Color _color = new Color(1f, 1f, 1f, 0.85f);
+        [Tooltip("Draw strength at which the end of the path starts rising to the reticle.")]
+        [SerializeField, Range(0f, 0.95f)] private float _settleStart = 0.7f;
         [SerializeField, Min(0.01f)] private float _fadeInTime = 0.08f;
         [SerializeField, Min(0.01f)] private float _fadeOutTime = 0.18f;
 
@@ -25,6 +29,12 @@ namespace SurvivalGame.UI
         private PlayerBow _bow;
         private Camera _camera;
         private float _alpha;
+
+        /// <summary>0 early in the draw, rising to 1 as the path meets the reticle at full draw.</summary>
+        public float Settle { get; private set; }
+
+        /// <summary>Where the drawn path currently ends, in the world.</summary>
+        public Vector3 End => _points.Count > 0 ? _points[_points.Count - 1] : Vector3.zero;
 
         private void OnEnable()
         {
@@ -56,15 +66,10 @@ namespace SurvivalGame.UI
             _alpha = 0f;
             _points.Clear();
 
-            // Either may already be gone if the whole scene is closing.
+            // May already be gone if the whole scene is closing.
             if (_line != null)
             {
                 _line.enabled = false;
-            }
-
-            if (_landingGroup != null)
-            {
-                _landingGroup.alpha = 0f;
             }
         }
 
@@ -80,14 +85,10 @@ namespace SurvivalGame.UI
                 Time.deltaTime / (isShown ? _fadeInTime : _fadeOutTime));
 
             // While fading out after a shot, the last path stays where it was.
-            if (_bow.IsDrawing && _alpha > 0f)
+            if (_bow.IsDrawing && (isShown || _alpha > 0f))
             {
-                _bow.PredictPath(_points);
-                _line.positionCount = _points.Count;
-                for (int i = 0; i < _points.Count; i++)
-                {
-                    _line.SetPosition(i, _points[i]);
-                }
+                Settle = isShown ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(_settleStart, 1f, _bow.Draw)) : 1f;
+                UpdatePath();
             }
 
             _line.enabled = _alpha > 0f && _points.Count > 1;
@@ -95,20 +96,29 @@ namespace SurvivalGame.UI
             color.a *= _alpha;
             _line.startColor = color;
             _line.endColor = color;
-            PlaceLandingMarker();
         }
 
-        private void PlaceLandingMarker()
+        private void UpdatePath()
         {
-            if (_points.Count < 2)
-            {
-                _landingGroup.alpha = 0f;
-                return;
-            }
+            _bow.PredictPath(_points);
 
-            Vector3 screen = _camera.WorldToScreenPoint(_points[_points.Count - 1]);
-            _landingGroup.alpha = screen.z > 0f ? _alpha : 0f;
-            _landingMarker.position = new Vector3(screen.x, screen.y, 0f);
+            // The point under the reticle, as far from the camera as the path's end.
+            Vector3 eye = _camera.transform.position;
+            float distance = Vector3.Distance(eye, End);
+            Vector3 aimed = eye + _bow.GetCrosshairDirection() * distance;
+            Vector3 rise = (aimed - End) * Settle;
+            _line.startWidth = _startWidth;
+            _line.endWidth = Mathf.Max(_endWidth, distance * _farWidthPerMeter);
+
+            // Bend the whole path, so it stays attached to the bow and its end meets the reticle.
+            _line.positionCount = _points.Count;
+            for (int i = 0; i < _points.Count; i++)
+            {
+                // Squared, the same shape as gravity's pull, so the path never bulges.
+                float along = (float)i / (_points.Count - 1);
+                _points[i] += rise * (along * along);
+                _line.SetPosition(i, _points[i]);
+            }
         }
     }
 }

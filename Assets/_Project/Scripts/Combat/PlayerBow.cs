@@ -240,6 +240,12 @@ namespace SurvivalGame.Combat
 
                 points.Add(next);
                 previous = next;
+
+                // Nothing past aiming range is worth showing.
+                if ((next - origin).sqrMagnitude > _aimRange * _aimRange)
+                {
+                    return;
+                }
             }
         }
 

@@ -8,8 +8,9 @@ namespace SurvivalGame.UI
 {
     /// <summary>
     /// The reticle: a white dot while holding any weapon. With the bow it opens into a circle
-    /// showing how far arrows may stray, trails the body's momentum, and fades away while the
-    /// aiming arc is showing. Also flashes a marker when an arrow hits someone.
+    /// showing how far arrows may stray and trails the body's momentum. It is hidden when a draw
+    /// starts, then fades in at the end of the aiming arc and rides it up into place.
+    /// Also flashes a marker when an arrow hits someone.
     /// </summary>
     [DefaultExecutionOrder(1000)] // After the camera has moved.
     public class Crosshair : MonoBehaviour
@@ -18,6 +19,7 @@ namespace SurvivalGame.UI
         [SerializeField] private RectTransform _root;
         [SerializeField] private RingGraphic _reticle;
         [SerializeField] private CanvasGroup _reticleGroup;
+        [SerializeField] private AimArc _arc;
         [SerializeField] private GameObject _hitMarker;
         [SerializeField] private Image[] _hitMarks;
 
@@ -119,6 +121,18 @@ namespace SurvivalGame.UI
         {
             Vector3 aimed = _camera.transform.position + _bow.GetCrosshairDirection() * 10f;
             Vector3 screen = _camera.WorldToScreenPoint(aimed);
+
+            // While the draw builds, sit on the end of the arc as it rises into place.
+            bool isBuilding = _bow.IsBuildingDraw;
+            if (isBuilding)
+            {
+                Vector3 end = _camera.WorldToScreenPoint(_arc.End);
+                if (end.z > 0f)
+                {
+                    screen = end;
+                }
+            }
+
             _root.position = new Vector3(screen.x, screen.y, 0f);
 
             // The circle is exactly the area arrows can land in, at any zoom.
@@ -130,8 +144,12 @@ namespace SurvivalGame.UI
             // Thins from a solid dot into a ring with a hole as it opens.
             _reticle.SetShape(radius, Mathf.Lerp(radius, _lineWidth, spread / 3f));
             _reticle.color = _bow.IsTired ? _tiredColor : _normalColor;
-            _reticleGroup.alpha = Mathf.MoveTowards(_reticleGroup.alpha, _bow.IsBuildingDraw ? 0f : 1f,
-                Time.deltaTime / _fadeTime);
+
+            // Gone the moment a draw starts; otherwise it returns smoothly, for example after an
+            // early release.
+            _reticleGroup.alpha = isBuilding
+                ? _arc.Settle
+                : Mathf.MoveTowards(_reticleGroup.alpha, 1f, Time.deltaTime / _fadeTime);
         }
 
         private void ShowHitMarker(HitOutcome outcome, Vector3 position, bool isHeadshot)

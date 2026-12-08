@@ -1860,7 +1860,7 @@ MonoBehaviour:
   _airBloom: 4
   _sprintJumpBloom: 4.5
   _walkBloom: 1.8
-  _standBloom: 0.65
+  _standBloom: 0.325
   _crouchBloom: 0.3
   _crouchMovingScale: 0.5
   _underDrawBloom: 1
