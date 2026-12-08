@@ -60,6 +60,7 @@ namespace SurvivalGame.Player
         private Stamina _stamina;
         private InputAction _moveAction;
         private InputAction _sprintAction;
+        private InputAction _autoSprintAction;
         private InputAction _crouchAction;
         private InputAction _jumpAction;
         private Vector3 _horizontalVelocity;
@@ -69,6 +70,7 @@ namespace SurvivalGame.Player
         private float _freezeTimer;
         private float _verticalVelocity;
         private float _coyoteTimer;
+        private bool _autoSprint;
 
         /// <summary>Scales movement speed, for example while attacking.</summary>
         public float SpeedMultiplier { get; set; } = 1f;
@@ -101,6 +103,7 @@ namespace SurvivalGame.Player
 
             _moveAction = _inputActions.FindAction("Player/Move", true);
             _sprintAction = _inputActions.FindAction("Player/Sprint", true);
+            _autoSprintAction = _inputActions.FindAction("Player/AutoSprint", true);
             _crouchAction = _inputActions.FindAction("Player/Crouch", true);
             _jumpAction = _inputActions.FindAction("Player/Jump", true);
 
@@ -118,6 +121,7 @@ namespace SurvivalGame.Player
             {
                 _moveAction.Enable();
                 _sprintAction.Enable();
+                _autoSprintAction.Enable();
                 _crouchAction.Enable();
                 _jumpAction.Enable();
             }
@@ -129,6 +133,7 @@ namespace SurvivalGame.Player
             {
                 _moveAction.Disable();
                 _sprintAction.Disable();
+                _autoSprintAction.Disable();
                 _crouchAction.Disable();
                 _jumpAction.Disable();
             }
@@ -193,6 +198,12 @@ namespace SurvivalGame.Player
 
             if (IsOwner)
             {
+                // One press turns auto-sprint on, the next turns it off.
+                if (_autoSprintAction.WasPressedThisFrame())
+                {
+                    _autoSprint = !_autoSprint;
+                }
+
                 UpdateMovement();
             }
         }
@@ -249,7 +260,7 @@ namespace SurvivalGame.Player
             bool isMoving = MoveInput.sqrMagnitude > 0.01f;
 
             IsSprinting = isMoving && SprintAllowed && !_isCrouching.Value && !_stamina.IsExhausted &&
-                _sprintAction.IsPressed();
+                (_autoSprint || _sprintAction.IsPressed());
             _stamina.SetSprinting(IsSprinting);
 
             float speed = _isCrouching.Value ? _crouchSpeed : IsSprinting ? _sprintSpeed : _walkSpeed;

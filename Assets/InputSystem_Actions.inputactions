@@ -103,6 +103,15 @@
                     "processors": "",
                     "interactions": "",
                     "initialStateCheck": false
+                },
+                {
+                    "name": "AutoSprint",
+                    "type": "Button",
+                    "id": "5bc973e1-8381-419a-ab66-f7f6620083f5",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
                 }
             ],
             "bindings": [
@@ -527,7 +536,7 @@
                 {
                     "name": "",
                     "id": "64594347-0bfd-4e7c-ab81-f988bbf0b129",
-                    "path": "<Keyboard>/q",
+                    "path": "<Keyboard>/leftAlt",
                     "interactions": "",
                     "processors": "",
                     "groups": "Keyboard&Mouse",
@@ -543,6 +552,17 @@
                     "processors": "",
                     "groups": "Gamepad",
                     "action": "Dodge",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "13743b9b-b52e-4b6a-be4f-2da8082aa676",
+                    "path": "<Keyboard>/capsLock",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "AutoSprint",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }
