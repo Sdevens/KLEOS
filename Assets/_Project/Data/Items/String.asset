@@ -13,7 +13,10 @@ MonoBehaviour:
   m_Name: String
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Inventory.ItemDefinition
   _displayName: String
+  _description: Twisted cord. A crafting material.
   _color: {r: 0.92, g: 0.89, b: 0.76, a: 1}
+  _icon: {fileID: 21300000, guid: 0b5b3821ca649ff48aba779926a6f91e, type: 3}
+  _model: {fileID: 6105156758164222170, guid: 5b1e5770eecc8d1429057f303ae83da4, type: 3}
   _type: 2
   _maxStack: 20
   _weaponType: 0

@@ -1,4 +1,4 @@
-using System.Text;
+using SurvivalGame.Combat;
 using SurvivalGame.Inventory;
 using SurvivalGame.Player;
 using UnityEngine;
@@ -9,8 +9,9 @@ using UnityEngine.UI;
 namespace SurvivalGame.UI
 {
     /// <summary>
-    /// The Tab screen: the hotbar, which can be rearranged by dragging, and how many materials
-    /// and arrows are in the pouch. The game keeps running behind it.
+    /// The Tab screen. Hotbar on top, pouch below, and details of whatever the mouse is over.
+    /// Drag to rearrange, drag outside the window to throw away a stack, right-click or Q to
+    /// drop one (with Shift, all). The game keeps running behind it.
     /// </summary>
     public class InventoryPanel : MonoBehaviour
     {
@@ -18,22 +19,27 @@ namespace SurvivalGame.UI
         [Tooltip("The visible screen. Must be a child object, so this script stays active while it is hidden.")]
         [SerializeField] private GameObject _panel;
         [Tooltip("One square per hotbar slot, left to right.")]
-        [SerializeField] private InventorySlotView[] _slots;
-        [SerializeField] private Text _materialsText;
-        [Tooltip("The coloured square that follows the mouse while dragging.")]
+        [SerializeField] private InventorySlotView[] _hotbarSlots;
+        [Tooltip("One square per material and ammo type, in Item Database order.")]
+        [SerializeField] private InventorySlotView[] _pouchSlots;
+        [SerializeField] private Text _detailTitle;
+        [SerializeField] private Text _detailBody;
+        [Tooltip("The icon that follows the mouse while dragging.")]
         [SerializeField] private Image _dragIcon;
-
-        private readonly StringBuilder _builder = new StringBuilder();
 
         private PlayerInventory _inventory;
         private PlayerHotbar _hotbar;
         private PlayerLook _look;
+        private Health _health;
         private InputAction _openAction;
-        private int _dragFrom = -1;
+        private InputAction _dropAction;
+        private InventorySlotView _hovered;
+        private InventorySlotView _dragged;
 
         private void Awake()
         {
             _openAction = _inputActions.FindAction("Player/Inventory", true);
+            _dropAction = _inputActions.FindAction("Player/Drop", true);
         }
 
         private void OnEnable()
@@ -42,12 +48,14 @@ namespace SurvivalGame.UI
             LocalPlayer.Despawned += Detach;
             _openAction.Enable();
 
-            foreach (InventorySlotView slot in _slots)
+            foreach (InventorySlotView slot in _hotbarSlots)
             {
-                slot.DragStarted += BeginDrag;
-                slot.Dragged += MoveDrag;
-                slot.DragEnded += EndDrag;
-                slot.ReceivedDrop += DropOn;
+                Listen(slot, true);
+            }
+
+            foreach (InventorySlotView slot in _pouchSlots)
+            {
+                Listen(slot, true);
             }
         }
 
@@ -63,12 +71,14 @@ namespace SurvivalGame.UI
             _openAction.Disable();
             Unsubscribe();
 
-            foreach (InventorySlotView slot in _slots)
+            foreach (InventorySlotView slot in _hotbarSlots)
             {
-                slot.DragStarted -= BeginDrag;
-                slot.Dragged -= MoveDrag;
-                slot.DragEnded -= EndDrag;
-                slot.ReceivedDrop -= DropOn;
+                Listen(slot, false);
+            }
+
+            foreach (InventorySlotView slot in _pouchSlots)
+            {
+                Listen(slot, false);
             }
         }
 
@@ -80,7 +90,8 @@ namespace SurvivalGame.UI
             }
 
             bool isOpen = _panel.activeSelf;
-            bool wantsClose = isOpen && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
+            bool wantsClose = isOpen && (_health.IsDead ||
+                (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame));
 
             // Tab only opens it while playing, not while the mouse is already free.
             if (_openAction.WasPressedThisFrame() && (isOpen || _look.HasControl))
@@ -90,6 +101,10 @@ namespace SurvivalGame.UI
             else if (wantsClose)
             {
                 SetOpen(false);
+            }
+            else if (isOpen && _hovered != null && _dropAction.WasPressedThisFrame())
+            {
+                DropFrom(_hovered, IsShiftHeld());
             }
         }
 
@@ -102,10 +117,30 @@ namespace SurvivalGame.UI
 
             _panel.SetActive(isOpen);
             _look.SetMenuOpen(isOpen);
-            EndDrag();
+            _hovered = null;
+            StopDragging();
             if (isOpen)
             {
                 Refresh();
+            }
+        }
+
+        /// <summary>Drops one item, or the whole stack, from a square.</summary>
+        public void DropFrom(InventorySlotView slot, bool all)
+        {
+            if (_inventory == null || slot.Item == null)
+            {
+                return;
+            }
+
+            int index = System.Array.IndexOf(_hotbarSlots, slot);
+            if (index >= 0)
+            {
+                _inventory.Drop(index, all);
+            }
+            else
+            {
+                _inventory.DropFromPouch(slot.Item, all);
             }
         }
 
@@ -114,6 +149,7 @@ namespace SurvivalGame.UI
             _inventory = player.Inventory;
             _hotbar = player.Hotbar;
             _look = player.Look;
+            _health = player.Health;
             _hotbar.Changed += Refresh;
         }
 
@@ -137,6 +173,30 @@ namespace SurvivalGame.UI
             }
         }
 
+        private void Listen(InventorySlotView slot, bool isListening)
+        {
+            if (isListening)
+            {
+                slot.DragStarted += BeginDrag;
+                slot.Dragged += MoveDrag;
+                slot.DragEnded += EndDrag;
+                slot.ReceivedDrop += DropOn;
+                slot.RightClicked += HandleRightClick;
+                slot.HoverStarted += HandleHover;
+                slot.HoverEnded += HandleHoverEnd;
+            }
+            else
+            {
+                slot.DragStarted -= BeginDrag;
+                slot.Dragged -= MoveDrag;
+                slot.DragEnded -= EndDrag;
+                slot.ReceivedDrop -= DropOn;
+                slot.RightClicked -= HandleRightClick;
+                slot.HoverStarted -= HandleHover;
+                slot.HoverEnded -= HandleHoverEnd;
+            }
+        }
+
         private void Refresh()
         {
             if (!_panel.activeSelf)
@@ -144,40 +204,70 @@ namespace SurvivalGame.UI
                 return;
             }
 
-            for (int i = 0; i < _slots.Length; i++)
+            for (int i = 0; i < _hotbarSlots.Length; i++)
             {
-                _slots[i].Show(_inventory.GetItem(i), _inventory.GetSlot(i).Count, i == _hotbar.SelectedSlot);
+                _hotbarSlots[i].Show(_inventory.GetItem(i), _inventory.GetSlot(i).Count, i == _hotbar.SelectedSlot);
             }
 
-            _builder.Clear();
-            AppendCounts(ItemType.Material);
-            _builder.AppendLine();
-            AppendCounts(ItemType.Ammo);
-            _materialsText.text = _builder.ToString();
-        }
-
-        private void AppendCounts(ItemType type)
-        {
+            int next = 0;
             foreach (ItemDefinition item in _inventory.Database.Items)
             {
-                if (item.Type == type)
+                if (!item.UsesHotbar && next < _pouchSlots.Length)
                 {
-                    _builder.AppendLine($"{item.DisplayName}:  {_inventory.GetCount(item)} / {item.MaxStack}");
+                    _pouchSlots[next++].ShowPouch(item, _inventory.GetCount(item));
                 }
             }
+
+            ShowDetails();
+        }
+
+        private void ShowDetails()
+        {
+            ItemDefinition item = _hovered != null ? _hovered.Item : null;
+            if (item == null)
+            {
+                _detailTitle.text = string.Empty;
+                _detailBody.text = "Point at an item to see what it is.";
+                return;
+            }
+
+            _detailTitle.text = item.DisplayName;
+            _detailTitle.color = Color.Lerp(item.Color, Color.white, 0.3f);
+            _detailBody.text = $"{item.Type}   {_inventory.GetTotal(item)} carried, {item.MaxStack} per " +
+                $"{(item.UsesHotbar ? "slot" : "pouch")}\n{item.Description}";
+        }
+
+        private void HandleHover(InventorySlotView slot)
+        {
+            _hovered = slot;
+            ShowDetails();
+        }
+
+        private void HandleHoverEnd(InventorySlotView slot)
+        {
+            if (_hovered == slot)
+            {
+                _hovered = null;
+                ShowDetails();
+            }
+        }
+
+        private void HandleRightClick(InventorySlotView slot)
+        {
+            DropFrom(slot, IsShiftHeld());
         }
 
         private void BeginDrag(InventorySlotView slot, PointerEventData eventData)
         {
-            _dragFrom = System.Array.IndexOf(_slots, slot);
-            _dragIcon.color = slot.IconColor;
+            _dragged = slot;
+            _dragIcon.sprite = slot.Item.Icon;
             _dragIcon.gameObject.SetActive(true);
             MoveDrag(eventData);
         }
 
         private void MoveDrag(PointerEventData eventData)
         {
-            if (_dragFrom >= 0)
+            if (_dragged != null)
             {
                 _dragIcon.rectTransform.position = eventData.position;
             }
@@ -186,16 +276,35 @@ namespace SurvivalGame.UI
         // The host does the moving; the squares update when its answer arrives.
         private void DropOn(InventorySlotView slot)
         {
-            if (_dragFrom >= 0)
+            int from = System.Array.IndexOf(_hotbarSlots, _dragged);
+            int to = System.Array.IndexOf(_hotbarSlots, slot);
+            if (from >= 0 && to >= 0)
             {
-                _inventory.Move(_dragFrom, System.Array.IndexOf(_slots, slot));
+                _inventory.Move(from, to);
             }
         }
 
-        private void EndDrag()
+        // Letting go outside the window throws the stack on the ground.
+        private void EndDrag(PointerEventData eventData)
         {
-            _dragFrom = -1;
+            if (_dragged != null && !RectTransformUtility.RectangleContainsScreenPoint(
+                    (RectTransform)_panel.transform, eventData.position))
+            {
+                DropFrom(_dragged, true);
+            }
+
+            StopDragging();
+        }
+
+        private void StopDragging()
+        {
+            _dragged = null;
             _dragIcon.gameObject.SetActive(false);
+        }
+
+        private static bool IsShiftHeld()
+        {
+            return Keyboard.current != null && Keyboard.current.shiftKey.isPressed;
         }
     }
 }

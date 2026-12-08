@@ -13,7 +13,10 @@ MonoBehaviour:
   m_Name: Feather
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Inventory.ItemDefinition
   _displayName: Feather
+  _description: A light feather. A crafting material.
   _color: {r: 0.75, g: 0.9, b: 1, a: 1}
+  _icon: {fileID: 21300000, guid: d9461eba7ca6856489f2280d3629f085, type: 3}
+  _model: {fileID: 8893393351594618102, guid: 78b8804e9d03075489aff6ccdea4974c, type: 3}
   _type: 2
   _maxStack: 20
   _weaponType: 0

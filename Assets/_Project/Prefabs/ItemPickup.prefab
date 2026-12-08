@@ -34,6 +34,7 @@ Transform:
   m_Children:
   - {fileID: 2851155360564246205}
   - {fileID: 5773890205116549660}
+  - {fileID: 5268305437949690344}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &8872183209610495044
@@ -91,15 +92,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d244c10d3ba40a346944d596ec891245, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Inventory.PickupVisuals
-  _box: {fileID: 185452855858599570}
+  _plate: {fileID: 185452855858599570}
+  _modelAnchor: {fileID: 5268305437949690344}
   _labelCanvas: {fileID: 6223713315743973374}
   _label: {fileID: 5002463208448337359}
   _hoverHeight: 0.4
   _bobHeight: 0.08
   _turnSpeed: 60
+  _tossTime: 0.35
+  _tossHeight: 0.8
   _glowColor: {r: 0.75, g: 0.78, b: 0.85, a: 1}
   _glowStrength: 0.9
   _pulseSpeed: 3
+  _highlightScale: 1.35
+  _highlightGlow: 2
   _labelRange: 18
 --- !u!1 &3618517307460245427
 GameObject:
@@ -135,7 +141,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0.95}
+  m_AnchoredPosition: {x: 0, y: 1.1}
   m_SizeDelta: {x: 320, y: 40}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!223 &6223713315743973374
@@ -269,7 +275,7 @@ GameObject:
   - component: {fileID: 8413093551362749423}
   - component: {fileID: 185452855858599570}
   m_Layer: 0
-  m_Name: Box
+  m_Name: Plate
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -283,9 +289,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8559209464708834329}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.4, z: 0}
-  m_LocalScale: {x: 0.32, y: 0.32, z: 0.32}
+  m_LocalRotation: {x: 0, y: 0.38268346, z: 0, w: 0.9238795}
+  m_LocalPosition: {x: 0, y: 0.03, z: 0}
+  m_LocalScale: {x: 0.5, y: 0.05, z: 0.5}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2408784783273269303}
@@ -347,3 +353,34 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &8998468423312542172
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5268305437949690344}
+  m_Layer: 0
+  m_Name: Model Anchor
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5268305437949690344
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8998468423312542172}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.5, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2408784783273269303}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}

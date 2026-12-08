@@ -13,7 +13,10 @@ MonoBehaviour:
   m_Name: Arrow
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Inventory.ItemDefinition
   _displayName: Arrow
+  _description: Ammunition for the bow.
   _color: {r: 0.9, g: 0.72, b: 0.35, a: 1}
+  _icon: {fileID: 21300000, guid: 016756041e857cc429f9ecf81f694a8e, type: 3}
+  _model: {fileID: 1252330701547903071, guid: 23cd0f618d2873c4b9b6593abe962c57, type: 3}
   _type: 1
   _maxStack: 40
   _weaponType: 0

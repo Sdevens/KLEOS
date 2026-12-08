@@ -245,6 +245,8 @@ MonoBehaviour:
   _lid: {fileID: 560053121885183150}
   _openAngle: -110
   _openSpeed: 300
+  _latch: {fileID: 5785188689284673327}
+  _highlightScale: 1.5
 --- !u!1 &6762156038743432850
 GameObject:
   m_ObjectHideFlags: 0

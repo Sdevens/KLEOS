@@ -24,14 +24,23 @@ namespace SurvivalGame.Loot
         [SerializeField] private Transform _lid;
         [SerializeField] private float _openAngle = -110f;
         [SerializeField, Min(1f)] private float _openSpeed = 300f;
+        [Tooltip("Grows while the chest is the thing E would open.")]
+        [SerializeField] private Transform _latch;
+        [SerializeField, Min(1f)] private float _highlightScale = 1.5f;
 
         private readonly NetworkVariable<bool> _isOpen = new NetworkVariable<bool>();
 
         private float _lidAngle;
+        private Vector3 _latchScale;
 
         public Transform Transform => transform;
 
         public bool CanInteract => IsSpawned && !_isOpen.Value;
+
+        private void Awake()
+        {
+            _latchScale = _latch.localScale;
+        }
 
         public override void OnNetworkSpawn()
         {
@@ -58,7 +67,17 @@ namespace SurvivalGame.Loot
 
         public string GetPrompt(PlayerInventory player)
         {
-            return "E  Open chest";
+            return "Open chest";
+        }
+
+        public string GetDetails(PlayerInventory player)
+        {
+            return "Opens once. Its loot spills out in front.";
+        }
+
+        public void SetHighlighted(bool isHighlighted)
+        {
+            _latch.localScale = isHighlighted ? _latchScale * _highlightScale : _latchScale;
         }
 
         /// <summary>Host only.</summary>

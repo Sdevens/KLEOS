@@ -7,11 +7,15 @@ using UnityEngine.UI;
 namespace SurvivalGame.UI
 {
     /// <summary>
-    /// "E  Open chest" and similar, shown while something usable is within reach.
+    /// The box with an E key, shown while something usable is within reach: what E will do, and
+    /// a line about the item.
     /// </summary>
     public class InteractionPromptHud : MonoBehaviour
     {
-        [SerializeField] private Text _text;
+        [Tooltip("The visible box. Must be a child object, so this script stays active while it is hidden.")]
+        [SerializeField] private GameObject _box;
+        [SerializeField] private Text _title;
+        [SerializeField] private Text _details;
 
         private PlayerInteractor _interactor;
         private PlayerInventory _inventory;
@@ -41,24 +45,26 @@ namespace SurvivalGame.UI
             _interactor = null;
 
             // May already be gone if the whole scene is closing.
-            if (_text != null)
+            if (_box != null)
             {
-                _text.text = string.Empty;
+                _box.SetActive(false);
             }
         }
 
         private void LateUpdate()
         {
-            if (_interactor == null)
+            IInteractable target = _interactor != null && !_health.IsDead ? _interactor.Target : null;
+
+            // A pickup can vanish between choosing it and drawing the words.
+            bool isShown = target as Object != null && target.CanInteract;
+            _box.SetActive(isShown);
+            if (!isShown)
             {
-                _text.text = string.Empty;
                 return;
             }
 
-            IInteractable target = _health.IsDead ? null : _interactor.Target;
-
-            // A pickup can vanish between choosing it and drawing the words.
-            _text.text = target != null && target.CanInteract ? target.GetPrompt(_inventory) : string.Empty;
+            _title.text = target.GetPrompt(_inventory);
+            _details.text = target.GetDetails(_inventory);
         }
     }
 }

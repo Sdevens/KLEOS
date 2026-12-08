@@ -8,7 +8,7 @@ namespace SurvivalGame.UI
 {
     /// <summary>
     /// The local player's hotbar at the bottom of the screen, the arrow count by the crosshair,
-    /// and a hint when holding a consumable.
+    /// and the name of the item just picked up into the hand.
     /// </summary>
     public class HotbarHud : MonoBehaviour
     {
@@ -20,11 +20,15 @@ namespace SurvivalGame.UI
         [SerializeField] private Text _hintText;
         [SerializeField] private Color _arrowColor = Color.white;
         [SerializeField] private Color _emptyColor = new Color(1f, 0.35f, 0.3f);
+        [Tooltip("How long an item's name stays up after switching to it, in seconds.")]
+        [SerializeField, Min(0f)] private float _nameTime = 1.6f;
 
         private PlayerInventory _inventory;
         private PlayerHotbar _hotbar;
         private Quiver _quiver;
         private PlayerConsumables _consumables;
+        private ItemDefinition _held;
+        private float _nameUntil;
 
         private void OnEnable()
         {
@@ -86,6 +90,12 @@ namespace SurvivalGame.UI
 
             _arrowText.text = _quiver.IsInfinite ? "Arrows: \u221e" : $"Arrows: {_quiver.Count}";
             _arrowText.color = _quiver.HasArrows ? _arrowColor : _emptyColor;
+
+            if (_hotbar.HeldItem != _held)
+            {
+                _held = _hotbar.HeldItem;
+                _nameUntil = Time.time + _nameTime;
+            }
         }
 
         private void Update()
@@ -95,18 +105,23 @@ namespace SurvivalGame.UI
                 return;
             }
 
-            ItemDefinition held = _hotbar.HeldItem;
+            string hint = string.Empty;
             if (_consumables.IsHealing)
             {
-                _hintText.text = "Healing...";
+                hint = "Healing...";
             }
-            else if (held != null && held.Type == ItemType.Consumable)
+            else if (_held != null && _held.Type == ItemType.Consumable)
             {
-                _hintText.text = $"Left click: use {held.DisplayName}";
+                hint = $"{_held.DisplayName}  -  left click to use";
             }
-            else
+            else if (_held != null && Time.time < _nameUntil)
             {
-                _hintText.text = string.Empty;
+                hint = _held.DisplayName;
+            }
+
+            if (_hintText.text != hint)
+            {
+                _hintText.text = hint;
             }
         }
     }

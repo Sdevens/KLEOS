@@ -7,42 +7,76 @@ using UnityEngine.UI;
 namespace SurvivalGame.UI
 {
     /// <summary>
-    /// One square of the hotbar: the item's colour, name and count. In the inventory screen it
-    /// can also be dragged onto another square.
+    /// One square of the hotbar or pouch: the item's icon, name and count. In the inventory
+    /// screen it reports hovering, clicking and dragging.
     /// </summary>
-    public class InventorySlotView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, IDropHandler
+    public class InventorySlotView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, IDropHandler,
+        IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler
     {
         [SerializeField] private Image _background;
         [SerializeField] private Image _icon;
         [SerializeField] private Text _nameText;
         [SerializeField] private Text _countText;
-        [SerializeField] private Color _normalColor = new Color(0f, 0f, 0f, 0.45f);
-        [SerializeField] private Color _selectedColor = new Color(1f, 0.85f, 0.2f, 0.85f);
+        [SerializeField] private Color _normalColor = new Color(0.08f, 0.09f, 0.12f, 0.7f);
+        [SerializeField] private Color _hoverColor = new Color(0.28f, 0.31f, 0.4f, 0.9f);
+        [SerializeField] private Color _selectedColor = new Color(0.85f, 0.65f, 0.15f, 0.9f);
+        [Tooltip("How faded the icon is for a pouch item you have none of.")]
+        [SerializeField, Range(0f, 1f)] private float _noneAlpha = 0.18f;
 
-        private bool _hasItem;
+        private bool _isSelected;
+        private bool _isHovered;
 
         public event Action<InventorySlotView, PointerEventData> DragStarted;
         public event Action<PointerEventData> Dragged;
-        public event Action DragEnded;
+        public event Action<PointerEventData> DragEnded;
 
         /// <summary>Something dragged was let go over this square.</summary>
         public event Action<InventorySlotView> ReceivedDrop;
 
-        public Color IconColor => _icon.color;
+        public event Action<InventorySlotView> RightClicked;
+        public event Action<InventorySlotView> HoverStarted;
+        public event Action<InventorySlotView> HoverEnded;
 
+        /// <summary>The item shown here, or null.</summary>
+        public ItemDefinition Item { get; private set; }
+
+        public int Count { get; private set; }
+
+        /// <summary>Shows a hotbar slot.</summary>
         public void Show(ItemDefinition item, int count, bool isSelected)
         {
-            _hasItem = item != null;
-            _background.color = isSelected ? _selectedColor : _normalColor;
-            _icon.enabled = _hasItem;
-            _icon.color = _hasItem ? item.Color : Color.clear;
-            _nameText.text = _hasItem ? item.DisplayName : string.Empty;
+            Set(item, count, isSelected);
             _countText.text = count > 1 ? count.ToString() : string.Empty;
+        }
+
+        /// <summary>Shows a pouch square, which stays put even when empty.</summary>
+        public void ShowPouch(ItemDefinition item, int count)
+        {
+            Set(item, count, false);
+            _countText.text = item != null ? count.ToString() : string.Empty;
+        }
+
+        private void Set(ItemDefinition item, int count, bool isSelected)
+        {
+            Item = item;
+            Count = count;
+            _isSelected = isSelected;
+
+            _icon.enabled = item != null;
+            if (item != null)
+            {
+                _icon.sprite = item.Icon;
+                _icon.color = new Color(1f, 1f, 1f, count > 0 ? 1f : _noneAlpha);
+            }
+
+            _nameText.text = item != null ? item.DisplayName : string.Empty;
+            _nameText.color = count > 0 ? Color.white : new Color(1f, 1f, 1f, 0.4f);
+            Paint();
         }
 
         public void OnBeginDrag(PointerEventData eventData)
         {
-            if (_hasItem)
+            if (eventData.button == PointerEventData.InputButton.Left && Item != null && Count > 0)
             {
                 DragStarted?.Invoke(this, eventData);
             }
@@ -55,12 +89,45 @@ namespace SurvivalGame.UI
 
         public void OnEndDrag(PointerEventData eventData)
         {
-            DragEnded?.Invoke();
+            DragEnded?.Invoke(eventData);
         }
 
         public void OnDrop(PointerEventData eventData)
         {
             ReceivedDrop?.Invoke(this);
+        }
+
+        public void OnPointerClick(PointerEventData eventData)
+        {
+            if (eventData.button == PointerEventData.InputButton.Right)
+            {
+                RightClicked?.Invoke(this);
+            }
+        }
+
+        public void OnPointerEnter(PointerEventData eventData)
+        {
+            _isHovered = true;
+            Paint();
+            HoverStarted?.Invoke(this);
+        }
+
+        public void OnPointerExit(PointerEventData eventData)
+        {
+            _isHovered = false;
+            Paint();
+            HoverEnded?.Invoke(this);
+        }
+
+        // Closing the screen doesn't send "pointer left", so forget the hover here.
+        private void OnDisable()
+        {
+            _isHovered = false;
+        }
+
+        private void Paint()
+        {
+            _background.color = _isSelected ? _selectedColor : _isHovered ? _hoverColor : _normalColor;
         }
     }
 }

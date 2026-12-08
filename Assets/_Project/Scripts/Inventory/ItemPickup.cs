@@ -23,7 +23,12 @@ namespace SurvivalGame.Inventory
 
         private readonly NetworkVariable<ItemStack> _contents = new NetworkVariable<ItemStack>();
 
+        // Where it was thrown from, so every screen can show it flying to where it landed.
+        private readonly NetworkVariable<Vector3> _tossedFrom = new NetworkVariable<Vector3>();
+
         private ItemStack _startContents;
+        private Vector3 _startTossedFrom;
+        private PlayerInventory _dropper;
         private float _readyTime;
 
         /// <summary>Raised on every computer when the contents are known or change.</summary>
@@ -33,6 +38,11 @@ namespace SurvivalGame.Inventory
 
         public int Count => _contents.Value.Count;
 
+        public Vector3 TossedFrom => _tossedFrom.Value;
+
+        /// <summary>True while this is what the local player's E key would take.</summary>
+        public bool IsHighlighted { get; private set; }
+
         public Transform Transform => transform;
 
         public bool CanInteract => IsSpawned && Item != null && Item.UsesHotbar && Count > 0;
@@ -40,8 +50,11 @@ namespace SurvivalGame.Inventory
         /// <summary>Host only: puts a new pickup on the ground near a point.</summary>
         /// <param name="from">Where it is dropped from, such as the player's feet.</param>
         /// <param name="to">Where it should land. A wall in the way keeps it at the start.</param>
-        public static void Spawn(ItemPickup prefab, ItemStack stack, Vector3 from, Vector3 to)
+        /// <param name="dropper">Who threw it away; they don't collect it again until they step off.</param>
+        public static void Spawn(ItemPickup prefab, ItemStack stack, Vector3 from, Vector3 to,
+            PlayerInventory dropper = null)
         {
+            Vector3 hand = from + Vector3.up * 1.1f;
             if (Physics.Linecast(from + Vector3.up, to + Vector3.up, SolidWorld, QueryTriggerInteraction.Ignore))
             {
                 to = from;
@@ -55,6 +68,8 @@ namespace SurvivalGame.Inventory
 
             ItemPickup pickup = Instantiate(prefab, to, Quaternion.identity);
             pickup._startContents = stack;
+            pickup._startTossedFrom = hand;
+            pickup._dropper = dropper;
             pickup.NetworkObject.Spawn(true);
         }
 
@@ -75,6 +90,7 @@ namespace SurvivalGame.Inventory
             if (IsServer)
             {
                 _contents.Value = _startContents;
+                _tossedFrom.Value = _startTossedFrom;
                 _readyTime = Time.time + _autoPickupDelay;
             }
 
@@ -97,17 +113,41 @@ namespace SurvivalGame.Inventory
 
         public string GetPrompt(PlayerInventory player)
         {
-            return player.HasRoom(Item)
-                ? $"E  Pick up {Item.DisplayName}"
-                : "Hotbar full  (Q drops the item in hand)";
+            if (player.HasRoom(Item))
+            {
+                return $"Pick up {Item.DisplayName}";
+            }
+
+            PlayerHotbar hotbar = player.GetComponent<PlayerHotbar>();
+            return $"Swap {hotbar.HeldItem.DisplayName} for {Item.DisplayName}";
+        }
+
+        public string GetDetails(PlayerInventory player)
+        {
+            return player.HasRoom(Item) ? Item.Description : "Hotbar full. The item in your hand is dropped.";
+        }
+
+        public void SetHighlighted(bool isHighlighted)
+        {
+            IsHighlighted = isHighlighted;
         }
 
         /// <summary>Host only: someone pressed E on this.</summary>
         public void Interact(PlayerInventory player)
         {
-            if (CanInteract)
+            if (!CanInteract)
+            {
+                return;
+            }
+
+            if (player.HasRoom(Item))
             {
                 GiveTo(player);
+            }
+            else
+            {
+                int slot = player.GetComponent<PlayerHotbar>().SelectedSlot;
+                Remove(player.SwapIntoSlot(slot, Item, Count));
             }
         }
 
@@ -119,10 +159,16 @@ namespace SurvivalGame.Inventory
                 return;
             }
 
+            // Once whoever dropped this has stepped away, they may collect it like anyone else.
+            if (_dropper != null && !IsWalkedOverBy(_dropper.Position))
+            {
+                _dropper = null;
+            }
+
             foreach (PlayerInventory player in PlayerInventory.All)
             {
                 // Giving may remove this pickup, so stop at the first player who takes some.
-                if (!player.IsLocked && IsWalkedOverBy(player.Position) && GiveTo(player))
+                if (player != _dropper && !player.IsLocked && IsWalkedOverBy(player.Position) && GiveTo(player))
                 {
                     return;
                 }
@@ -142,21 +188,26 @@ namespace SurvivalGame.Inventory
         // Host only. Whatever doesn't fit stays on the ground.
         private bool GiveTo(PlayerInventory player)
         {
-            ItemStack stack = _contents.Value;
-            int added = player.Add(Item, stack.Count);
-            if (added <= 0)
+            int added = player.Add(Item, Count);
+            Remove(added);
+            return added > 0;
+        }
+
+        // Host only.
+        private void Remove(int count)
+        {
+            if (count <= 0)
             {
-                return false;
+                return;
             }
 
-            stack.Count -= (ushort)added;
+            ItemStack stack = _contents.Value;
+            stack.Count -= (ushort)count;
             _contents.Value = stack;
             if (stack.Count == 0)
             {
                 NetworkObject.Despawn();
             }
-
-            return true;
         }
 
         private void HandleContentsChanged(ItemStack previous, ItemStack current)

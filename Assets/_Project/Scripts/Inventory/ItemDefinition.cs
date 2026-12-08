@@ -10,8 +10,13 @@ namespace SurvivalGame.Inventory
     public class ItemDefinition : ScriptableObject
     {
         [SerializeField] private string _displayName = "Item";
-        [Tooltip("Placeholder for an icon: the colour of its square in the inventory.")]
+        [Tooltip("Shown in the inventory and on the pickup prompt.")]
+        [SerializeField, TextArea] private string _description;
+        [Tooltip("The item's colour, used for its name.")]
         [SerializeField] private Color _color = Color.white;
+        [SerializeField] private Sprite _icon;
+        [Tooltip("What it looks like lying on the ground or in the hand. Looks only, no colliders.")]
+        [SerializeField] private GameObject _model;
         [SerializeField] private ItemType _type = ItemType.Material;
         [Tooltip("Most of this item in one hotbar slot, or in the pouch for materials and ammo.")]
         [SerializeField, Min(1)] private int _maxStack = 20;
@@ -26,7 +31,10 @@ namespace SurvivalGame.Inventory
         [SerializeField, Min(0.1f)] private float _healDuration = 3f;
 
         public string DisplayName => _displayName;
+        public string Description => _description;
         public Color Color => _color;
+        public Sprite Icon => _icon;
+        public GameObject Model => _model;
         public ItemType Type => _type;
         public int MaxStack => _maxStack;
         public WeaponType WeaponType => _weaponType;

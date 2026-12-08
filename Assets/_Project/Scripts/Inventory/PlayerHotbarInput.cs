@@ -6,8 +6,8 @@ using UnityEngine.InputSystem;
 namespace SurvivalGame.Inventory
 {
     /// <summary>
-    /// Number keys and the scroll wheel pick the local player's hotbar slot, and Q drops the
-    /// item in hand.
+    /// Number keys and the scroll wheel pick the local player's hotbar slot. Q drops one of the
+    /// item in hand; keep holding Q to drop the rest of the stack.
     /// </summary>
     [RequireComponent(typeof(PlayerInventory))]
     [RequireComponent(typeof(PlayerHotbar))]
@@ -28,6 +28,9 @@ namespace SurvivalGame.Inventory
         [Tooltip("Half-finished scrolling is forgotten after this long without moving the wheel, in seconds.")]
         [SerializeField, Min(0f)] private float _scrollForgetTime = 0.4f;
 
+        [Tooltip("Holding Q this long drops the whole stack, in seconds.")]
+        [SerializeField, Min(0.1f)] private float _dropStackHoldTime = 0.5f;
+
         private PlayerInventory _inventory;
         private PlayerHotbar _hotbar;
         private PlayerLook _look;
@@ -39,6 +42,8 @@ namespace SurvivalGame.Inventory
         private float _scrolled;
         private float _lastScrollTime;
         private float _nextScrollTime;
+        private float _dropStackTime = float.PositiveInfinity;
+        private int _dropSlot;
 
         private void Awake()
         {
@@ -125,9 +130,25 @@ namespace SurvivalGame.Inventory
 
             UpdateScroll();
 
+            UpdateDrop();
+        }
+
+        private void UpdateDrop()
+        {
             if (_dropAction.WasPressedThisFrame())
             {
-                _inventory.Drop(_hotbar.SelectedSlot);
+                _dropSlot = _hotbar.SelectedSlot;
+                _dropStackTime = Time.time + _dropStackHoldTime;
+                _inventory.Drop(_dropSlot, false);
+            }
+            else if (!_dropAction.IsPressed() || _hotbar.SelectedSlot != _dropSlot)
+            {
+                _dropStackTime = float.PositiveInfinity;
+            }
+            else if (Time.time >= _dropStackTime)
+            {
+                _dropStackTime = float.PositiveInfinity;
+                _inventory.Drop(_dropSlot, true);
             }
         }
 

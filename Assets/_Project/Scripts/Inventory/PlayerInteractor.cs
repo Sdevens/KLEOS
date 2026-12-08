@@ -22,6 +22,8 @@ namespace SurvivalGame.Inventory
         [SerializeField, Min(0.5f)] private float _range = 2.5f;
         [Tooltip("Extra reach the host allows, because it sees players slightly late.")]
         [SerializeField, Min(0f)] private float _rangeTolerance = 1f;
+        [Tooltip("How strongly facing something beats being nearer to it, when choosing what E uses.")]
+        [SerializeField, Min(0f)] private float _facingWeight = 2f;
         [Tooltip("What you can't reach through.")]
         [SerializeField] private LayerMask _wallMask = 1;
 
@@ -62,6 +64,7 @@ namespace SurvivalGame.Inventory
             if (IsOwner)
             {
                 _interactAction.Disable();
+                SetTarget(null);
             }
         }
 
@@ -72,7 +75,7 @@ namespace SurvivalGame.Inventory
                 return;
             }
 
-            Target = _look.HasControl ? FindNearest() : null;
+            SetTarget(_look.HasControl ? FindBest() : null);
             if (Target != null && _interactAction.WasPressedThisFrame())
             {
                 Use(Target);
@@ -88,22 +91,47 @@ namespace SurvivalGame.Inventory
             }
         }
 
-        private IInteractable FindNearest()
+        private void SetTarget(IInteractable target)
         {
-            IInteractable nearest = null;
-            float best = _range * _range;
+            if (target == Target)
+            {
+                return;
+            }
+
+            // The old one may have been picked up and destroyed.
+            if (Target as Object != null)
+            {
+                Target.SetHighlighted(false);
+            }
+
+            Target = target;
+            Target?.SetHighlighted(true);
+        }
+
+        // Of everything within reach, prefers what the player is facing.
+        private IInteractable FindBest()
+        {
+            IInteractable best = null;
+            float bestScore = float.MaxValue;
 
             foreach (IInteractable candidate in Interactables)
             {
-                float distance = (candidate.Transform.position - transform.position).sqrMagnitude;
-                if (distance <= best && candidate.CanInteract && CanReach(candidate.Transform, transform.position))
+                Vector3 offset = candidate.Transform.position - transform.position;
+                if (offset.sqrMagnitude > _range * _range || !candidate.CanInteract)
                 {
-                    nearest = candidate;
-                    best = distance;
+                    continue;
+                }
+
+                Vector3 flat = new Vector3(offset.x, 0f, offset.z);
+                float score = flat.magnitude + (1f - Vector3.Dot(transform.forward, flat.normalized)) * _facingWeight;
+                if (score < bestScore && CanReach(candidate.Transform, transform.position))
+                {
+                    best = candidate;
+                    bestScore = score;
                 }
             }
 
-            return nearest;
+            return best;
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]

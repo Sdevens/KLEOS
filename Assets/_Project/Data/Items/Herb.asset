@@ -13,7 +13,10 @@ MonoBehaviour:
   m_Name: Herb
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Inventory.ItemDefinition
   _displayName: Herb
+  _description: A fresh healing plant. A crafting material.
   _color: {r: 0.38, g: 0.72, b: 0.28, a: 1}
+  _icon: {fileID: 21300000, guid: 2eb7af75d726cf34fa69aefad0c1ae97, type: 3}
+  _model: {fileID: 5945048989527587184, guid: 733ddcfb592566a4fa152e005beaa263, type: 3}
   _type: 2
   _maxStack: 20
   _weaponType: 0

@@ -13,7 +13,10 @@ MonoBehaviour:
   m_Name: BronzeSword
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Inventory.ItemDefinition
   _displayName: Bronze Sword
+  _description: Slash, charge, block and parry.
   _color: {r: 0.82, g: 0.52, b: 0.24, a: 1}
+  _icon: {fileID: 21300000, guid: 463460bcf7c16f048881bcca4ebe958d, type: 3}
+  _model: {fileID: 1415211089845815727, guid: f6614dd746bb42d45a2dce4d73215409, type: 3}
   _type: 0
   _maxStack: 1
   _weaponType: 1

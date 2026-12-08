@@ -13,7 +13,10 @@ MonoBehaviour:
   m_Name: HuntingBow
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Inventory.ItemDefinition
   _displayName: Hunting Bow
+  _description: Hold left click to draw, right click to aim. Uses arrows.
   _color: {r: 0.35, g: 0.58, b: 0.9, a: 1}
+  _icon: {fileID: 21300000, guid: 0bc285834d5e0ca4f87adcc2ddb0ab80, type: 3}
+  _model: {fileID: 6363776858115583534, guid: fbf79179a5729b042afc9c4a07647972, type: 3}
   _type: 0
   _maxStack: 1
   _weaponType: 2

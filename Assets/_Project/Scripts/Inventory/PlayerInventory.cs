@@ -39,6 +39,9 @@ namespace SurvivalGame.Inventory
         /// <summary>Raised on the host and the owner whenever anything carried changes.</summary>
         public event Action Changed;
 
+        /// <summary>The inventory belonging to this computer's player, or null.</summary>
+        public static PlayerInventory Local { get; private set; }
+
         /// <summary>Every player in the game. The host uses this to see who is near a pickup.</summary>
         public static IReadOnlyList<PlayerInventory> All => ActivePlayers;
 
@@ -67,6 +70,10 @@ namespace SurvivalGame.Inventory
             _hotbar.OnListChanged += HandleListChanged;
             _pouch.OnListChanged += HandleListChanged;
             ActivePlayers.Add(this);
+            if (IsOwner)
+            {
+                Local = this;
+            }
         }
 
         public override void OnNetworkDespawn()
@@ -74,6 +81,10 @@ namespace SurvivalGame.Inventory
             _hotbar.OnListChanged -= HandleListChanged;
             _pouch.OnListChanged -= HandleListChanged;
             ActivePlayers.Remove(this);
+            if (Local == this)
+            {
+                Local = null;
+            }
         }
 
         public override void OnDestroy()
@@ -99,6 +110,27 @@ namespace SurvivalGame.Inventory
         {
             int index = FindInPouch(_database.GetId(item));
             return index >= 0 ? _pouch[index].Count : 0;
+        }
+
+        /// <summary>How many of an item are carried, in the hotbar and pouch together.</summary>
+        public int GetTotal(ItemDefinition item)
+        {
+            if (!item.UsesHotbar)
+            {
+                return GetCount(item);
+            }
+
+            ushort id = _database.GetId(item);
+            int total = 0;
+            for (int i = 0; i < _hotbar.Count; i++)
+            {
+                if (_hotbar[i].ItemId == id)
+                {
+                    total += _hotbar[i].Count;
+                }
+            }
+
+            return total;
         }
 
         /// <summary>Whether at least one more of this item fits.</summary>
@@ -218,14 +250,45 @@ namespace SurvivalGame.Inventory
             return taken;
         }
 
+        /// <summary>
+        /// Host only: puts a stack into a hotbar slot, throwing out whatever was there. Used to
+        /// swap items when the hotbar is full. Returns how many went in.
+        /// </summary>
+        public int SwapIntoSlot(int slot, ItemDefinition item, int count)
+        {
+            if (!IsServer || IsLocked || IsBusy() || !item.UsesHotbar || slot < 0 || slot >= _hotbar.Count)
+            {
+                return 0;
+            }
+
+            ItemStack old = _hotbar[slot];
+            int taken = Mathf.Min(count, item.MaxStack);
+            _hotbar[slot] = new ItemStack(_database.GetId(item), taken);
+            if (!old.IsEmpty)
+            {
+                Throw(old);
+            }
+
+            return taken;
+        }
+
         // ---------- Requests from the owner ----------
 
-        /// <summary>Owner only: drops one item from a hotbar slot into the world.</summary>
-        public void Drop(int slot)
+        /// <summary>Owner only: drops one item, or the whole stack, from a hotbar slot.</summary>
+        public void Drop(int slot, bool wholeStack)
         {
             if (IsOwner && !GetSlot(slot).IsEmpty)
             {
-                DropRpc((byte)slot);
+                DropRpc((byte)slot, wholeStack);
+            }
+        }
+
+        /// <summary>Owner only: drops one, or all, of a material or ammo.</summary>
+        public void DropFromPouch(ItemDefinition item, bool all)
+        {
+            if (IsOwner && GetCount(item) > 0)
+            {
+                DropFromPouchRpc(_database.GetId(item), all);
             }
         }
 
@@ -239,17 +302,35 @@ namespace SurvivalGame.Inventory
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
-        private void DropRpc(byte slot)
+        private void DropRpc(byte slot, bool wholeStack)
         {
             ItemStack stack = GetSlot(slot);
-            if (IsLocked || IsBusy() || !TryRemoveFromSlot(slot, 1))
+            if (IsLocked || IsBusy() || stack.IsEmpty)
             {
                 return;
             }
 
-            Vector3 forward = _networkTransform.LatestRotation * Vector3.forward;
-            ItemPickup.Spawn(_pickupPrefab, new ItemStack(stack.ItemId, 1), Position,
-                Position + forward * _dropDistance);
+            int count = wholeStack ? stack.Count : 1;
+            if (TryRemoveFromSlot(slot, count))
+            {
+                Throw(new ItemStack(stack.ItemId, count));
+            }
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        private void DropFromPouchRpc(ushort id, bool all)
+        {
+            ItemDefinition item = _database.Get(id);
+            if (IsLocked || IsBusy() || item == null || item.UsesHotbar)
+            {
+                return;
+            }
+
+            int count = all ? GetCount(item) : 1;
+            if (count > 0 && TryRemove(item, count))
+            {
+                Throw(new ItemStack(id, count));
+            }
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
@@ -279,6 +360,15 @@ namespace SurvivalGame.Inventory
         }
 
         // ---------- Helpers ----------
+
+        // Host only: tosses a stack on the ground in front of the player.
+        private void Throw(ItemStack stack)
+        {
+            // A little scatter, so repeated drops don't hide inside each other.
+            Vector3 forward = _networkTransform.LatestRotation * Quaternion.Euler(0f, UnityEngine.Random.Range(-25f, 25f), 0f) *
+                Vector3.forward;
+            ItemPickup.Spawn(_pickupPrefab, stack, Position, Position + forward * _dropDistance, this);
+        }
 
         // Items can't be juggled in the middle of a swing, a dodge or a stun.
         private bool IsBusy()

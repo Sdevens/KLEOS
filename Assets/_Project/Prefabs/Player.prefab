@@ -90,6 +90,37 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &834133544582633618
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7464194385294802839}
+  m_Layer: 0
+  m_Name: Hand
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7464194385294802839
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 834133544582633618}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.62, y: 1.05, z: 0.35}
+  m_LocalScale: {x: 0.8, y: 0.8, z: 0.8}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4074878590303118130}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &889250963270240095
 GameObject:
   m_ObjectHideFlags: 0
@@ -1385,6 +1416,7 @@ GameObject:
   - component: {fileID: 3629312750581844256}
   - component: {fileID: 7813642341839044431}
   - component: {fileID: 7350192078185252393}
+  - component: {fileID: 2237602508668462286}
   m_Layer: 6
   m_Name: Player
   m_TagString: Player
@@ -1851,6 +1883,7 @@ MonoBehaviour:
   _clicksPerSwitch: 1
   _scrollCooldown: 0.12
   _scrollForgetTime: 0.4
+  _dropStackHoldTime: 0.5
 --- !u!114 &8551809865518733529
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2027,6 +2060,7 @@ MonoBehaviour:
   _inputActions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   _range: 2.5
   _rangeTolerance: 1
+  _facingWeight: 2
   _wallMask:
     serializedVersion: 2
     m_Bits: 1
@@ -2059,6 +2093,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Loot.DropInventoryOnDeath
   ShowTopMostFoldoutHeaderGroup: 1
   _dropRadius: 1.3
+--- !u!114 &2237602508668462286
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7349328444242265439}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 550eba656e80f084e9cb1274aa8bd320, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Inventory.HeldItemVisual
+  _hand: {fileID: 7464194385294802839}
 --- !u!1 &7944450229564720477
 GameObject:
   m_ObjectHideFlags: 0
@@ -2436,5 +2483,6 @@ Transform:
   - {fileID: 5568292793326473931}
   - {fileID: 4513165467224645057}
   - {fileID: 424888615257566059}
+  - {fileID: 7464194385294802839}
   m_Father: {fileID: 2365770860594442889}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}

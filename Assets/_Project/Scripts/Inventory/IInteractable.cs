@@ -19,6 +19,12 @@ namespace SurvivalGame.Inventory
         /// <summary>The words shown on screen when this player is close enough.</summary>
         string GetPrompt(PlayerInventory player);
 
+        /// <summary>A second, smaller line under the prompt.</summary>
+        string GetDetails(PlayerInventory player);
+
+        /// <summary>Owner's screen only: shows which thing E would use.</summary>
+        void SetHighlighted(bool isHighlighted);
+
         /// <summary>Host only.</summary>
         void Interact(PlayerInventory player);
     }
