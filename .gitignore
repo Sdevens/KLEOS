@@ -1,0 +1,43 @@
+# Unity generated folders (Unity rebuilds these itself)
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+
+# Code editor files
+.vs/
+.idea/
+*.csproj
+*.sln
+*.slnx
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.unityproj
+*.pdb
+*.mdb
+*.pdb.meta
+*.mdb.meta
+
+# Crash reports and built packages
+sysinfo.txt
+crashlytics-build.properties
+*.apk
+*.aab
+*.unitypackage
+*.app
+
+# Machine-specific Claude Code settings
+.claude/settings.local.json
+
+# Operating system clutter
+.DS_Store
+Thumbs.db
+Desktop.ini
