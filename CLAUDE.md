@@ -1,7 +1,9 @@
 # Survival Game
 
 ## Project
-- Solo stylized low-poly survival game, Unity 6 (URP).
+- Multiplayer, solo developer, stylized low-poly survival game, Unity 6 (URP).
+- Networking approach: not yet chosen.
+- Do not build any gray box features beyond the player controller until networking is decided. Write new code assuming it will later need to be networked.
 - Currently in the gray box phase: capsules and cubes only, no art.
 
 ## Working with me
