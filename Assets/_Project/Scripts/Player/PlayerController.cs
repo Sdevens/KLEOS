@@ -1,0 +1,223 @@
+using SurvivalGame.SurvivalStats;
+using Unity.Netcode;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace SurvivalGame.Player
+{
+    /// <summary>
+    /// Walk, sprint, crouch and jump. Only the player who owns this character moves it;
+    /// NetworkTransform then copies the position to everyone else.
+    /// </summary>
+    [RequireComponent(typeof(CharacterController))]
+    [RequireComponent(typeof(Stamina))]
+    public class PlayerController : NetworkBehaviour
+    {
+        // Small constant downward push that keeps the player stuck to the ground.
+        private const float GroundedVelocity = -2f;
+
+        [Header("References")]
+        [SerializeField] private InputActionAsset _inputActions;
+        [Tooltip("The visible capsule. Squashed when crouching.")]
+        [SerializeField] private Transform _body;
+        [Tooltip("The point the camera follows.")]
+        [SerializeField] private Transform _cameraTarget;
+
+        [Header("Speeds (meters per second)")]
+        [SerializeField, Min(0f)] private float _walkSpeed = 4f;
+        [SerializeField, Min(0f)] private float _sprintSpeed = 7f;
+        [SerializeField, Min(0f)] private float _crouchSpeed = 2f;
+        [Tooltip("How quickly the player reaches full speed and stops.")]
+        [SerializeField, Min(0f)] private float _acceleration = 40f;
+
+        [Header("Jumping")]
+        [SerializeField, Min(0f)] private float _jumpHeight = 1.2f;
+        [SerializeField] private float _gravity = -20f;
+        [Tooltip("Grace period for jumping just after leaving the ground, in seconds.")]
+        [SerializeField, Min(0f)] private float _coyoteTime = 0.1f;
+
+        [Header("Crouching")]
+        [SerializeField, Min(1f)] private float _standingHeight = 2f;
+        [SerializeField, Min(1f)] private float _crouchingHeight = 1.2f;
+        [Tooltip("How fast the capsule changes height, in meters per second.")]
+        [SerializeField, Min(0.1f)] private float _crouchTransitionSpeed = 8f;
+        [Tooltip("Height of the camera point, as a fraction of the player's current height.")]
+        [SerializeField, Range(0f, 1f)] private float _cameraHeightFraction = 0.8f;
+        [Tooltip("What counts as a ceiling when trying to stand up.")]
+        [SerializeField] private LayerMask _ceilingMask = Physics.DefaultRaycastLayers;
+
+        // Written by the owner and copied to everyone, so other players see the crouch too.
+        private readonly NetworkVariable<bool> _isCrouching = new NetworkVariable<bool>(
+            writePerm: NetworkVariableWritePermission.Owner);
+
+        private CharacterController _controller;
+        private Stamina _stamina;
+        private InputAction _moveAction;
+        private InputAction _sprintAction;
+        private InputAction _crouchAction;
+        private InputAction _jumpAction;
+        private Vector3 _horizontalVelocity;
+        private float _verticalVelocity;
+        private float _coyoteTimer;
+
+        private void Awake()
+        {
+            _controller = GetComponent<CharacterController>();
+            _stamina = GetComponent<Stamina>();
+
+            _moveAction = _inputActions.FindAction("Player/Move", true);
+            _sprintAction = _inputActions.FindAction("Player/Sprint", true);
+            _crouchAction = _inputActions.FindAction("Player/Crouch", true);
+            _jumpAction = _inputActions.FindAction("Player/Jump", true);
+
+            ApplyHeight(_standingHeight);
+        }
+
+        public override void OnNetworkSpawn()
+        {
+            // A CharacterController remembers its old position and would snap the player back
+            // to it. Switching it off and on makes it accept the spawn point.
+            _controller.enabled = false;
+            _controller.enabled = true;
+
+            // Stamina only matters on the computer that controls this player.
+            _stamina.enabled = IsOwner;
+
+            if (IsOwner)
+            {
+                _moveAction.Enable();
+                _sprintAction.Enable();
+                _crouchAction.Enable();
+                _jumpAction.Enable();
+            }
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            if (IsOwner)
+            {
+                _moveAction.Disable();
+                _sprintAction.Disable();
+                _crouchAction.Disable();
+                _jumpAction.Disable();
+            }
+        }
+
+        private void Update()
+        {
+            if (!IsSpawned)
+            {
+                return;
+            }
+
+            if (IsOwner)
+            {
+                // Stay crouched if there is no room to stand up.
+                _isCrouching.Value = _crouchAction.IsPressed() || (_isCrouching.Value && IsCeilingBlocked());
+            }
+
+            UpdateHeight();
+
+            if (IsOwner)
+            {
+                UpdateMovement();
+            }
+        }
+
+        private void UpdateHeight()
+        {
+            float targetHeight = _isCrouching.Value ? _crouchingHeight : _standingHeight;
+            if (!Mathf.Approximately(_controller.height, targetHeight))
+            {
+                ApplyHeight(Mathf.MoveTowards(_controller.height, targetHeight,
+                    _crouchTransitionSpeed * Time.deltaTime));
+            }
+        }
+
+        private void UpdateMovement()
+        {
+            UpdateHorizontalVelocity();
+            UpdateVerticalVelocity();
+
+            Vector3 velocity = _horizontalVelocity + Vector3.up * _verticalVelocity;
+            CollisionFlags collisions = _controller.Move(velocity * Time.deltaTime);
+
+            // Bumping a ceiling ends the jump instead of hovering against it.
+            if ((collisions & CollisionFlags.Above) != 0 && _verticalVelocity > 0f)
+            {
+                _verticalVelocity = 0f;
+            }
+        }
+
+        private void UpdateHorizontalVelocity()
+        {
+            // The character always faces where the camera looks, so A and D strafe.
+            Vector2 input = Vector2.ClampMagnitude(_moveAction.ReadValue<Vector2>(), 1f);
+            Vector3 direction = transform.rotation * new Vector3(input.x, 0f, input.y);
+            bool isMoving = input.sqrMagnitude > 0.01f;
+
+            bool isSprinting = isMoving && !_isCrouching.Value && !_stamina.IsExhausted &&
+                _sprintAction.IsPressed();
+            _stamina.IsDraining = isSprinting;
+
+            float speed = _isCrouching.Value ? _crouchSpeed : isSprinting ? _sprintSpeed : _walkSpeed;
+            _horizontalVelocity = Vector3.MoveTowards(_horizontalVelocity, direction * speed,
+                _acceleration * Time.deltaTime);
+        }
+
+        private void UpdateVerticalVelocity()
+        {
+            if (_controller.isGrounded)
+            {
+                _coyoteTimer = _coyoteTime;
+                if (_verticalVelocity < 0f)
+                {
+                    _verticalVelocity = GroundedVelocity;
+                }
+            }
+            else
+            {
+                _coyoteTimer -= Time.deltaTime;
+            }
+
+            bool canJump = !_isCrouching.Value && (_controller.isGrounded || _coyoteTimer > 0f);
+            if (canJump && _jumpAction.WasPressedThisFrame())
+            {
+                // Physics formula for the launch speed needed to reach a given height.
+                _verticalVelocity = Mathf.Sqrt(_jumpHeight * -2f * _gravity);
+                _coyoteTimer = 0f;
+            }
+
+            _verticalVelocity += _gravity * Time.deltaTime;
+        }
+
+        private bool IsCeilingBlocked()
+        {
+            float missingHeight = _standingHeight - _controller.height;
+            if (missingHeight <= 0f)
+            {
+                return false;
+            }
+
+            // Sweep a sphere from the head up to standing height. It starts inside
+            // the player's own collider, which Unity ignores.
+            float radius = _controller.radius * 0.9f;
+            float margin = _controller.radius - radius;
+            Vector3 headCenter = transform.position + Vector3.up * (_controller.height - _controller.radius);
+            return Physics.SphereCast(headCenter, radius, Vector3.up, out _, missingHeight + margin,
+                _ceilingMask, QueryTriggerInteraction.Ignore);
+        }
+
+        // Resizes the collider and the visible capsule together, keeping the feet in place.
+        private void ApplyHeight(float height)
+        {
+            _controller.height = height;
+            _controller.center = Vector3.up * (height * 0.5f);
+
+            // Unity's built-in capsule is 2 meters tall at scale 1.
+            _body.localScale = new Vector3(1f, height * 0.5f, 1f);
+            _body.localPosition = Vector3.up * (height * 0.5f);
+            _cameraTarget.localPosition = Vector3.up * (height * _cameraHeightFraction);
+        }
+    }
+}

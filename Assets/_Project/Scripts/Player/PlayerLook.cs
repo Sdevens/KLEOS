@@ -1,0 +1,83 @@
+using Unity.Netcode;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace SurvivalGame.Player
+{
+    /// <summary>
+    /// Mouse look for the local player. Left/right turns the whole character, up/down tilts
+    /// the point the camera follows.
+    /// </summary>
+    [DefaultExecutionOrder(-10)] // Turn first, so movement this frame uses the new direction.
+    public class PlayerLook : NetworkBehaviour
+    {
+        [SerializeField] private InputActionAsset _inputActions;
+        [SerializeField] private Transform _cameraTarget;
+        [SerializeField, Min(0f)] private float _mouseSensitivity = 0.12f;
+        [Tooltip("How far up the player can look, in degrees.")]
+        [SerializeField, Range(0f, 89f)] private float _maxLookUp = 60f;
+        [Tooltip("How far down the player can look, in degrees.")]
+        [SerializeField, Range(0f, 89f)] private float _maxLookDown = 70f;
+
+        private InputAction _lookAction;
+        private float _pitch;
+
+        private void Awake()
+        {
+            _lookAction = _inputActions.FindAction("Player/Look", true);
+        }
+
+        public override void OnNetworkSpawn()
+        {
+            if (IsOwner)
+            {
+                _lookAction.Enable();
+                SetCursorLocked(true);
+            }
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            if (IsOwner)
+            {
+                _lookAction.Disable();
+                SetCursorLocked(false);
+            }
+        }
+
+        private void Update()
+        {
+            if (!IsSpawned || !IsOwner)
+            {
+                return;
+            }
+
+            // Escape frees the mouse; clicking the game captures it again.
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+            {
+                SetCursorLocked(false);
+            }
+            else if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
+            {
+                SetCursorLocked(true);
+            }
+
+            if (Cursor.lockState != CursorLockMode.Locked)
+            {
+                return;
+            }
+
+            // Mouse movement is already "per frame", so it must not be multiplied by deltaTime.
+            Vector2 look = _lookAction.ReadValue<Vector2>() * _mouseSensitivity;
+            transform.Rotate(0f, look.x, 0f);
+            _pitch = Mathf.Clamp(_pitch - look.y, -_maxLookUp, _maxLookDown);
+            _cameraTarget.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
+        }
+
+        private static void SetCursorLocked(bool locked)
+        {
+            Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
+            Cursor.visible = !locked;
+        }
+    }
+}
