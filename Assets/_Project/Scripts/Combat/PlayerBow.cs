@@ -27,8 +27,10 @@ namespace SurvivalGame.Combat
         [SerializeField] private Arrow _arrowPrefab;
 
         [Header("Where arrows start")]
-        [Tooltip("Relative to the feet: x right, y up, z forward, in meters.")]
-        [SerializeField] private Vector3 _launchOffset = new Vector3(0.55f, 1.4f, 0.5f);
+        [Tooltip("Where the raised bow is held, relative to the feet: x right, y up, z forward, in meters.")]
+        [SerializeField] private Vector3 _gripOffset = new Vector3(0.78f, 1.3f, 0.45f);
+        [Tooltip("How far in front of the grip the arrow's tip is, along the aim.")]
+        [SerializeField, Min(0f)] private float _tipDistance = 0.4f;
 
         [Header("Aiming")]
         [Tooltip("What the crosshair can land on.")]
@@ -39,6 +41,10 @@ namespace SurvivalGame.Combat
         [Tooltip("Mouse sensitivity while aiming. 1 is normal.")]
         [SerializeField, Range(0.1f, 1f)] private float _aimSensitivity = 0.7f;
 
+        [Header("Aiming arc")]
+        [Tooltip("Time between points on the predicted path, in seconds. Smaller is smoother.")]
+        [SerializeField, Range(0.01f, 0.1f)] private float _arcTimeStep = 0.03f;
+
         [Header("Network")]
         [Tooltip("How early a draw may arrive at the host and still count, to absorb uneven lag, in seconds.")]
         [SerializeField, Min(0f)] private float _timingTolerance = 0.1f;
@@ -47,6 +53,9 @@ namespace SurvivalGame.Combat
 
         // The host's word on whether this player's string is pulled back, for everyone else to see.
         private readonly NetworkVariable<bool> _drawingShared = new NetworkVariable<bool>();
+
+        private readonly NetworkVariable<bool> _aimingShared = new NetworkVariable<bool>(
+            writePerm: NetworkVariableWritePermission.Owner);
 
         private readonly NetworkVariable<float> _pitchShared = new NetworkVariable<float>(
             writePerm: NetworkVariableWritePermission.Owner);
@@ -73,6 +82,7 @@ namespace SurvivalGame.Combat
         private float _tiredTime;
         private float _readyTime;
         private bool _aimHeld;
+        private bool _reachedFullDraw;
         private byte _shotId;
 
         /// <summary>Raised on every computer when this player looses an arrow.</summary>
@@ -89,8 +99,11 @@ namespace SurvivalGame.Combat
         /// <summary>True once the arms have given out and the draw is sagging.</summary>
         public bool IsTired => IsDrawing && _tiredTime > 0f;
 
-        /// <summary>Owner only: zoomed in over the shoulder.</summary>
-        public bool IsAiming => _aimHeld && CanUseBow;
+        /// <summary>True from the start of a draw until it first reaches full strength.</summary>
+        public bool IsBuildingDraw => IsDrawing && !_reachedFullDraw;
+
+        /// <summary>Zoomed in over the shoulder.</summary>
+        public bool IsAiming => IsOwner ? _aimHeld && CanUseBow : _aimingShared.Value;
 
         /// <summary>How far up or down this player is aiming, in degrees. Positive is down.</summary>
         public float AimPitch => IsOwner ? _look.Pitch : _pitchShared.Value;
@@ -170,7 +183,10 @@ namespace SurvivalGame.Combat
             }
 
             Vector3 origin = GetLaunchPoint(transform.position, transform.rotation);
-            Vector3 direction = GetShotDirection(origin);
+
+            // Bloom: the arrow strays by a random amount inside the reticle's circle.
+            Vector2 stray = UnityEngine.Random.insideUnitCircle * _sway.Bloom;
+            Vector3 direction = GetShotDirection(origin, GetAimDirection(_sway.Offset + stray));
             _shotId++;
 
             if (!IsServer)
@@ -197,8 +213,34 @@ namespace SurvivalGame.Combat
         /// <summary>Owner only: the direction from the camera through the swaying crosshair.</summary>
         public Vector3 GetCrosshairDirection()
         {
-            return _camera.transform.rotation * Quaternion.Euler(_sway.Offset.y, _sway.Offset.x, 0f) *
-                Vector3.forward;
+            return GetAimDirection(_sway.Offset);
+        }
+
+        /// <summary>Owner only: the path an arrow let go now would take, ignoring bloom.</summary>
+        public void PredictPath(List<Vector3> points)
+        {
+            Vector3 origin = GetLaunchPoint(transform.position, transform.rotation);
+            Vector3 velocity = GetShotDirection(origin, GetCrosshairDirection()) * _bow.GetArrowSpeed(Draw);
+            Vector3 gravity = Vector3.down * _bow.ArrowGravity;
+
+            points.Clear();
+            points.Add(origin);
+            Vector3 previous = origin;
+            for (float time = _arcTimeStep; time <= _bow.MaxFlightTime; time += _arcTimeStep)
+            {
+                Vector3 next = Arrow.PositionAt(origin, velocity, gravity, time);
+                Vector3 step = next - previous;
+                float length = step.magnitude;
+                float distance = GetClosestHit(previous, step / length, length);
+                if (distance < length)
+                {
+                    points.Add(previous + step * (distance / length));
+                    return;
+                }
+
+                points.Add(next);
+                previous = next;
+            }
         }
 
         // ---------- Called by the host's arrows ----------
@@ -374,7 +416,8 @@ namespace SurvivalGame.Combat
             if (IsOwner)
             {
                 _pitchShared.Value = _look.Pitch;
-                _sway.Tick(IsAiming);
+                _aimingShared.Value = IsAiming;
+                _sway.Tick(IsAiming, IsDrawing ? Draw : 1f, _bow.BloomMultiplier);
                 _look.SensitivityMultiplier = IsAiming ? _aimSensitivity : 1f;
                 LimitMovement();
             }
@@ -383,6 +426,7 @@ namespace SurvivalGame.Combat
         private void AdvanceDraw()
         {
             _heldTime += Time.deltaTime;
+            _reachedFullDraw |= _heldTime >= _bow.DrawTime;
 
             // Only the owner and the host know this player's stamina.
             if ((!IsOwner && !IsServer) || _heldTime < _bow.DrawTime + _bow.FreeHoldTime)
@@ -415,6 +459,7 @@ namespace SurvivalGame.Combat
             IsDrawing = true;
             _heldTime = 0f;
             _tiredTime = 0f;
+            _reachedFullDraw = false;
         }
 
         private void StopLocalDraw()
@@ -450,9 +495,9 @@ namespace SurvivalGame.Combat
 
         private Vector3 GetLaunchPoint(Vector3 feet, Quaternion facing)
         {
-            Vector3 offset = _launchOffset;
-            offset.y *= _controller.HeightFraction;
-            return feet + facing * offset;
+            Vector3 grip = _gripOffset;
+            grip.y *= _controller.HeightFraction;
+            return feet + facing * (grip + Quaternion.Euler(AimPitch, 0f, 0f) * Vector3.forward * _tipDistance);
         }
 
         // Host only: stops arrows starting far from the player or on the other side of a wall.
@@ -467,19 +512,34 @@ namespace SurvivalGame.Combat
             return Physics.Linecast(chest, origin, _wallMask, QueryTriggerInteraction.Ignore) ? chest : origin;
         }
 
+        // A direction from the camera, turned by some degrees (x right, y down).
+        private Vector3 GetAimDirection(Vector2 degrees)
+        {
+            return _camera.transform.rotation * Quaternion.Euler(degrees.y, degrees.x, 0f) * Vector3.forward;
+        }
+
         // The camera looks from over the shoulder, so first find what is under the crosshair,
         // then point the arrow from the bow to that spot. Gravity still pulls it down after.
-        private Vector3 GetShotDirection(Vector3 origin)
+        private Vector3 GetShotDirection(Vector3 origin, Vector3 aim)
         {
-            Vector3 aim = GetCrosshairDirection();
             Vector3 eye = _camera.transform.position;
 
             // Start level with the player, so nothing behind them is picked.
             Vector3 start = eye + aim * Mathf.Max(0f, Vector3.Dot(origin - eye, aim));
-            int count = Physics.RaycastNonAlloc(start, aim, _aimHits, _aimRange, _aimMask,
+            Vector3 point = start + aim * GetClosestHit(start, aim, _aimRange);
+            Vector3 direction = (point - origin).normalized;
+
+            // Something right against the face would send the arrow sideways.
+            return Vector3.Dot(direction, aim) > 0.7f ? direction : aim;
+        }
+
+        // Distance to the first solid thing that isn't this player, or the range if there is none.
+        private float GetClosestHit(Vector3 start, Vector3 direction, float range)
+        {
+            int count = Physics.RaycastNonAlloc(start, direction, _aimHits, range, _aimMask,
                 QueryTriggerInteraction.Ignore);
 
-            float distance = _aimRange;
+            float distance = range;
             for (int i = 0; i < count; i++)
             {
                 if (_aimHits[i].distance < distance && !_aimHits[i].transform.IsChildOf(transform))
@@ -488,10 +548,7 @@ namespace SurvivalGame.Combat
                 }
             }
 
-            Vector3 direction = (start + aim * distance - origin).normalized;
-
-            // Something right against the face would send the arrow sideways.
-            return Vector3.Dot(direction, aim) > 0.7f ? direction : aim;
+            return distance;
         }
 
         private static bool IsFinite(Vector3 value)

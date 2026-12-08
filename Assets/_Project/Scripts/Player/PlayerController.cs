@@ -90,6 +90,9 @@ namespace SurvivalGame.Player
 
         public bool IsCrouching => _isCrouching.Value;
 
+        /// <summary>Owner only: how fast the body is actually moving.</summary>
+        public Vector3 Velocity => _controller.velocity;
+
         /// <summary>1 when standing, smaller when crouched.</summary>
         public float HeightFraction => _controller.height / _standingHeight;
 

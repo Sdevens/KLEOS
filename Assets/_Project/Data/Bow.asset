@@ -21,13 +21,14 @@ MonoBehaviour:
   _holdStaminaDrain: 25
   _tiredDraw: 0.4
   _weakenTime: 1
+  _bloomMultiplier: 1
   _minDamage: 8
   _maxDamage: 35
   _headshotMultiplier: 1.5
   _headFraction: 0.3
   _knockback: 2
-  _minArrowSpeed: 25
+  _minArrowSpeed: 15
   _maxArrowSpeed: 65
-  _arrowGravity: 4.9
+  _arrowGravity: 2.45
   _maxFlightTime: 5
   _stuckTime: 6

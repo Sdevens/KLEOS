@@ -116,9 +116,9 @@ namespace SurvivalGame.Combat
 
         private void Fly()
         {
-            Vector3 from = GetPosition(_age);
+            Vector3 from = PositionAt(_origin, _velocity, _gravity, _age);
             _age += Time.deltaTime;
-            Vector3 to = GetPosition(_age);
+            Vector3 to = PositionAt(_origin, _velocity, _gravity, _age);
 
             Vector3 step = to - from;
             float length = step.magnitude;
@@ -154,9 +154,10 @@ namespace SurvivalGame.Combat
             }
         }
 
-        private Vector3 GetPosition(float time)
+        /// <summary>Where an arrow is a given time after leaving the bow.</summary>
+        public static Vector3 PositionAt(Vector3 origin, Vector3 velocity, Vector3 gravity, float time)
         {
-            return _origin + _velocity * time + _gravity * (0.5f * time * time);
+            return origin + velocity * time + gravity * (0.5f * time * time);
         }
 
         // Host only: finds the first character along this piece of the path.

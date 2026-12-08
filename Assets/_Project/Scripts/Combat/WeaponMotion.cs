@@ -1,0 +1,82 @@
+using SurvivalGame.Inventory;
+using UnityEngine;
+
+namespace SurvivalGame.Combat
+{
+    /// <summary>
+    /// Small movements shared by every held weapon: bobbing in step while walking or running, and
+    /// rising into the hand after switching. Looks only, and works for other players too.
+    /// </summary>
+    [RequireComponent(typeof(PlayerWeapons))]
+    public class WeaponMotion : MonoBehaviour
+    {
+        [Header("Bobbing")]
+        [Tooltip("How far a weapon moves with each step at a run, in meters.")]
+        [SerializeField, Min(0f)] private float _bobDistance = 0.05f;
+        [SerializeField, Min(0f)] private float _stepsPerMeter = 0.45f;
+        [Tooltip("Speed that counts as a full run, in meters per second.")]
+        [SerializeField, Min(0.1f)] private float _runSpeed = 7f;
+        [SerializeField, Min(0.01f)] private float _smoothTime = 0.12f;
+
+        [Header("Switching")]
+        [SerializeField, Min(0.01f)] private float _equipTime = 0.22f;
+        [Tooltip("Where a weapon rises from, relative to where it is held.")]
+        [SerializeField] private Vector3 _equipFrom = new Vector3(0f, -0.45f, -0.25f);
+
+        private PlayerWeapons _weapons;
+        private Vector3 _lastPosition;
+        private float _speed;
+        private float _speedChange;
+        private float _phase;
+        private float _equip = 1f;
+
+        /// <summary>Add this to a weapon's position.</summary>
+        public Vector3 Offset { get; private set; }
+
+        /// <summary>0 when still, 1 at a full run.</summary>
+        public float Run => Mathf.Clamp01(_speed / _runSpeed);
+
+        private void Awake()
+        {
+            _weapons = GetComponent<PlayerWeapons>();
+        }
+
+        private void OnEnable()
+        {
+            _weapons.Changed += StartEquip;
+            _lastPosition = transform.position;
+        }
+
+        private void OnDisable()
+        {
+            _weapons.Changed -= StartEquip;
+        }
+
+        private void StartEquip()
+        {
+            _equip = 0f;
+        }
+
+        private void Update()
+        {
+            if (Time.deltaTime <= 0f)
+            {
+                return;
+            }
+
+            Vector3 moved = transform.position - _lastPosition;
+            _lastPosition = transform.position;
+            moved.y = 0f;
+
+            // A teleport is not running very fast.
+            float speed = Mathf.Min(moved.magnitude / Time.deltaTime, _runSpeed);
+            _speed = Mathf.SmoothDamp(_speed, speed, ref _speedChange, _smoothTime);
+            _phase += _speed * _stepsPerMeter * Mathf.PI * Time.deltaTime;
+            _equip = Mathf.MoveTowards(_equip, 1f, Time.deltaTime / _equipTime);
+
+            Vector3 bob = new Vector3(Mathf.Sin(_phase) * 0.5f, -Mathf.Abs(Mathf.Cos(_phase)), 0f) *
+                (_bobDistance * Run);
+            Offset = bob + _equipFrom * (1f - Mathf.SmoothStep(0f, 1f, _equip));
+        }
+    }
+}

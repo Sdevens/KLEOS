@@ -30,6 +30,10 @@ namespace SurvivalGame.Combat
         [Tooltip("How long the draw takes to sag to that, in seconds.")]
         [SerializeField, Min(0.05f)] private float _weakenTime = 1f;
 
+        [Header("Accuracy")]
+        [Tooltip("Scales this bow's bloom. 1 is normal, higher is less accurate.")]
+        [SerializeField, Min(0f)] private float _bloomMultiplier = 1f;
+
         [Header("Damage")]
         [SerializeField, Min(0f)] private float _minDamage = 8f;
         [SerializeField, Min(0f)] private float _maxDamage = 35f;
@@ -40,10 +44,10 @@ namespace SurvivalGame.Combat
         [SerializeField, Min(0f)] private float _knockback = 2f;
 
         [Header("Arrow flight")]
-        [SerializeField, Min(1f)] private float _minArrowSpeed = 25f;
+        [SerializeField, Min(1f)] private float _minArrowSpeed = 15f;
         [SerializeField, Min(1f)] private float _maxArrowSpeed = 65f;
         [Tooltip("Downward pull on arrows, in meters per second squared.")]
-        [SerializeField, Min(0f)] private float _arrowGravity = 4.9f;
+        [SerializeField, Min(0f)] private float _arrowGravity = 2.45f;
         [Tooltip("Arrows that hit nothing disappear after this long, in seconds.")]
         [SerializeField, Min(0.5f)] private float _maxFlightTime = 5f;
         [Tooltip("How long arrows stay stuck where they land, in seconds.")]
@@ -56,6 +60,7 @@ namespace SurvivalGame.Combat
         public float AimingMoveMultiplier => _aimingMoveMultiplier;
         public float FreeHoldTime => _freeHoldTime;
         public float HoldStaminaDrain => _holdStaminaDrain;
+        public float BloomMultiplier => _bloomMultiplier;
         public float HeadshotMultiplier => _headshotMultiplier;
         public float HeadFraction => _headFraction;
         public float Knockback => _knockback;

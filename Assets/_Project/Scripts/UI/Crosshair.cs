@@ -7,38 +7,43 @@ using UnityEngine.UI;
 namespace SurvivalGame.UI
 {
     /// <summary>
-    /// The bow's crosshair. It drifts with aim sway, opens up when unsteady, shows how far the
-    /// string is drawn and flashes a marker when an arrow hits someone.
+    /// The reticle: a white dot while holding any weapon. With the bow it opens into a circle
+    /// showing how far arrows may stray, trails the body's momentum, and fades away while the
+    /// aiming arc is showing. Also flashes a marker when an arrow hits someone.
     /// </summary>
     [DefaultExecutionOrder(1000)] // After the camera has moved.
     public class Crosshair : MonoBehaviour
     {
         [Tooltip("The visible crosshair. Must be a child object, so this script stays active while it is hidden.")]
         [SerializeField] private RectTransform _root;
-        [Tooltip("Four marks, in the order up, down, left, right.")]
-        [SerializeField] private Image[] _marks;
-        [SerializeField] private GameObject _drawBar;
-        [SerializeField] private Image _drawFill;
+        [SerializeField] private RingGraphic _reticle;
+        [SerializeField] private CanvasGroup _reticleGroup;
         [SerializeField] private GameObject _hitMarker;
         [SerializeField] private Image[] _hitMarks;
 
-        [Header("Feel")]
-        [Tooltip("Gap between the middle and each mark when perfectly steady, in screen units.")]
-        [SerializeField, Min(0f)] private float _baseGap = 7f;
-        [Tooltip("Extra gap for each degree of unsteadiness.")]
-        [SerializeField, Min(0f)] private float _gapPerDegree = 6f;
-        [SerializeField, Min(0f)] private float _hitMarkerTime = 0.2f;
+        [Header("Reticle (screen units)")]
+        [SerializeField, Min(0.5f)] private float _dotRadius = 2.5f;
+        [SerializeField, Min(0.5f)] private float _lineWidth = 1.8f;
+        [SerializeField, Min(0.01f)] private float _fadeTime = 0.12f;
+
+        [Header("Colors")]
         [SerializeField] private Color _normalColor = Color.white;
-        [SerializeField] private Color _fullDrawColor = new Color(1f, 0.85f, 0.2f);
         [SerializeField] private Color _tiredColor = new Color(1f, 0.35f, 0.3f);
         [SerializeField] private Color _headshotColor = new Color(1f, 0.25f, 0.2f);
+        [SerializeField, Min(0f)] private float _hitMarkerTime = 0.2f;
 
         private PlayerBow _bow;
         private PlayerWeapons _weapons;
         private Health _health;
         private AimSway _sway;
         private Camera _camera;
+        private Canvas _canvas;
         private float _hitTimer;
+
+        private void Awake()
+        {
+            _canvas = GetComponentInParent<Canvas>();
+        }
 
         private void OnEnable()
         {
@@ -48,7 +53,7 @@ namespace SurvivalGame.UI
 
         private void Start()
         {
-            _root.gameObject.SetActive(false);
+            _root.gameObject.SetActive(_bow != null);
         }
 
         private void OnDisable()
@@ -86,41 +91,47 @@ namespace SurvivalGame.UI
 
         private void LateUpdate()
         {
-            bool isVisible = _bow != null && _weapons.Current == WeaponType.Bow && !_health.IsDead;
+            bool isVisible = _bow != null && !_health.IsDead;
             _root.gameObject.SetActive(isVisible);
             if (!isVisible)
             {
                 return;
             }
 
-            Vector3 aimed = _camera.transform.position + _bow.GetCrosshairDirection() * 10f;
-            Vector3 screen = _camera.WorldToScreenPoint(aimed);
-            _root.position = new Vector3(screen.x, screen.y, 0f);
-
-            UpdateMarks();
-
-            _drawBar.SetActive(_bow.IsDrawing);
-            _drawFill.rectTransform.anchorMax = new Vector2(_bow.Draw, 1f);
+            if (_weapons.Current == WeaponType.Bow)
+            {
+                UpdateForBow();
+            }
+            else
+            {
+                // A plain dot in the middle of the screen.
+                _root.position = new Vector3(_camera.pixelWidth * 0.5f, _camera.pixelHeight * 0.5f, 0f);
+                _reticle.SetShape(_dotRadius, _dotRadius);
+                _reticle.color = _normalColor;
+                _reticleGroup.alpha = 1f;
+            }
 
             _hitTimer -= Time.deltaTime;
             _hitMarker.SetActive(_hitTimer > 0f);
         }
 
-        private void UpdateMarks()
+        private void UpdateForBow()
         {
-            float gap = _baseGap + _sway.Amount * _gapPerDegree;
-            _marks[0].rectTransform.anchoredPosition = Vector2.up * gap;
-            _marks[1].rectTransform.anchoredPosition = Vector2.down * gap;
-            _marks[2].rectTransform.anchoredPosition = Vector2.left * gap;
-            _marks[3].rectTransform.anchoredPosition = Vector2.right * gap;
+            Vector3 aimed = _camera.transform.position + _bow.GetCrosshairDirection() * 10f;
+            Vector3 screen = _camera.WorldToScreenPoint(aimed);
+            _root.position = new Vector3(screen.x, screen.y, 0f);
 
-            Color color = _bow.IsTired ? _tiredColor : _bow.Draw >= 1f ? _fullDrawColor : _normalColor;
-            foreach (Image mark in _marks)
-            {
-                mark.color = color;
-            }
+            // The circle is exactly the area arrows can land in, at any zoom.
+            float spread = Mathf.Tan(_sway.Bloom * Mathf.Deg2Rad) /
+                Mathf.Tan(_camera.fieldOfView * 0.5f * Mathf.Deg2Rad) *
+                (_camera.pixelHeight * 0.5f) / _canvas.scaleFactor;
+            float radius = _dotRadius + spread;
 
-            _drawFill.color = color;
+            // Thins from a solid dot into a ring with a hole as it opens.
+            _reticle.SetShape(radius, Mathf.Lerp(radius, _lineWidth, spread / 3f));
+            _reticle.color = _bow.IsTired ? _tiredColor : _normalColor;
+            _reticleGroup.alpha = Mathf.MoveTowards(_reticleGroup.alpha, _bow.IsBuildingDraw ? 0f : 1f,
+                Time.deltaTime / _fadeTime);
         }
 
         private void ShowHitMarker(HitOutcome outcome, Vector3 position, bool isHeadshot)

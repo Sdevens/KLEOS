@@ -5,38 +5,82 @@ using UnityEngine;
 namespace SurvivalGame.Combat
 {
     /// <summary>
-    /// Shows the weapon a player is holding and animates the bow: it tilts with their aim and
-    /// the string and arrow pull back as they draw. Looks only.
+    /// Shows the weapon a player is holding and animates the bow: carried low while moving, raised
+    /// when drawing or aiming, limbs bending as the string comes back and a kick on release.
+    /// Looks only.
     /// </summary>
     [RequireComponent(typeof(PlayerWeapons))]
     [RequireComponent(typeof(PlayerBow))]
     [RequireComponent(typeof(PlayerController))]
+    [RequireComponent(typeof(WeaponMotion))]
     public class WeaponVisuals : MonoBehaviour
     {
         [SerializeField] private GameObject _sword;
         [SerializeField] private Transform _bow;
+        [Tooltip("Pivot at the grip holding the top half of the bow.")]
+        [SerializeField] private Transform _upperArm;
+        [SerializeField] private Transform _lowerArm;
         [SerializeField] private Transform _upperString;
         [SerializeField] private Transform _lowerString;
         [SerializeField] private GameObject _nockedArrow;
 
-        [Header("Bow shape (meters, relative to the grip)")]
-        [Tooltip("Where the string joins the top of the bow. The bottom mirrors it.")]
+        [Header("Carried (walking and running)")]
+        [SerializeField] private Vector3 _carryPosition = new Vector3(0.56f, 0.8f, 0.12f);
+        [SerializeField] private Vector3 _carryAngles = new Vector3(38f, 8f, -22f);
+        [Tooltip("Extra tilt forward at a full run, in degrees.")]
+        [SerializeField] private float _runTilt = 18f;
+
+        [Header("Raised (drawing and aiming)")]
+        [Tooltip("Should match Grip Offset on Player Bow, so arrows leave from the bow.")]
+        [SerializeField] private Vector3 _raisedPosition = new Vector3(0.78f, 1.3f, 0.45f);
+        [Tooltip("A slight sideways lean, in degrees.")]
+        [SerializeField] private float _raisedCant = -10f;
+        [SerializeField, Min(0.01f)] private float _raiseTime = 0.18f;
+        [SerializeField, Min(0.01f)] private float _lowerTime = 0.3f;
+
+        [Header("Draw and release")]
+        [Tooltip("Where the string joins the top of the bow, relative to the grip. The bottom mirrors it.")]
         [SerializeField] private Vector3 _stringTip = new Vector3(0f, 0.62f, -0.2f);
         [Tooltip("How far the string moves back at full draw.")]
-        [SerializeField, Min(0f)] private float _pullDistance = 0.35f;
+        [SerializeField, Min(0f)] private float _pullDistance = 0.4f;
+        [Tooltip("How far the limbs bend back at full draw, in degrees.")]
+        [SerializeField, Min(0f)] private float _limbBend = 14f;
         [SerializeField, Min(0f)] private float _arrowLength = 0.8f;
-        [Tooltip("Where the grip is held, relative to the feet when standing.")]
-        [SerializeField] private Vector3 _holdPosition = new Vector3(0.65f, 1.15f, 0.45f);
+        [SerializeField, Min(0.01f)] private float _releaseTime = 0.25f;
+        [Tooltip("How far the bow kicks forward on release, in meters.")]
+        [SerializeField, Min(0f)] private float _releaseKick = 0.1f;
+        [Tooltip("How far the loose string shakes, in meters.")]
+        [SerializeField, Min(0f)] private float _stringShake = 0.07f;
 
         private PlayerWeapons _weapons;
         private PlayerBow _playerBow;
         private PlayerController _controller;
+        private WeaponMotion _motion;
+        private float _raise;
+        private float _release;
+        private float _bend;
 
         private void Awake()
         {
             _weapons = GetComponent<PlayerWeapons>();
             _playerBow = GetComponent<PlayerBow>();
             _controller = GetComponent<PlayerController>();
+            _motion = GetComponent<WeaponMotion>();
+        }
+
+        private void OnEnable()
+        {
+            _playerBow.Fired += StartRelease;
+        }
+
+        private void OnDisable()
+        {
+            _playerBow.Fired -= StartRelease;
+        }
+
+        private void StartRelease()
+        {
+            _release = 1f;
         }
 
         private void LateUpdate()
@@ -46,16 +90,60 @@ namespace SurvivalGame.Combat
             _bow.gameObject.SetActive(holdsBow);
             if (!holdsBow)
             {
+                _raise = 0f;
+                _release = 0f;
+                _bend = 0f;
                 return;
             }
 
-            Vector3 position = _holdPosition;
-            position.y *= _controller.HeightFraction;
-            _bow.SetLocalPositionAndRotation(position, Quaternion.Euler(_playerBow.AimPitch, 0f, 0f));
+            // Stays up for the moment after a shot, instead of dropping instantly.
+            bool isRaised = _playerBow.IsDrawing || _playerBow.IsAiming || _release > 0f;
+            _raise = Mathf.MoveTowards(_raise, isRaised ? 1f : 0f,
+                Time.deltaTime / (isRaised ? _raiseTime : _lowerTime));
+            _release = Mathf.MoveTowards(_release, 0f, Time.deltaTime / _releaseTime);
 
-            Vector3 nock = new Vector3(0f, 0f, _stringTip.z - _pullDistance * _playerBow.Draw);
-            Vector3 lowerTip = new Vector3(_stringTip.x, -_stringTip.y, _stringTip.z);
-            Stretch(_upperString, _stringTip, nock);
+            PoseBow();
+            PoseString();
+        }
+
+        private void PoseBow()
+        {
+            float raise = Mathf.SmoothStep(0f, 1f, _raise);
+            Vector3 carryAngles = _carryAngles + Vector3.right * (_runTilt * _motion.Run);
+            Quaternion raised = Quaternion.Euler(_playerBow.AimPitch, 0f, 0f) * Quaternion.Euler(0f, 0f, _raisedCant);
+
+            Vector3 position = Vector3.Lerp(_carryPosition, _raisedPosition, raise);
+            position.y *= _controller.HeightFraction;
+            Quaternion rotation = Quaternion.Slerp(Quaternion.Euler(carryAngles), raised, raise);
+
+            // Bobbing mostly stops once the bow is up and being aimed.
+            position += _motion.Offset * (1f - raise * 0.85f);
+            position += rotation * Vector3.forward * (_releaseKick * _release * _release);
+            rotation *= Quaternion.Euler(12f * _release * _release, 0f, 0f);
+
+            _bow.SetLocalPositionAndRotation(position, rotation);
+        }
+
+        private void PoseString()
+        {
+            // Eases out, so the string comes back fast and then settles into full draw.
+            float draw = _playerBow.Draw;
+            float pull = 1f - (1f - draw) * (1f - draw);
+
+            // The limbs spring straight again quickly after a shot.
+            _bend = _playerBow.IsDrawing ? pull : Mathf.MoveTowards(_bend, 0f, Time.deltaTime * 12f);
+            Quaternion upperBend = Quaternion.Euler(-_limbBend * _bend, 0f, 0f);
+            Quaternion lowerBend = Quaternion.Euler(_limbBend * _bend, 0f, 0f);
+            _upperArm.localRotation = upperBend;
+            _lowerArm.localRotation = lowerBend;
+
+            Vector3 upperTip = upperBend * _stringTip;
+            Vector3 lowerTip = lowerBend * new Vector3(_stringTip.x, -_stringTip.y, _stringTip.z);
+            float shake = Mathf.Sin(_release * 40f) * _stringShake * _release;
+            Vector3 nock = new Vector3(0f, 0f,
+                _playerBow.IsDrawing ? _stringTip.z - _pullDistance * pull : _stringTip.z + shake);
+
+            Stretch(_upperString, upperTip, nock);
             Stretch(_lowerString, lowerTip, nock);
 
             _nockedArrow.SetActive(_playerBow.IsDrawing);

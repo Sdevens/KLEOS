@@ -10,6 +10,7 @@ namespace SurvivalGame.Combat
     [RequireComponent(typeof(PlayerCombat))]
     [RequireComponent(typeof(PlayerController))]
     [RequireComponent(typeof(Health))]
+    [RequireComponent(typeof(WeaponMotion))]
     public class PlayerVisuals : MonoBehaviour
     {
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
@@ -33,6 +34,7 @@ namespace SurvivalGame.Combat
         private PlayerCombat _combat;
         private PlayerController _controller;
         private Health _health;
+        private WeaponMotion _motion;
         private MaterialPropertyBlock _bladeBlock;
         private SwordPose _pose;
         private SwordPose _previousPose;
@@ -43,6 +45,7 @@ namespace SurvivalGame.Combat
             _combat = GetComponent<PlayerCombat>();
             _controller = GetComponent<PlayerController>();
             _health = GetComponent<Health>();
+            _motion = GetComponent<WeaponMotion>();
             _bladeBlock = new MaterialPropertyBlock();
             _pose = _previousPose = _combat.Weapon.RestPose;
         }
@@ -74,6 +77,13 @@ namespace SurvivalGame.Combat
             _pose = GetPose();
             Vector3 hand = _pose.HandPosition;
             hand.y *= _controller.HeightFraction;
+
+            // Swings stay exact, because the host checks hits along the same path.
+            if (_combat.Action == CombatAction.Idle)
+            {
+                hand += _motion.Offset;
+            }
+
             _sword.SetLocalPositionAndRotation(hand, Quaternion.Euler(_pose.BladeAngles));
 
             _bladeBlock.SetColor(BaseColor, Color.Lerp(_bladeColor, _chargedColor, _combat.Charge));
@@ -91,7 +101,7 @@ namespace SurvivalGame.Combat
                     AttackDefinition attack = _combat.CurrentAttack;
                     if (elapsed < attack.Windup)
                     {
-                        return SwordPose.Lerp(_previousPose, attack.SwingStart, elapsed / attack.Windup);
+                        return SwordPose.Lerp(_previousPose, attack.SwingStart, Ease(elapsed / attack.Windup));
                     }
 
                     if (elapsed < attack.ActiveEnd)
@@ -102,15 +112,21 @@ namespace SurvivalGame.Combat
 
                     // Hold the end of the swing briefly, then return to rest.
                     float recovery = (elapsed - attack.ActiveEnd) / attack.Recovery;
-                    return SwordPose.Lerp(attack.SwingEnd, weapon.RestPose, recovery * recovery);
+                    return SwordPose.Lerp(attack.SwingEnd, weapon.RestPose, Ease(recovery));
                 case CombatAction.Charging:
                     SwordPose raised = weapon.GetAttack(weapon.HeavyId).SwingStart;
-                    return SwordPose.Lerp(_previousPose, raised, elapsed / (_poseTime * 2f));
+                    return SwordPose.Lerp(_previousPose, raised, Ease(elapsed / (_poseTime * 2f)));
                 case CombatAction.Blocking:
-                    return SwordPose.Lerp(_previousPose, weapon.BlockPose, elapsed / _poseTime);
+                    return SwordPose.Lerp(_previousPose, weapon.BlockPose, Ease(elapsed / _poseTime));
                 default:
-                    return SwordPose.Lerp(_previousPose, weapon.RestPose, elapsed / _poseTime);
+                    return SwordPose.Lerp(_previousPose, weapon.RestPose, Ease(elapsed / _poseTime));
             }
+        }
+
+        // Starts and stops gently instead of moving at one speed.
+        private static float Ease(float t)
+        {
+            return Mathf.SmoothStep(0f, 1f, t);
         }
 
         private void UpdateBody()
