@@ -41,3 +41,6 @@ crashlytics-build.properties
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Build intermediates
+/[Oo]bj/
