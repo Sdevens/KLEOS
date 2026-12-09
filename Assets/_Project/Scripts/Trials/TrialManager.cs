@@ -43,11 +43,11 @@ namespace SurvivalGame.Trials
         [SerializeField, Min(5f)] private float _soloWinSeconds = 120f;
 
         [Header("Bots")]
-        [SerializeField, Min(1f)] private float _outskirtsRoam = 90f;
-        [SerializeField, Min(1f)] private float _cityRoam = 34f;
+        [SerializeField, Min(1f)] private float _outskirtsRoam = 285f;
+        [SerializeField, Min(1f)] private float _cityRoam = 84f;
         [SerializeField, Min(1f)] private float _colosseumRoam = 10f;
-        [Tooltip("Half the side of the walled city, so roaming bots stay out of it during Trial 1.")]
-        [SerializeField, Min(1f)] private float _cityHalfSize = 52f;
+        [Tooltip("Bots roaming in Trial 1 stay outside this radius (the walled city).")]
+        [SerializeField, Min(1f)] private float _cityRadius = 106f;
 
         private readonly NetworkVariable<byte> _phase = new NetworkVariable<byte>();
         private readonly NetworkVariable<double> _phaseEnd = new NetworkVariable<double>();
@@ -525,13 +525,13 @@ namespace SurvivalGame.Trials
             for (int i = 0; i < 12; i++)
             {
                 Vector2 random = UnityEngine.Random.insideUnitCircle * radius;
-                bool inCity = Mathf.Abs(random.x) < _cityHalfSize && Mathf.Abs(random.y) < _cityHalfSize;
+                bool inCity = random.magnitude < _cityRadius;
                 if (stage == TrialStage.Outskirts && inCity)
                 {
                     continue;
                 }
 
-                if (NavMesh.SamplePosition(new Vector3(random.x, 0f, random.y), out NavMeshHit hit, 4f, NavMesh.AllAreas))
+                if (NavMesh.SamplePosition(new Vector3(random.x, WorldLayout.GroundHeight(new Vector3(random.x, 0f, random.y)), random.y), out NavMeshHit hit, 4f, NavMesh.AllAreas))
                 {
                     return hit.position;
                 }

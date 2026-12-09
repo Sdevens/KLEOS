@@ -330,7 +330,7 @@ namespace SurvivalGame.EditorTools
             Debug.Log("City built.");
         }
 
-        private static SpawnZone MakeZone(Transform parent, string name, Vector2 position, Vector2 size,
+        internal static SpawnZone MakeZone(Transform parent, string name, Vector2 position, Vector2 size,
             TrialStage stage, float toughness, MobBrain mob)
         {
             GameObject go = new GameObject(name);
@@ -392,7 +392,7 @@ namespace SurvivalGame.EditorTools
 
         // ---------- Helpers ----------
 
-        private static void PlaceGate(Transform parent, string name, Vector3 position, float yaw, TunnelGroup group)
+        internal static void PlaceGate(Transform parent, string name, Vector3 position, float yaw, TunnelGroup group)
         {
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(TunnelPath);
             GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent.gameObject.scene);
@@ -404,7 +404,7 @@ namespace SurvivalGame.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static GameObject Cube(Transform parent, string name, Vector3 center, Vector3 size, Material material)
+        internal static GameObject Cube(Transform parent, string name, Vector3 center, Vector3 size, Material material)
         {
             GameObject cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
             cube.name = name;
@@ -415,12 +415,12 @@ namespace SurvivalGame.EditorTools
             return cube;
         }
 
-        private static void IgnoreForNav(GameObject go)
+        internal static void IgnoreForNav(GameObject go)
         {
             go.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
         }
 
-        private static Material GetStone()
+        internal static Material GetStone()
         {
             Material stone = AssetDatabase.LoadAssetAtPath<Material>(StonePath);
             if (stone == null)
@@ -432,7 +432,7 @@ namespace SurvivalGame.EditorTools
             return stone;
         }
 
-        private static void AddToBuildSettings(params string[] sceneNames)
+        internal static void AddToBuildSettings(params string[] sceneNames)
         {
             List<EditorBuildSettingsScene> scenes = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
             foreach (string sceneName in sceneNames)

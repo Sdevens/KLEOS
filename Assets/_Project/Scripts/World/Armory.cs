@@ -24,6 +24,8 @@ namespace SurvivalGame.World
         [SerializeField] private Transform _bowPoint;
         [SerializeField] private ItemDefinition _arrow;
         [SerializeField, Min(1)] private int _arrowCount = 15;
+        [Tooltip("Chance that each shelf item (bow, quiver, each armor piece) is there. Ruined armories are half empty.")]
+        [SerializeField, Range(0f, 1f)] private float _stockChance = 0.4f;
         [SerializeField] private Transform _quiverPoint;
         [SerializeField] private ItemDefinition[] _armor;
         [SerializeField] private Transform[] _armorPoints;
@@ -91,11 +93,22 @@ namespace SurvivalGame.World
                 return;
             }
 
-            Place(_bow, 1, _bowPoint, true);
-            Place(_arrow, _arrowCount, _quiverPoint, true);
+            if (Random.value < _stockChance)
+            {
+                Place(_bow, 1, _bowPoint, true);
+            }
+
+            if (Random.value < _stockChance)
+            {
+                Place(_arrow, _arrowCount, _quiverPoint, true);
+            }
+
             for (int i = 0; i < _armor.Length && i < _armorPoints.Length; i++)
             {
-                Place(_armor[i], 1, _armorPoints[i], false);
+                if (Random.value < _stockChance)
+                {
+                    Place(_armor[i], 1, _armorPoints[i], false);
+                }
             }
         }
 

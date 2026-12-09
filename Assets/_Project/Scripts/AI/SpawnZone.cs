@@ -33,6 +33,10 @@ namespace SurvivalGame.AI
         [SerializeField, Min(0f)] private float _density = 1f;
         [Tooltip("The hostile mobs allowed here.")]
         [SerializeField] private MobChoice[] _allowedMobs;
+        [Tooltip("Above 0: the zone is a ring (or disc) around this object instead of a rectangle. Outer radius, in meters.")]
+        [SerializeField, Min(0f)] private float _radius;
+        [Tooltip("Ring zones only: nothing closer than this to the middle.")]
+        [SerializeField, Min(0f)] private float _innerRadius;
         [Tooltip("Which part of the match this zone is used in. Outside its stage it spawns nothing.")]
         [SerializeField] private TrialStage _stages = TrialStage.Outskirts;
         [Tooltip("Mob health and damage here are multiplied by this (the City is a little tougher).")]
@@ -44,7 +48,7 @@ namespace SurvivalGame.AI
 
         public float Density => _density;
 
-        public Vector2 Size => _size;
+        public Vector2 Size => _radius > 0f ? new Vector2(_radius * 2f, _radius * 2f) : _size;
 
         public float Toughness => _toughness;
 
@@ -76,9 +80,21 @@ namespace SurvivalGame.AI
         {
             for (int i = 0; i < Tries; i++)
             {
-                Vector3 guess = transform.position + new Vector3(
-                    UnityEngine.Random.Range(-_size.x * 0.5f, _size.x * 0.5f), 0f,
-                    UnityEngine.Random.Range(-_size.y * 0.5f, _size.y * 0.5f));
+                Vector3 guess;
+                if (_radius > 0f)
+                {
+                    float angle = UnityEngine.Random.value * Mathf.PI * 2f;
+                    float distance = Mathf.Sqrt(Mathf.Lerp(_innerRadius * _innerRadius, _radius * _radius, UnityEngine.Random.value));
+                    guess = transform.position + new Vector3(Mathf.Cos(angle) * distance, 0f, Mathf.Sin(angle) * distance);
+                }
+                else
+                {
+                    guess = transform.position + new Vector3(
+                        UnityEngine.Random.Range(-_size.x * 0.5f, _size.x * 0.5f), 0f,
+                        UnityEngine.Random.Range(-_size.y * 0.5f, _size.y * 0.5f));
+                }
+
+                guess.y = SurvivalGame.World.WorldLayout.GroundHeight(guess);
                 if (NavMesh.SamplePosition(guess, out NavMeshHit hit, 3f, NavMesh.AllAreas))
                 {
                     point = hit.position;
@@ -117,9 +133,32 @@ namespace SurvivalGame.AI
             return _allowedMobs[0].Prefab;
         }
 
+        private void DrawCircle(float radius)
+        {
+            Vector3 previous = transform.position + new Vector3(radius, 0.5f, 0f);
+            for (int i = 1; i <= 48; i++)
+            {
+                float angle = i * Mathf.PI * 2f / 48f;
+                Vector3 next = transform.position + new Vector3(Mathf.Cos(angle) * radius, 0.5f, Mathf.Sin(angle) * radius);
+                Gizmos.DrawLine(previous, next);
+                previous = next;
+            }
+        }
+
         private void OnDrawGizmos()
         {
             Gizmos.color = new Color(1f, 0.4f, 0.2f, 0.9f);
+            if (_radius > 0f)
+            {
+                DrawCircle(_radius);
+                if (_innerRadius > 0f)
+                {
+                    DrawCircle(_innerRadius);
+                }
+
+                return;
+            }
+
             Gizmos.DrawWireCube(transform.position + Vector3.up * 0.5f, new Vector3(_size.x, 1f, _size.y));
         }
     }

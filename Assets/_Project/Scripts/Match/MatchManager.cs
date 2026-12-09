@@ -45,6 +45,7 @@ namespace SurvivalGame.Match
         private float _countdownEnds;
         private float _decideAt;
         private bool _worldStocked;
+        private float _spawnOffset;
 
         /// <summary>The match in the current game, or null.</summary>
         public static MatchManager Instance { get; private set; }
@@ -133,6 +134,8 @@ namespace SurvivalGame.Match
 
         private void StartRoundNow()
         {
+            // A different turn of the start ring each round.
+            _spawnOffset = UnityEngine.Random.Range(0f, 360f);
             ClearArena();
             MobSpawner.Paused = true;
 
@@ -171,6 +174,7 @@ namespace SurvivalGame.Match
             ClearArena();
             _contestants.Clear();
             MobSpawner.Paused = false;
+            _spawnOffset = 0f;
             PlaceAllForLobby();
             _state.Value = MatchState.Lobby;
         }
@@ -373,7 +377,11 @@ namespace SurvivalGame.Match
         {
             Vector3 position;
             Quaternion facing;
-            if (!Armory.TryGetSpawn(index, out position, out facing))
+            if (WorldLayout.TryGetSpawn(index, count, _spawnOffset, out position, out facing))
+            {
+                // Equally spaced around the edge of the island.
+            }
+            else if (!Armory.TryGetSpawn(index, out position, out facing))
             {
                 // No armories on this map: spread out around a circle.
                 Quaternion around = Quaternion.Euler(0f, index * 360f / count, 0f);

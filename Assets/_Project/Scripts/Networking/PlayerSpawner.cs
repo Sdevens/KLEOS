@@ -58,7 +58,13 @@ namespace SurvivalGame.Networking
         /// <summary>The place on the spawn circle that belongs to a slot, facing the middle.</summary>
         public void GetSpawnPoint(int slot, out Vector3 position, out Quaternion rotation)
         {
-            // Maps with armories start everyone inside one.
+            // The round island starts everyone equally spaced around its edge.
+            if (WorldLayout.TryGetSpawn(slot, _maxSeats, 0f, out position, out rotation))
+            {
+                return;
+            }
+
+            // Older maps with armories start everyone inside one.
             if (Armory.TryGetSpawn(slot, out position, out rotation))
             {
                 return;
