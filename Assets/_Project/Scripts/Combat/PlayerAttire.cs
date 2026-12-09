@@ -32,6 +32,10 @@ namespace SurvivalGame.Combat
             public readonly List<Transform> Models = new List<Transform>();
             public float FitStart = float.NegativeInfinity;
             public Vector3 From;
+
+            // Armor is drawn for a taller, slimmer body; this squeezes each piece onto the chunky one.
+            public Vector3 BasePosition;
+            public Vector3 BaseScale = Vector3.one;
         }
 
         [Header("Cloak")]
@@ -91,24 +95,30 @@ namespace SurvivalGame.Combat
             BuildCloak();
         }
 
+        // Everything below is drawn for the chunky body: legs 0 to 0.45 m, a barrel torso from 0.45 to 1.2 m
+        // (about 0.95 m wide, widest at 0.83 m) and a head above it. The player's color is the torso.
         private void BuildTunic()
         {
-            // A short skirt from the belt down, with a blue border. The legs show below it.
-            Part(PrimitiveType.Cylinder, new Vector3(0f, 0.8f, 0f), new Vector3(1.1f, 0.12f, 1.1f), Cream);
-            Part(PrimitiveType.Cylinder, new Vector3(0f, 0.69f, 0f), new Vector3(1.12f, 0.02f, 1.12f), Trim);
+            // A short skirt (the robe's hem) from the belt down with a blue border; the stubby legs show below it.
+            Part(PrimitiveType.Cylinder, new Vector3(0f, 0.66f, 0f), new Vector3(1.04f, 0.16f, 1.04f), Cream);
+            Part(PrimitiveType.Cylinder, new Vector3(0f, 0.51f, 0f), new Vector3(1.06f, 0.02f, 1.06f), Trim);
+
+            // A sash across the chest, like a draped chiton.
+            Part(PrimitiveType.Cube, new Vector3(0f, 1.0f, 0.4f), new Vector3(0.16f, 0.62f, 0.1f), Cream,
+                Quaternion.Euler(-12f, 0f, 38f));
         }
 
         private void BuildBelt()
         {
-            Part(PrimitiveType.Cylinder, new Vector3(0f, 0.95f, 0f), new Vector3(1.06f, 0.04f, 1.06f), Leather);
-            Part(PrimitiveType.Cube, new Vector3(0f, 0.95f, 0.53f), new Vector3(0.12f, 0.1f, 0.03f), Gold);
+            Part(PrimitiveType.Cylinder, new Vector3(0f, 0.8f, 0f), new Vector3(1.0f, 0.04f, 1.0f), Leather);
+            Part(PrimitiveType.Cube, new Vector3(0f, 0.8f, 0.5f), new Vector3(0.14f, 0.11f, 0.04f), Gold);
 
             // The pouch hangs on the back left of the belt, facing outward.
-            Vector3 position = new Vector3(-0.3f, 0.86f, -0.42f);
+            Vector3 position = new Vector3(-0.3f, 0.7f, -0.38f);
             Quaternion facing = Quaternion.LookRotation(new Vector3(position.x, 0f, position.z));
-            Part(PrimitiveType.Cube, position, new Vector3(0.22f, 0.22f, 0.12f), Leather, facing);
-            Part(PrimitiveType.Cube, position + new Vector3(0f, 0.09f, 0f) + facing * Vector3.forward * 0.02f,
-                new Vector3(0.24f, 0.06f, 0.14f), Gold, facing);
+            Part(PrimitiveType.Cube, position, new Vector3(0.24f, 0.24f, 0.14f), Leather, facing);
+            Part(PrimitiveType.Cube, position + new Vector3(0f, 0.1f, 0f) + facing * Vector3.forward * 0.02f,
+                new Vector3(0.26f, 0.07f, 0.16f), Gold, facing);
         }
 
         private void BuildCloak()
@@ -116,12 +126,12 @@ namespace SurvivalGame.Combat
             // The cloak hangs from the shoulders and swings about its top edge.
             _cloak = new GameObject("Cloak").transform;
             _cloak.SetParent(_staticRoot, false);
-            _cloak.localPosition = new Vector3(0f, 1.65f, -0.44f);
-            WeaponModelBuilder.CreatePart(PrimitiveType.Cube, _cloak, new Vector3(0f, -0.6f, -0.03f), Quaternion.identity,
-                new Vector3(0.85f, 1.2f, 0.05f), Crimson);
+            _cloak.localPosition = new Vector3(0f, 1.14f, -0.3f);
+            WeaponModelBuilder.CreatePart(PrimitiveType.Cube, _cloak, new Vector3(0f, -0.38f, -0.03f), Quaternion.identity,
+                new Vector3(0.75f, 0.78f, 0.06f), Crimson);
 
             // A gold clasp at the shoulder.
-            Part(PrimitiveType.Sphere, new Vector3(0.32f, 1.62f, 0.38f), Vector3.one * 0.1f, Gold);
+            Part(PrimitiveType.Sphere, new Vector3(0.3f, 1.08f, 0.26f), Vector3.one * 0.12f, Gold);
         }
 
         private void Part(PrimitiveType shape, Vector3 position, Vector3 scale, Color color)
@@ -142,7 +152,7 @@ namespace SurvivalGame.Combat
             }
 
             // Everything sits on the body, so crouching squashes it the same way.
-            Vector3 squash = new Vector3(1f, _controller.HeightFraction, 1f);
+            Vector3 squash = new Vector3(1f, _controller.StandingFraction, 1f);
             _staticRoot.localScale = squash;
             _armorRoot.localScale = squash;
 
@@ -203,17 +213,40 @@ namespace SurvivalGame.Combat
             return justPutOn;
         }
 
+        // Armor pieces are authored for the old tall body. Each kind is shrunk and moved onto the chunky one:
+        // helmets onto the big round head, chest pieces onto the barrel torso, legs and boots onto the stubby legs.
         private void BuildArmor(ArmorSlot slot, ItemDefinition item, Worn worn)
         {
+            worn.BasePosition = Vector3.zero;
+            worn.BaseScale = Vector3.one;
+
             if (slot == ArmorSlot.Legs || slot == ArmorSlot.Boots)
             {
                 // One copy on each leg, so the armor swings and steps with it. Pieces are drawn for the right leg.
                 worn.Models.Add(BuildOnLeg(item, _stance.GetLeg(true), 1f));
                 worn.Models.Add(BuildOnLeg(item, _stance.GetLeg(false), -1f));
+                worn.BaseScale = new Vector3(1.4f, 0.64f, 1.4f);
+            }
+            else if (slot == ArmorSlot.Helmet)
+            {
+                // The cap was drawn around y = 1.85 for a head about 0.55 m wide; the new head is 0.72 m wide.
+                Transform head = _stance.Rig.Head;
+                worn.Models.Add(WeaponModelBuilder.BuildItem(item, head != null ? head : _armorRoot));
+                float scale = _controller.HeadSize / 0.97f;
+                worn.BaseScale = Vector3.one * scale;
+                worn.BasePosition = new Vector3(0f, 0.04f - 1.85f * scale, 0f);
             }
             else
             {
                 worn.Models.Add(WeaponModelBuilder.BuildItem(item, _armorRoot));
+                worn.BaseScale = new Vector3(0.93f, 0.9f, 0.93f);
+                worn.BasePosition = new Vector3(0f, -0.32f, 0f);
+            }
+
+            foreach (Transform model in worn.Models)
+            {
+                model.localPosition = worn.BasePosition;
+                model.localScale = worn.BaseScale;
             }
         }
 
@@ -257,8 +290,8 @@ namespace SurvivalGame.Combat
             float scale = 1f + _fitPop * (1f - eased);
             foreach (Transform model in worn.Models)
             {
-                model.localPosition = offset;
-                model.localScale = Vector3.one * scale;
+                model.localPosition = worn.BasePosition + offset;
+                model.localScale = worn.BaseScale * scale;
             }
         }
     }

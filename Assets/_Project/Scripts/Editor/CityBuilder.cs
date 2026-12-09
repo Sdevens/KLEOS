@@ -44,6 +44,7 @@ namespace SurvivalGame.EditorTools
             SceneManager.SetActiveScene(scene);
             IslandContentBuilder._terrain = Terrain.activeTerrain;
             IslandContentBuilder.Taken.Clear();
+            IslandContentBuilder.BeginPads();
             Random.InitState(4242);
 
             GameObject navigation = null;
@@ -150,6 +151,7 @@ namespace SurvivalGame.EditorTools
             surface.size = new Vector3(IslandBuilder.CityRadius * 2f + 40f, 120f, IslandBuilder.CityRadius * 2f + 40f);
 
             SceneManager.SetActiveScene(core);
+            IslandContentBuilder.EndPads();
             IslandBuilder.Save(scene);
             Debug.Log($"City: {houses} buildings, {chestCount} chests.");
         }
@@ -484,10 +486,19 @@ namespace SurvivalGame.EditorTools
                             continue;
                         }
 
-                        IslandContentBuilder.Taken.Add(new Vector4(p.x, p.z, 6f, 0f));
-                        float roll = Random.value;
                         float width = Mathf.Clamp(lotWidth * Random.Range(0.7f, 1f), 7f, 16f);
                         float depth = Mathf.Clamp(depthAvail * Random.Range(0.7f, 1f), 9f, 15f);
+
+                        // A building must stay clear of the city wall and the colosseum (placement rule).
+                        float reach = new Vector2(p.x, p.z).magnitude + Mathf.Sqrt(width * width + depth * depth) * 0.5f + 5f;
+                        float nearest = new Vector2(p.x, p.z).magnitude - Mathf.Sqrt(width * width + depth * depth) * 0.5f - 1f;
+                        if (reach > PlacementRules.CityOuterLimit || nearest < PlacementRules.CityInnerLimit)
+                        {
+                            continue;
+                        }
+
+                        IslandContentBuilder.Taken.Add(new Vector4(p.x, p.z, 6f, 0f));
+                        float roll = Random.value;
                         if (roll < 0.1f)
                         {
                             Ruin(houses.transform, p, angle, width, depth);
@@ -516,9 +527,12 @@ namespace SurvivalGame.EditorTools
         {
             GameObject house = new GameObject("House");
             house.transform.SetParent(parent);
+
+            // Level the ground under the house so its floor sits flush and the door is a plain step, not a wall.
+            IslandContentBuilder.LevelPad(center, yaw, 6f, 1.2f, new Vector2((w + 0.8f) * 0.5f, (d + 0.8f) * 0.5f));
             Material walls = Random.value < 0.55f ? _plaster : _ochre;
             Vector2 span = new Vector2(w + 0.8f, d + 0.8f);
-            float floorY = IslandContentBuilder.FootprintRange(center, yaw, span).y + 0.25f;
+            float floorY = IslandContentBuilder.FootprintRange(center, yaw, span * 0.5f).y + 0.25f;
             Frame f = new Frame { Origin = new Vector3(center.x, floorY, center.z), Yaw = yaw };
             IslandContentBuilder.Grounded(house.transform, "Foundation", center, yaw, new Vector3(w + 0.8f, 0.25f, d + 0.8f), _stone, 2.5f);
 
@@ -698,6 +712,12 @@ namespace SurvivalGame.EditorTools
                     continue;
                 }
 
+                // Keep clear of the spot where the house's chest stands (placement rule: chests are never inside furniture).
+                if (floor == 0 && Mathf.Abs(x - w * 0.3f) < 1.8f && Mathf.Abs(z - d * 0.28f) < 1.8f)
+                {
+                    continue;
+                }
+
                 float roll = Random.value;
                 if (roll < 0.3f)
                 {
@@ -723,11 +743,14 @@ namespace SurvivalGame.EditorTools
         {
             GameObject ruin = new GameObject("Ruined House");
             ruin.transform.SetParent(parent);
-            Frame f = new Frame { Origin = new Vector3(center.x, IslandContentBuilder.FootprintRange(center, yaw, new Vector2(w, d)).y + 0.1f, center.z), Yaw = yaw };
+            IslandContentBuilder.LevelPad(center, yaw, 6f, 1.2f, new Vector2((w + 0.6f) * 0.5f, (d + 0.6f) * 0.5f));
+            Frame f = new Frame { Origin = new Vector3(center.x, IslandContentBuilder.FootprintRange(center, yaw, new Vector2(w * 0.5f, d * 0.5f)).y + 0.1f, center.z), Yaw = yaw };
             IslandContentBuilder.Grounded(ruin.transform, "Foundation", center, yaw, new Vector3(w + 0.6f, 0.1f, d + 0.6f), _stone, 2.5f);
+            // At least one side is always missing, so a ruin is never a sealed room (placement rule: everything is reachable).
+            int gap = Random.Range(0, 4);
             for (int side = 0; side < 4; side++)
             {
-                if (Random.value < 0.25f)
+                if (side == gap || Random.value < 0.25f)
                 {
                     continue;
                 }

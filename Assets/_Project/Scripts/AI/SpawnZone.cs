@@ -95,7 +95,9 @@ namespace SurvivalGame.AI
                 }
 
                 guess.y = SurvivalGame.World.WorldLayout.GroundHeight(guess);
-                if (NavMesh.SamplePosition(guess, out NavMeshHit hit, 3f, NavMesh.AllAreas))
+                // Never inside the walls past the island's edge, even if a zone is drawn over it.
+                if (NavMesh.SamplePosition(guess, out NavMeshHit hit, 3f, NavMesh.AllAreas) &&
+                    SurvivalGame.World.WorldLayout.IsPlayable(hit.position))
                 {
                     point = hit.position;
                     return true;

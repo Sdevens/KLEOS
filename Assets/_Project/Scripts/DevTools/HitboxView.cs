@@ -124,7 +124,7 @@ namespace SurvivalGame.DevTools
                     continue;
                 }
 
-                Vector3 center = target.transform.position + Vector3.up * (target.Height * (1f - headFraction));
+                Vector3 center = target.transform.position + Vector3.up * target.GetHeadZoneBottom(headFraction);
                 Circle(center, Vector3.right, Vector3.forward, target.Radius * 1.05f);
             }
         }

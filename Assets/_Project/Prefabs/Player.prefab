@@ -1436,7 +1436,7 @@ Transform:
   m_GameObject: {fileID: 6375304732461739978}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.6, z: 0}
+  m_LocalPosition: {x: 0, y: 1.44, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1656,13 +1656,13 @@ CharacterController:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Height: 2
+  m_Height: 1.8
   m_Radius: 0.5
   m_SlopeLimit: 45
   m_StepOffset: 0.3
   m_SkinWidth: 0.08
   m_MinMoveDistance: 0
-  m_Center: {x: 0, y: 1, z: 0}
+  m_Center: {x: 0, y: 0.9, z: 0}
 --- !u!114 &4951807893042658275
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1743,7 +1743,7 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _body: {fileID: 5568292793326473931}
   _cameraTarget: {fileID: 7501742727994462080}
-  _legLength: 0.7
+  _legLength: 0.45
   _walkSpeed: 4
   _runSpeed: 6.5
   _sprintSpeed: 9
@@ -1754,8 +1754,8 @@ MonoBehaviour:
   _jumpHeight: 1.2
   _gravity: -20
   _coyoteTime: 0.1
-  _standingHeight: 2
-  _crouchingHeight: 1.2
+  _standingHeight: 1.8
+  _crouchingHeight: 1.25
   _crouchTransitionSpeed: 8
   _cameraHeightFraction: 0.8
   _ceilingMask:
@@ -2532,15 +2532,15 @@ MonoBehaviour:
   _scanInterval: 0.25
   _blendTime: 0.18
   _bodyTurn: 38
-  _footStride: 0.3
-  _footSpread: 0.2
-  _stanceFootSpread: 0.12
+  _footStride: 0.26
+  _footSpread: 0.24
+  _stanceFootSpread: 0.16
   _footTurn: 25
   _stride: 38
   _stepRate: 9
   _skin: {r: 0.86, g: 0.68, b: 0.52, a: 1}
-  _legSize: {x: 0.2, y: 0.7, z: 0.2}
-  _footSize: {x: 0.2, y: 0.12, z: 0.36}
+  _legSize: {x: 0.3, y: 0.45, z: 0.3}
+  _footSize: {x: 0.32, y: 0.14, z: 0.44}
 --- !u!114 &1771272661746959218
 MonoBehaviour:
   m_ObjectHideFlags: 0

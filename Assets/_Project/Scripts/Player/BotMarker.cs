@@ -13,14 +13,16 @@ namespace SurvivalGame.Player
     public class BotMarker : NetworkBehaviour
     {
         [SerializeField, Min(0.1f)] private float _hatHeight = 0.55f;
-        [SerializeField, Min(0.1f)] private float _hatRadius = 0.32f;
+        [SerializeField, Min(0.1f)] private float _hatRadius = 0.34f;
         [SerializeField] private Color _hatColor = new Color(0.45f, 0.2f, 0.7f);
         [SerializeField] private Color _labelColor = new Color(1f, 0.85f, 0.2f);
         [Tooltip("How far above the hat the label floats, in meters.")]
         [SerializeField, Min(0f)] private float _labelLift = 0.35f;
 
         private Transform _label;
+        private Transform _hat;
         private Transform _camera;
+        private PlayerController _controller;
 
         public override void OnNetworkSpawn()
         {
@@ -31,7 +33,8 @@ namespace SurvivalGame.Player
                 return;
             }
 
-            float top = GetComponent<PlayerController>().Height;
+            _controller = GetComponent<PlayerController>();
+            float top = _controller.Height;
             BuildHat(top);
             BuildLabel(top + _hatHeight + _labelLift);
         }
@@ -43,6 +46,11 @@ namespace SurvivalGame.Player
                 return;
             }
 
+            // Hat and label ride on top of the head, which sinks when the bot crouches.
+            float top = _controller.Height;
+            _hat.localPosition = Vector3.up * top;
+            _label.localPosition = Vector3.up * (top + _hatHeight + _labelLift);
+
             if (_camera == null && Camera.main != null)
             {
                 _camera = Camera.main.transform;
@@ -50,7 +58,8 @@ namespace SurvivalGame.Player
 
             if (_camera != null)
             {
-                _label.rotation = _camera.rotation;
+                // Face the camera with the front of the canvas, so the text is not mirrored.
+                _label.rotation = Quaternion.LookRotation(_label.position - _camera.position, _camera.up);
             }
         }
 
@@ -58,6 +67,7 @@ namespace SurvivalGame.Player
         {
             GameObject hat = new GameObject("Bot Hat");
             hat.transform.SetParent(transform, false);
+            _hat = hat.transform;
             hat.transform.localPosition = Vector3.up * baseHeight;
 
             hat.AddComponent<MeshFilter>().sharedMesh = MakeCone(_hatRadius, _hatHeight, 16);
@@ -73,11 +83,13 @@ namespace SurvivalGame.Player
             GameObject root = new GameObject("Bot Label");
             root.transform.SetParent(transform, false);
             root.transform.localPosition = Vector3.up * height;
-            _label = root.transform;
 
             Canvas canvas = root.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.WorldSpace;
             RectTransform rect = root.GetComponent<RectTransform>();
+
+            // Adding the canvas swaps the plain Transform for a RectTransform, so only keep the new one.
+            _label = rect;
             rect.sizeDelta = new Vector2(200f, 60f);
             root.transform.localScale = Vector3.one * 0.01f;
 

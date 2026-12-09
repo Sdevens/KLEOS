@@ -24,8 +24,14 @@ namespace SurvivalGame.Player
         [SerializeField] private Transform _body;
         [Tooltip("The point the camera follows.")]
         [SerializeField] private Transform _cameraTarget;
-        [Tooltip("How long the legs are when standing, in meters. The body capsule is the torso above them.")]
-        [SerializeField, Min(0f)] private float _legLength = 0.7f;
+        [Tooltip("How long the stubby legs are when standing, in meters. The torso sits on top of them.")]
+        [SerializeField, Min(0f)] private float _legLength = 0.45f;
+        [Tooltip("Width of the big round head, in meters. The head is never squashed, so a crouch keeps it round.")]
+        [SerializeField, Min(0.1f)] private float _headSize = 0.72f;
+        [Tooltip("How far the torso reaches up into the head, in meters (there is no neck).")]
+        [SerializeField, Min(0f)] private float _neckOverlap = 0.24f;
+        [Tooltip("Width of the barrel-shaped torso, in meters. Keep it a little under twice the collider radius.")]
+        [SerializeField, Min(0.1f)] private float _torsoWidth = 0.95f;
 
         [Header("Speeds (meters per second)")]
         [SerializeField, Min(0f)] private float _walkSpeed = 4f;
@@ -48,8 +54,8 @@ namespace SurvivalGame.Player
         [SerializeField, Min(0f)] private float _coyoteTime = 0.1f;
 
         [Header("Crouching")]
-        [SerializeField, Min(1f)] private float _standingHeight = 2f;
-        [SerializeField, Min(1f)] private float _crouchingHeight = 1.2f;
+        [SerializeField, Min(1f)] private float _standingHeight = 1.8f;
+        [SerializeField, Min(0.5f)] private float _crouchingHeight = 1.25f;
         [Tooltip("How fast the capsule changes height, in meters per second.")]
         [SerializeField, Min(0.1f)] private float _crouchTransitionSpeed = 8f;
         [Tooltip("Height of the camera point, as a fraction of the player's current height.")]
@@ -112,11 +118,27 @@ namespace SurvivalGame.Player
         /// <summary>Owner only: how fast the body is actually moving.</summary>
         public Vector3 Velocity => _controller.velocity;
 
-        /// <summary>1 when standing, smaller when crouched.</summary>
+        /// <summary>The body height that weapon poses, holsters and bow grips were drawn for, in meters.</summary>
+        public const float ReferenceHeight = 2f;
+
         /// <summary>Length of the legs when standing, in meters.</summary>
         public float LegLength => _legLength;
 
-        public float HeightFraction => _controller.height / _standingHeight;
+        /// <summary>
+        /// Current height compared with the 2 m body that weapon poses are drawn for. Poses multiply their
+        /// height by this, so they follow the shorter body and shrink further when crouching.
+        /// </summary>
+        public float HeightFraction => _controller.height / ReferenceHeight;
+
+        /// <summary>1 when standing, smaller when crouched. Squashes the torso, tunic and legs.</summary>
+        public float StandingFraction => _controller.height / _standingHeight;
+
+        public float StandingHeight => _standingHeight;
+
+        public float HeadSize => _headSize;
+
+        /// <summary>Where the middle of the head is, in meters above the feet.</summary>
+        public float HeadCenterHeight => _controller.height - _headSize * 0.5f;
 
         public float Height => _controller.height;
 
@@ -366,17 +388,19 @@ namespace SurvivalGame.Player
                 _ceilingMask, QueryTriggerInteraction.Ignore);
         }
 
-        // Resizes the collider and the visible capsule together, keeping the feet in place.
+        // Resizes the collider and the visible torso together, keeping the feet in place.
+        // From the ground up: stubby legs (FightStance), a wide barrel torso, then the big round head
+        // (CharacterRig), which is never squashed. Unity's capsule is 1 m wide and 2 m tall at scale 1.
         private void ApplyHeight(float height)
         {
             _controller.height = height;
             _controller.center = Vector3.up * (height * 0.5f);
 
-            // Unity's built-in capsule is 2 meters tall at scale 1. It is only the torso: the legs
-            // (FightStance) stand under it and squash with the crouch.
-            float legs = _legLength * height / _standingHeight;
-            float torso = height - legs;
-            _body.localScale = new Vector3(1f, torso * 0.5f, 1f);
+            float fraction = height / _standingHeight;
+            float legs = _legLength * fraction;
+            float torsoTop = height - _headSize * 0.5f - _neckOverlap * fraction;
+            float torso = Mathf.Max(0.2f, torsoTop - legs);
+            _body.localScale = new Vector3(_torsoWidth, torso * 0.5f, _torsoWidth);
             _body.localPosition = Vector3.up * (legs + torso * 0.5f);
             _cameraTarget.localPosition = Vector3.up * (height * _cameraHeightFraction);
         }

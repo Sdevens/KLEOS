@@ -1,4 +1,5 @@
 using SurvivalGame.Combat;
+using SurvivalGame.Player;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -14,11 +15,16 @@ namespace SurvivalGame.UI
         [SerializeField] private Canvas _canvas;
         [SerializeField] private Image _fill;
 
+        [Tooltip("For players: how far above the top of the head the bar floats, in meters.")]
+        [SerializeField, Min(0f)] private float _headLift = 0.55f;
+
         private Transform _camera;
+        private PlayerController _player;
 
         private void Start()
         {
             _camera = Camera.main.transform;
+            _player = GetComponentInParent<PlayerController>();
         }
 
         private void LateUpdate()
@@ -30,7 +36,14 @@ namespace SurvivalGame.UI
             if (isVisible)
             {
                 // Always face the camera so the bar is readable.
-                transform.rotation = _camera.rotation;
+                transform.rotation = Quaternion.LookRotation(transform.position - _camera.position, _camera.up);
+
+                // A player's bar sits just over the head, whatever the body height.
+                if (_player != null)
+                {
+                    transform.position = _player.transform.position + Vector3.up * (_player.Height + _headLift);
+                }
+
                 _fill.rectTransform.anchorMax = new Vector2(_health.Normalized, 1f);
             }
         }

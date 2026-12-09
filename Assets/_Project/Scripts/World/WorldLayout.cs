@@ -11,6 +11,9 @@ namespace SurvivalGame.World
         [Tooltip("Players start on a circle of this radius around the middle, in meters.")]
         [SerializeField, Min(10f)] private float _spawnRadius = 580f;
 
+        [Tooltip("Nothing may be placed or spawned farther from the middle than this, in meters. The invisible edge wall is a little further out.")]
+        [SerializeField, Min(10f)] private float _playableRadius = 586f;
+
         private static WorldLayout _instance;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -30,6 +33,17 @@ namespace SurvivalGame.World
             {
                 _instance = null;
             }
+        }
+
+        /// <summary>True if a point is inside the walkable island (always true on maps without a layout).</summary>
+        public static bool IsPlayable(Vector3 point)
+        {
+            if (_instance == null)
+            {
+                return true;
+            }
+
+            return new Vector2(point.x, point.z).sqrMagnitude <= _instance._playableRadius * _instance._playableRadius;
         }
 
         /// <summary>The ground height under a point: the terrain's if there is one, else the point's own height.</summary>

@@ -21,6 +21,12 @@ namespace SurvivalGame.Combat
         [Tooltip("Arrows stuck in this player move with this, so they fall and flip with the body.")]
         [SerializeField] private Transform _model;
 
+        [Header("Head")]
+        [Tooltip("The headshot zone starts this far below the middle of the head, as a share of the head's radius. " +
+                 "0 is the top half of the head, 1 is the whole head; 0.35 is the eyes and up. The head is big, so " +
+                 "the zone is kept smaller than the whole head to stop headshots being too easy.")]
+        [SerializeField, Range(-1f, 1f)] private float _headZoneBelowCenter = 0.35f;
+
         [Header("Block (how good it is depends on the weapon, see its Block settings)")]
         [Tooltip("How long a player is stunned when their block is broken, in seconds.")]
         [SerializeField, Min(0f)] private float _guardBreakStagger = 0.6f;
@@ -45,6 +51,12 @@ namespace SurvivalGame.Combat
         public override float Height => _controller.Height;
 
         public override Transform ArrowAnchor => _model;
+
+        // The head is never squashed, so the zone is the same size standing and crouching.
+        public override float GetHeadZoneBottom(float defaultFraction)
+        {
+            return _controller.HeadCenterHeight - _controller.HeadSize * 0.5f * _headZoneBelowCenter;
+        }
 
         public override Health Health => _health;
 

@@ -49,8 +49,9 @@ namespace SurvivalGame.Combat
 
         [Header("Looks")]
         [SerializeField] private Color _skin = new Color(0.86f, 0.68f, 0.52f);
-        [SerializeField] private Vector3 _legSize = new Vector3(0.2f, 0.7f, 0.2f);
-        [SerializeField] private Vector3 _footSize = new Vector3(0.2f, 0.12f, 0.36f);
+        [Tooltip("Stubby legs: thick and short. The height should match Leg Length on the Player Controller.")]
+        [SerializeField] private Vector3 _legSize = new Vector3(0.3f, 0.45f, 0.3f);
+        [SerializeField] private Vector3 _footSize = new Vector3(0.32f, 0.14f, 0.44f);
 
         private readonly Transform[] _legs = new Transform[2];
 
@@ -66,6 +67,7 @@ namespace SurvivalGame.Combat
         private float _nextScan;
         private float _lastActive = float.NegativeInfinity;
         private bool _enemyNear;
+        private CharacterRig _rig;
         private float _step;
         private float _dressStart = float.NegativeInfinity;
         private float _dressTime = 0.5f;
@@ -85,6 +87,19 @@ namespace SurvivalGame.Combat
         {
             Build();
             return _legs[isRight ? Right : Left];
+        }
+
+        /// <summary>Where in the walking step the legs are (radians). The waddle and arm swing follow it.</summary>
+        public float StepPhase => _step;
+
+        /// <summary>The head and arms of the character.</summary>
+        public CharacterRig Rig
+        {
+            get
+            {
+                Build();
+                return _rig;
+            }
         }
 
         /// <summary>True while the character is in a fighting stance.</summary>
@@ -131,6 +146,15 @@ namespace SurvivalGame.Combat
             {
                 body.SetParent(_pivot, false);
             }
+
+            // The big head and the arms are built and moved by the rig, under the same pivot.
+            _rig = GetComponent<CharacterRig>();
+            if (_rig == null)
+            {
+                _rig = gameObject.AddComponent<CharacterRig>();
+            }
+
+            _rig.Build(_pivot, _skin);
 
             _legRoot = new GameObject("Legs").transform;
             _legRoot.SetParent(_model, false);
@@ -179,13 +203,15 @@ namespace SurvivalGame.Combat
             float dress = Mathf.Clamp01((Time.time - _dressStart) / _dressTime);
             float lean = Mathf.Sin(dress * Mathf.PI) * 16f * (dress < 1f ? 1f : 0f);
 
-            _pivot.localRotation = Quaternion.Euler(lean, _bodyTurn * t, 0f);
+            // The torso also rocks with the walk (waddle) and leans with momentum; the rig works those out.
+            _pivot.SetLocalPositionAndRotation(Vector3.up * _rig.Bounce,
+                Quaternion.Euler(lean + _rig.Pitch, _bodyTurn * t, _rig.Roll));
             UpdateLegs(t, dress < 1f ? Mathf.Sin(dress * Mathf.PI) : 0f);
         }
 
         private void UpdateLegs(float stance, float dressBend)
         {
-            float frac = _controller.HeightFraction;
+            float frac = _controller.StandingFraction;
             _legRoot.localPosition = Vector3.up * (_legSize.y * frac);
             _legRoot.localScale = new Vector3(1f, frac, 1f);
 

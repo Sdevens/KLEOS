@@ -80,6 +80,15 @@ namespace SurvivalGame.Combat
         /// <summary>The holder the main hand's weapon hangs on. Moved by PlayerVisuals.</summary>
         public Transform MainHand => _sword.transform;
 
+        /// <summary>The bow, with its grip at the origin.</summary>
+        public Transform Bow => _bow;
+
+        /// <summary>True while the bow is out in hand.</summary>
+        public bool IsBowShown => _bow != null && _bow.gameObject.activeSelf;
+
+        /// <summary>The nocked arrow, which sits at the drawn string. Only active while drawing.</summary>
+        public Transform NockedArrow => _nockedArrow.transform;
+
         /// <summary>The holder for the off hand's weapon. Only active when dual wielding.</summary>
         public Transform OffHand => _offHand;
 

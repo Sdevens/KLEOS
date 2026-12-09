@@ -32,6 +32,7 @@ namespace SurvivalGame.EditorTools
             SceneManager.SetActiveScene(scene);
             _terrain = Terrain.activeTerrain;
             Taken.Clear();
+            BeginPads();
             Random.InitState(20261209);
 
             // Keep the navigation surface, drop everything else.
@@ -78,16 +79,20 @@ namespace SurvivalGame.EditorTools
             GameObject chestPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "ArmoryChest.prefab");
             for (int i = 0; i < 18; i++)
             {
-                if (!TrySpot(415f, 592f, 5f, 16f, out Vector3 p))
+                if (!TrySpot(415f, 592f, 5f, 16f, out Vector3 p, 3f))
                 {
                     continue;
                 }
+
+                // Level a pad under the armory so its platform sits flush with the ground and you can walk straight onto it.
+                LevelPad(p, 11f, 10f);
+                p.y = Ground(p);
 
                 Quaternion facing = Quaternion.LookRotation(-new Vector3(p.x, 0f, p.z)) * Quaternion.Euler(0f, Random.Range(-40f, 40f), 0f);
                 GameObject armory = (GameObject)PrefabUtility.InstantiatePrefab(armoryPrefab, scene);
                 armory.name = "Armory " + (i + 1);
                 armory.transform.SetParent(armories.transform);
-                float floorY = GroundTop(p, facing.eulerAngles.y, new Vector2(12f, 12f)) + 0.1f;
+                float floorY = GroundTop(p, facing.eulerAngles.y, new Vector2(6.5f, 6.5f)) + 0.1f;
                 armory.transform.SetPositionAndRotation(new Vector3(p.x, floorY, p.z), facing);
                 Grounded(armories.transform, "Armory Platform " + (i + 1), p, facing.eulerAngles.y, new Vector3(13f, 0.1f, 13f), TrialWorldBuilder.GetStone(), 1.5f);
                 GameObject chest = (GameObject)PrefabUtility.InstantiatePrefab(chestPrefab, scene);
@@ -151,13 +156,13 @@ namespace SurvivalGame.EditorTools
 
             for (int i = 0; i < 16; i++)
             {
-                Vector3 p = FindWhere(412f, 592f, 30f, n => n > 0.62f);
+                Vector3 p = FindWhere(PlacementRules.OutskirtsInner, PlacementRules.PlayableRadius - 25f, 30f, n => n > 0.62f);
                 if (p != Vector3.zero)
                 {
                     forestZones.Add(Patch(patches.transform, "Forest Patch " + (i + 1), p, 40f));
                 }
 
-                p = FindWhere(412f, 592f, 10f, n => n < 0.42f);
+                p = FindWhere(PlacementRules.OutskirtsInner, PlacementRules.PlayableRadius - 25f, 10f, n => n < 0.42f);
                 if (p != Vector3.zero)
                 {
                     plainsZones.Add(Patch(patches.transform, "Plains Patch " + (i + 1), p, 45f));
@@ -180,7 +185,7 @@ namespace SurvivalGame.EditorTools
             // Zones: one big land zone for mobs and the satyr, small patches for what lies on the ground.
             GameObject zones = new GameObject("Spawn Zones");
             MobBrain spartoi = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "Spartoi.prefab").GetComponent<MobBrain>();
-            RingZone(zones.transform, "Land", 405f, 600f, TrialStage.Outskirts, 1f, spartoi, true);
+            RingZone(zones.transform, "Land", PlacementRules.OutskirtsInner, PlacementRules.PlayableRadius, TrialStage.Outskirts, 1f, spartoi, true);
 
             MaterialSpawner spawner = new GameObject("Material Pickups").AddComponent<MaterialSpawner>();
             List<(string, SpawnZone)> spots = new List<(string, SpawnZone)>();
@@ -227,6 +232,7 @@ namespace SurvivalGame.EditorTools
             surface.navMeshData = null;
             surface.collectObjects = CollectObjects.All;
 
+            EndPads();
             SceneManager.SetActiveScene(core);
             IslandBuilder.Save(scene);
             Debug.Log($"Outskirts: {forestTrees} forest trees, {loneTrees} lone trees, {farmZones.Count} farms, {townZones.Count} towns, {armoryZones.Count} armories.");
@@ -270,8 +276,8 @@ namespace SurvivalGame.EditorTools
             Vector3 barn = p + turn * new Vector3(25f, 0f, 0f);
             Grounded(farm.transform, "Barn", barn, yaw, new Vector3(8f, 4f, 7f), mudbrick);
             float top = GroundTop(barn, yaw, new Vector2(4f, 3.5f)) + 4f;
-            GameObject roof = TrialWorldBuilder.Cube(farm.transform, "Barn Roof", new Vector3(barn.x, top + 0.35f, barn.z), new Vector3(9.4f, 0.7f, 8.4f), thatch);
-            roof.transform.rotation = turn;
+            GameObject roof = TrialWorldBuilder.Cube(farm.transform, "Barn Roof", Vector3.zero, new Vector3(9.4f, 0.7f, 8.4f), thatch);
+            roof.transform.SetPositionAndRotation(new Vector3(barn.x, top + 0.35f, barn.z), turn);
         }
 
         // A ruined Greek town: broken limestone walls, fluted-style columns and rubble, set into the slope.
@@ -341,6 +347,30 @@ namespace SurvivalGame.EditorTools
 
         public static void BakeNavigation()
         {
+            BakeScenes();
+
+            // Check the finished world against the placement rules. Anything that breaks them (outside the playable
+            // area, floating, cut off on foot) is taken out, and the navigation is baked again without it.
+            string report = WorldAudit.Run(true);
+            if (WorldAudit.RemovedCount > 0)
+            {
+                Debug.LogWarning($"World audit removed {WorldAudit.RemovedCount} structures that broke the placement rules; baking again.");
+                BakeScenes();
+                report = WorldAudit.Run(false);
+            }
+
+            if (WorldAudit.IssueCount > 0)
+            {
+                Debug.LogWarning($"World audit: {WorldAudit.IssueCount} placement problems left. See Logs/WorldAudit.txt.\n" + report.Substring(0, Mathf.Min(report.Length, 1500)));
+            }
+            else
+            {
+                Debug.Log("World audit: every structure, chest, loot spot and spawn point is inside the map, on the ground and reachable.");
+            }
+        }
+
+        private static void BakeScenes()
+        {
             Scene core = EditorSceneManager.OpenScene(Scenes + "TestMap.unity", OpenSceneMode.Single);
             foreach (string name in new[] { "Outskirts", "City" })
             {
@@ -353,6 +383,9 @@ namespace SurvivalGame.EditorTools
                         continue;
                     }
 
+                    // Small walkable patches with no way in (a table top, a wall top, a ledge) are dropped, so nothing
+                    // is ever spawned or sent where nobody can walk to.
+                    surface.minRegionArea = 200f;
                     surface.BuildNavMesh();
                     string path = $"Assets/_Project/Data/{name}NavMesh.asset";
                     if (AssetDatabase.LoadAssetAtPath<NavMeshData>(path) != null)
@@ -371,6 +404,113 @@ namespace SurvivalGame.EditorTools
 
             AssetDatabase.SaveAssets();
             Debug.Log("Navigation baked for " + core.name);
+        }
+
+        // ---------- Building pads ----------
+
+        // Where terrain has already been levelled for a building this run, so a neighbour never undoes it.
+        private static bool[,] _padLocked;
+
+        internal static void BeginPads()
+        {
+            _padLocked = null;
+        }
+
+        /// <summary>A round pad: see <see cref="LevelPad(Vector3, float, float, float, Vector2)"/>.</summary>
+        internal static void LevelPad(Vector3 center, float flatRadius, float blend)
+        {
+            LevelPad(center, 0f, blend, 0f, new Vector2(flatRadius, flatRadius));
+        }
+
+        /// <summary>
+        /// Levels the terrain under a building: flat across a rectangle (half-sizes `half`, turned by `yaw`, grown by
+        /// `grow`), at the average height there, then easing back into the surrounding ground over `blend` meters.
+        /// Without this, a building on a slope has a plinth taller than anyone can step up, which cuts its inside
+        /// off from the rest of the island. Flat areas already levelled this run are never touched again, so a
+        /// neighbour's floor stays flat too (buildings never overlap, so their flat areas don't either).
+        /// </summary>
+        internal static void LevelPad(Vector3 center, float yaw, float blend, float grow, Vector2 half)
+        {
+            TerrainData data = _terrain.terrainData;
+            int resolution = data.heightmapResolution;
+            Vector3 size = data.size;
+            Vector3 origin = _terrain.transform.position;
+            if (_padLocked == null || _padLocked.GetLength(0) != resolution)
+            {
+                _padLocked = new bool[resolution, resolution];
+            }
+
+            half += Vector2.one * grow;
+            Quaternion back = Quaternion.Euler(0f, -yaw, 0f);
+            float reach = half.magnitude + blend;
+            float cell = size.x / (resolution - 1);
+            int x0 = Mathf.Max(0, Mathf.FloorToInt((center.x - reach - origin.x) / cell));
+            int x1 = Mathf.Min(resolution - 1, Mathf.CeilToInt((center.x + reach - origin.x) / cell));
+            int z0 = Mathf.Max(0, Mathf.FloorToInt((center.z - reach - origin.z) / cell));
+            int z1 = Mathf.Min(resolution - 1, Mathf.CeilToInt((center.z + reach - origin.z) / cell));
+            float[,] heights = data.GetHeights(x0, z0, x1 - x0 + 1, z1 - z0 + 1);
+
+            // Distance outside the rectangle (0 inside it) for every sample.
+            float[,] outside = new float[z1 - z0 + 1, x1 - x0 + 1];
+            float sum = 0f;
+            int count = 0;
+            for (int j = 0; j <= z1 - z0; j++)
+            {
+                for (int i = 0; i <= x1 - x0; i++)
+                {
+                    Vector3 local = back * new Vector3(origin.x + (x0 + i) * cell - center.x, 0f, origin.z + (z0 + j) * cell - center.z);
+                    float ox = Mathf.Max(Mathf.Abs(local.x) - half.x, 0f), oz = Mathf.Max(Mathf.Abs(local.z) - half.y, 0f);
+                    outside[j, i] = Mathf.Sqrt(ox * ox + oz * oz);
+                    if (outside[j, i] <= 0f)
+                    {
+                        sum += heights[j, i];
+                        count++;
+                    }
+                }
+            }
+
+            if (count == 0)
+            {
+                // A small pad can fall between two samples: level the nearest samples instead.
+                return;
+            }
+
+            float target = sum / count;
+            for (int j = 0; j <= z1 - z0; j++)
+            {
+                for (int i = 0; i <= x1 - x0; i++)
+                {
+                    if (_padLocked[x0 + i, z0 + j] || outside[j, i] > blend)
+                    {
+                        continue;
+                    }
+
+                    float weight = outside[j, i] <= 0f ? 1f : 1f - Mathf.SmoothStep(0f, 1f, outside[j, i] / blend);
+                    heights[j, i] = Mathf.Lerp(heights[j, i], target, weight);
+                    if (outside[j, i] <= 0f)
+                    {
+                        _padLocked[x0 + i, z0 + j] = true;
+                    }
+                }
+            }
+
+            // Terrain.SampleHeight keeps reading the old ground until the heightmap is synced, and everything placed
+            // after this pad takes its height from the ground afterwards.
+            data.SetHeights(x0, z0, heights);
+            data.SyncHeightmap();
+        }
+
+        internal static void EndPads()
+        {
+            if (_terrain == null)
+            {
+                return;
+            }
+
+            _terrain.terrainData.SyncHeightmap();
+            EditorUtility.SetDirty(_terrain.terrainData);
+            AssetDatabase.SaveAssets();
+            Physics.SyncTransforms();
         }
 
         // ---------- Helpers ----------
@@ -408,18 +548,25 @@ namespace SurvivalGame.EditorTools
         // (so no gap on a slope) and its top is "height" above the highest ground.
         internal static GameObject Grounded(Transform parent, string name, Vector3 center, float yaw, Vector3 size, Material material, float sink = 0.4f)
         {
-            Vector2 range = FootprintRange(center, yaw, new Vector2(size.x, size.z));
+            // FootprintRange takes half the width and depth.
+            Vector2 range = FootprintRange(center, yaw, new Vector2(size.x * 0.5f, size.z * 0.5f));
             float bottom = range.x - sink;
             float top = range.y + size.y;
             GameObject block = TrialWorldBuilder.Cube(parent, name, new Vector3(center.x, (bottom + top) * 0.5f, center.z),
                 new Vector3(size.x, top - bottom, size.z), material);
-            block.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+
+            // Cube() places by local position; farms and towns are parented to objects that sit away from the origin,
+            // so set the real world position and turn here.
+            block.transform.SetPositionAndRotation(new Vector3(center.x, (bottom + top) * 0.5f, center.z), Quaternion.Euler(0f, yaw, 0f));
             return block;
         }
 
         internal static float Ground(Vector3 p)
         {
-            return _terrain.SampleHeight(p) + _terrain.transform.position.y;
+            // Read the height data directly: Terrain.SampleHeight lags behind pads levelled a moment ago.
+            Vector3 origin = _terrain.transform.position;
+            Vector3 size = _terrain.terrainData.size;
+            return _terrain.terrainData.GetInterpolatedHeight((p.x - origin.x) / size.x, (p.z - origin.z) / size.z) + origin.y;
         }
 
         internal static float Slope(Vector3 p)
@@ -440,7 +587,9 @@ namespace SurvivalGame.EditorTools
 
         internal static bool Usable(Vector3 p, float maxSlope)
         {
-            return p.y > -35f && p.y < 70f && Slope(p) <= maxSlope;
+            float r = new Vector2(p.x, p.z).magnitude;
+            return r >= PlacementRules.OutskirtsInner && r <= PlacementRules.PlayableRadius - 2f &&
+                   p.y > PlacementRules.LowestGround && p.y < 70f && Slope(p) <= maxSlope;
         }
 
         internal static bool Free(float x, float z, float radius)
@@ -457,12 +606,14 @@ namespace SurvivalGame.EditorTools
             return true;
         }
 
-        internal static bool TrySpot(float min, float max, float maxSlope, float radius, out Vector3 spot)
+        internal static bool TrySpot(float min, float max, float maxSlope, float radius, out Vector3 spot, float maxRelief = -1f)
         {
-            for (int i = 0; i < 200; i++)
+            for (int i = 0; i < 800; i++)
             {
                 Vector3 p = RandomLand(min, max);
-                if (Usable(p, maxSlope) && p.y < 40f && Free(p.x, p.z, radius))
+                if (Usable(p, maxSlope) && p.y < PlacementRules.HighestGround && Free(p.x, p.z, radius) &&
+                    PlacementRules.FootprintOk(p, radius, maxSlope + PlacementRules.FootprintSlopeExtra,
+                        maxRelief > 0f ? maxRelief : Mathf.Max(PlacementRules.MaxFootprintRelief, radius * 0.5f), out _))
                 {
                     Taken.Add(new Vector4(p.x, p.z, radius, 0f));
                     spot = p;

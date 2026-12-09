@@ -328,7 +328,7 @@ namespace SurvivalGame.Combat
         /// <summary>Host only: applies an arrow hit. Returns false if the arrow should fly on.</summary>
         public bool ResolveHit(byte shotId, HitTarget target, Vector3 targetFeet, Vector3 point, Vector3 direction)
         {
-            bool isHeadshot = point.y >= targetFeet.y + target.Height * (1f - _bow.HeadFraction);
+            bool isHeadshot = point.y >= targetFeet.y + target.GetHeadZoneBottom(_bow.HeadFraction);
             float damage = _shotDamage[shotId] * (isHeadshot ? _bow.HeadshotMultiplier : 1f);
 
             Vector3 flat = new Vector3(direction.x, 0f, direction.z).normalized;

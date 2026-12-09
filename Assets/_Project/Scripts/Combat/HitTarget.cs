@@ -29,6 +29,15 @@ namespace SurvivalGame.Combat
 
         public abstract float Height { get; }
 
+        /// <summary>
+        /// How high above the feet a hit must be to count as a headshot. By default the top share of the
+        /// body that the weapon asks for; players use the real position of their head.
+        /// </summary>
+        public virtual float GetHeadZoneBottom(float defaultFraction)
+        {
+            return Height * (1f - defaultFraction);
+        }
+
         /// <summary>What an arrow stuck in this target should move with.</summary>
         public virtual Transform ArrowAnchor => transform;
 
