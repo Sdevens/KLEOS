@@ -36,11 +36,23 @@ namespace SurvivalGame.Trials
         [Tooltip("How long the entrances stay open after a trial ends.")]
         [SerializeField, Min(5f)] private float _windowSeconds = 60f;
         [Tooltip("The far exits open no sooner than this after the entrances are sealed.")]
-        [SerializeField, Min(0f)] private float _minTunnelSeconds = 15f;
-        [Tooltip("Anyone still in a tunnel after this long is put out of the far exit.")]
-        [SerializeField, Min(10f)] private float _tunnelLimitSeconds = 120f;
+        [SerializeField, Min(0f)] private float _minTunnelSeconds = 0f;
+        [Tooltip("Starts when the far exits open. Anyone still in a tunnel after this long is put out of the far exit.")]
+        [SerializeField, Min(10f)] private float _tunnelLimitSeconds = 90f;
+        [Tooltip("The \"Your next trial begins in 3, 2, 1\" wait after the tunnels, in seconds. Damage is off during it.")]
+        [SerializeField, Min(1f)] private float _startCountdownSeconds = 3f;
         [Tooltip("In a solo match, surviving this long in the colosseum is a win.")]
         [SerializeField, Min(5f)] private float _soloWinSeconds = 120f;
+
+        [Header("Ending a trial early (solo uses the timers only)")]
+        [Tooltip("Trial 1 ends when this share of the starting players is left (8 players: 5). At least 2.")]
+        [SerializeField, Range(0.1f, 1f)] private float _trial1RemainingShare = 0.6f;
+        [Tooltip("Trial 2 ends when this many players are left.")]
+        [SerializeField, Min(2)] private int _trial2PlayersLeft = 3;
+
+        [Header("Testing")]
+        [Tooltip("Multiplies every trial timer that starts from now on (0.25 makes them four times shorter). Developer panel.")]
+        [SerializeField, Min(0.02f)] private float _durationScale = 1f;
 
         [Header("Bots")]
         [SerializeField, Min(1f)] private float _outskirtsRoam = 600f;
@@ -51,6 +63,14 @@ namespace SurvivalGame.Trials
 
         private readonly NetworkVariable<byte> _phase = new NetworkVariable<byte>();
         private readonly NetworkVariable<double> _phaseEnd = new NetworkVariable<double>();
+
+        // How many players left ends this trial (0: only the clock does), and whether the last trial ended that way.
+        private readonly NetworkVariable<byte> _endAt = new NetworkVariable<byte>();
+        private readonly NetworkVariable<bool> _endedEarly = new NetworkVariable<bool>();
+        private readonly Dictionary<PlayerIdentity, Tunnel> _entered = new Dictionary<PlayerIdentity, Tunnel>();
+        private int _trialStartAlive;
+        private int _jumpTo;
+        private bool _frozen;
 
         // Host only.
         private readonly HashSet<string> _completedLoads = new HashSet<string>();
@@ -91,8 +111,10 @@ namespace SurvivalGame.Trials
                     case TrialPhase.Trial2:
                     case TrialPhase.Window2:
                     case TrialPhase.Transit2:
+                    case TrialPhase.Countdown2:
                         return TrialStage.City;
                     case TrialPhase.Trial3:
+                    case TrialPhase.Countdown3:
                         return TrialStage.Colosseum;
                     default:
                         return TrialStage.Outskirts;
@@ -114,6 +136,8 @@ namespace SurvivalGame.Trials
                     case TrialPhase.Window2: return "The Colosseum Opens";
                     case TrialPhase.Transit2: return "The Passage";
                     case TrialPhase.Trial3: return "Trial III: The Colosseum";
+                    case TrialPhase.Countdown2: return "Trial II: The City";
+                    case TrialPhase.Countdown3: return "Trial III: The Colosseum";
                     default: return string.Empty;
                 }
             }
@@ -124,17 +148,80 @@ namespace SurvivalGame.Trials
         {
             get
             {
+                string why1 = _endedEarly.Value ? "Enough blood has been spilled." : "The gods grow impatient.";
                 switch (Phase)
                 {
-                    case TrialPhase.Trial1: return "Trial I: The Outskirts";
-                    case TrialPhase.Window1: return "The labyrinth opens.\nFind an entrance.";
-                    case TrialPhase.Transit1: return "The gates are sealed.\nThe passage leads on.";
-                    case TrialPhase.Trial2: return "Trial II: The City";
-                    case TrialPhase.Window2: return "The colosseum opens.\nFind an entrance.";
-                    case TrialPhase.Transit2: return "The gates are sealed.\nThe passage leads on.";
+                    case TrialPhase.Trial1: return "Trial I: The Outskirts\nSurvive";
+                    case TrialPhase.Window1: return why1 + "\nThe gates of the city open.\nEnter a tunnel!";
+                    case TrialPhase.Transit1: return "The gates are sealed.\nThe city awaits.";
+                    case TrialPhase.Trial2: return "Trial II: The City\nSurvive";
+                    case TrialPhase.Window2: return why1 + "\nThe colosseum opens.\nEnter a tunnel!";
+                    case TrialPhase.Transit2: return "The gates are sealed.\nThe arena awaits.";
                     case TrialPhase.Trial3: return "Trial III: The Colosseum\nLast one standing";
                     default: return string.Empty;
                 }
+            }
+        }
+
+        /// <summary>True in the short wait before a trial, when the big countdown shows.</summary>
+        public bool IsCountdown => Phase == TrialPhase.Countdown2 || Phase == TrialPhase.Countdown3;
+
+        /// <summary>The big "Your next trial begins in 3..." line, or empty.</summary>
+        public string CountdownText => IsCountdown ? $"Your next trial begins in {Mathf.Max(1, Mathf.CeilToInt(Remaining))}..." : string.Empty;
+
+        /// <summary>Players left that would end this trial early, or 0 when only the clock ends it.</summary>
+        public int EndsAtPlayersLeft => _endAt.Value;
+
+        /// <summary>
+        /// What the person at this screen should do next, one short line. Works on every computer: it reads the
+        /// phase, the clock and where the local player stands.
+        /// </summary>
+        public string Instruction(PlayerIdentity local)
+        {
+            if (local == null || Phase == TrialPhase.Inactive)
+            {
+                return string.Empty;
+            }
+
+            if (local.Parts.Health.IsDead)
+            {
+                return "You have fallen. Spectating.";
+            }
+
+            TunnelGroup group = CurrentGroup;
+            bool inside = false;
+            foreach (Tunnel tunnel in Tunnel.All)
+            {
+                inside |= tunnel.Group == group && tunnel.IsInside(local.transform.position);
+            }
+
+            string target = group == TunnelGroup.CityWall ? "the city" : "the colosseum";
+            switch (Phase)
+            {
+                case TrialPhase.Trial1:
+                case TrialPhase.Trial2:
+                    return _endAt.Value > 0
+                        ? $"Survive. The trial ends when {_endAt.Value} are left, or when time runs out."
+                        : "Survive. The trial ends when time runs out.";
+                case TrialPhase.Window1:
+                case TrialPhase.Window2:
+                    return inside
+                        ? "You are in. Waiting for the others... (no fighting now)"
+                        : $"Run to a tunnel and go in before time runs out, or you die. Nobody can be hurt. It leads to {target}.";
+                case TrialPhase.Transit1:
+                case TrialPhase.Transit2:
+                    return !_exitsOpen && !HasClock
+                        ? "The gates are sealed. Wait: the way ahead is opening."
+                        : inside
+                            ? "Walk on through the tunnel, or stay and shop. You are moved out when the time ends."
+                            : "Wait for the others. The next trial starts soon.";
+                case TrialPhase.Countdown2:
+                case TrialPhase.Countdown3:
+                    return "Get ready. Fighting starts when the countdown ends.";
+                case TrialPhase.Trial3:
+                    return "Last one standing wins.";
+                default:
+                    return string.Empty;
             }
         }
 
@@ -189,6 +276,7 @@ namespace SurvivalGame.Trials
             StopAllCoroutines();
             _busy = false;
             BotBody.AreaMask = NavMesh.AllAreas;
+            Health.DamageEnabled = true;
             if (Instance == this)
             {
                 Instance = null;
@@ -252,6 +340,14 @@ namespace SurvivalGame.Trials
             _cityReady = false;
             _exitsOpen = false;
             ResetTunnels(TunnelGroup.CityWall, TunnelMode.Loop);
+            if (_jumpTo >= 2)
+            {
+                int trial = _jumpTo;
+                _jumpTo = 0;
+                StartCoroutine(JumpRoutine(trial));
+                return;
+            }
+
             SetPhase(TrialPhase.Trial1, _trial1Seconds);
         }
 
@@ -270,8 +366,33 @@ namespace SurvivalGame.Trials
 
         private void SetPhase(TrialPhase phase, float seconds)
         {
-            _phaseEnd.Value = seconds > 0f ? NetworkManager.ServerTime.Time + seconds : 0.0;
+            if (phase == TrialPhase.Trial1 || phase == TrialPhase.Trial2)
+            {
+                ArmEarlyEnd(phase);
+            }
+            else
+            {
+                _endAt.Value = 0;
+            }
+
+            _entered.Clear();
+            _phaseEnd.Value = seconds > 0f ? NetworkManager.ServerTime.Time + seconds * _durationScale : 0.0;
             _phase.Value = (byte)phase;
+        }
+
+        // Works out how many players left ends this trial early. Not in a solo match, and not if no one could die first.
+        private void ArmEarlyEnd(TrialPhase phase)
+        {
+            _trialStartAlive = _match.LivingContestants().Count;
+            int threshold = 0;
+            if (!_match.IsSolo)
+            {
+                threshold = phase == TrialPhase.Trial1
+                    ? Mathf.Max(2, Mathf.RoundToInt(_match.ContestantCount * _trial1RemainingShare + 0.0001f))
+                    : _trial2PlayersLeft;
+            }
+
+            _endAt.Value = (byte)(threshold > 0 && threshold < _trialStartAlive ? threshold : 0);
         }
 
         // ---------- The clock ----------
@@ -284,6 +405,12 @@ namespace SurvivalGame.Trials
             }
 
             UpdateBotAreas();
+            UpdateDamage();
+            if (_frozen && HasClock)
+            {
+                _phaseEnd.Value += Time.deltaTime;
+            }
+
             if (_busy || _match.State != MatchState.Playing)
             {
                 return;
@@ -293,21 +420,22 @@ namespace SurvivalGame.Trials
             switch (Phase)
             {
                 case TrialPhase.Trial1:
-                    if (now >= _phaseEnd.Value)
+                    if (now >= _phaseEnd.Value || FewEnoughLeft())
                     {
-                        OpenWindow(TunnelGroup.CityWall, TrialPhase.Window1);
+                        OpenWindow(TunnelGroup.CityWall, TrialPhase.Window1, now < _phaseEnd.Value);
                     }
 
                     break;
                 case TrialPhase.Trial2:
-                    if (now >= _phaseEnd.Value)
+                    if (now >= _phaseEnd.Value || FewEnoughLeft())
                     {
-                        OpenWindow(TunnelGroup.Colosseum, TrialPhase.Window2);
+                        OpenWindow(TunnelGroup.Colosseum, TrialPhase.Window2, now < _phaseEnd.Value);
                     }
 
                     break;
                 case TrialPhase.Window1:
                 case TrialPhase.Window2:
+                    KeepInside(CurrentGroup);
                     if (now >= _phaseEnd.Value || EveryoneInside(CurrentGroup))
                     {
                         CloseWindow(CurrentGroup);
@@ -318,6 +446,14 @@ namespace SurvivalGame.Trials
                 case TrialPhase.Transit2:
                     UpdateTransit(now);
                     break;
+                case TrialPhase.Countdown2:
+                case TrialPhase.Countdown3:
+                    if (now >= _phaseEnd.Value)
+                    {
+                        StartTrial(Phase == TrialPhase.Countdown2 ? TrialPhase.Trial2 : TrialPhase.Trial3);
+                    }
+
+                    break;
                 case TrialPhase.Trial3:
                     if (_match.IsSolo && now >= _phaseEnd.Value)
                     {
@@ -325,6 +461,57 @@ namespace SurvivalGame.Trials
                     }
 
                     break;
+            }
+        }
+
+        // Nobody can be hurt (and mobs do not attack) while the entry windows, tunnels and countdowns last.
+        private void UpdateDamage()
+        {
+            bool peace;
+            switch (Phase)
+            {
+                case TrialPhase.Window1:
+                case TrialPhase.Transit1:
+                case TrialPhase.Window2:
+                case TrialPhase.Transit2:
+                case TrialPhase.Countdown2:
+                case TrialPhase.Countdown3:
+                    peace = true;
+                    break;
+                default:
+                    peace = false;
+                    break;
+            }
+
+            Health.DamageEnabled = !peace;
+        }
+
+        private bool FewEnoughLeft()
+        {
+            if (_endAt.Value == 0)
+            {
+                return false;
+            }
+
+            int living = _match.LivingContestants().Count;
+            return living >= 2 && living <= _endAt.Value && living < _trialStartAlive;
+        }
+
+        // Tunnels are one-way: whoever has gone in cannot walk back out of the entrance.
+        private void KeepInside(TunnelGroup group)
+        {
+            foreach (PlayerIdentity player in _match.LivingContestants())
+            {
+                Tunnel inside = TunnelContaining(group, player.transform.position);
+                if (inside != null)
+                {
+                    _entered[player] = inside;
+                }
+                else if (_entered.TryGetValue(player, out Tunnel was) && was != null)
+                {
+                    player.GetComponent<PlayerRespawn>().Relocate(was.transform.TransformPoint(0f, 0f, 9f),
+                        was.transform.rotation);
+                }
             }
         }
 
@@ -340,8 +527,9 @@ namespace SurvivalGame.Trials
             BotBody.AreaMask = anyLoop ? NavMesh.AllAreas & ~(1 << TunnelArea) : NavMesh.AllAreas;
         }
 
-        private void OpenWindow(TunnelGroup group, TrialPhase phase)
+        private void OpenWindow(TunnelGroup group, TrialPhase phase, bool endedEarly)
         {
+            _endedEarly.Value = endedEarly;
             SetGroupMode(group, TunnelMode.Open);
             SetPhase(phase, _windowSeconds);
         }
@@ -372,17 +560,20 @@ namespace SurvivalGame.Trials
             _cityReady = group != TunnelGroup.CityWall;
             if (group == TunnelGroup.CityWall)
             {
-                StartCoroutine(LoadCityRoutine());
+                StartCoroutine(SwapWorldRoutine());
             }
 
-            SetPhase(group == TunnelGroup.CityWall ? TrialPhase.Transit1 : TrialPhase.Transit2, _tunnelLimitSeconds);
+            // No clock until the far exits open; then the tunnel timer starts.
+            SetPhase(group == TunnelGroup.CityWall ? TrialPhase.Transit1 : TrialPhase.Transit2, 0f);
         }
 
-        private IEnumerator LoadCityRoutine()
+        // The entrances are sealed: the city loads and the Outskirts go.
+        private IEnumerator SwapWorldRoutine()
         {
             _busy = true;
             yield return LoadScene(_cityScene);
             MaterialSpawner.RestockScene(_cityScene);
+            yield return UnloadScene(_outskirtsScene);
             _cityReady = true;
             _busy = false;
         }
@@ -390,18 +581,19 @@ namespace SurvivalGame.Trials
         private void UpdateTransit(double now)
         {
             TunnelGroup group = CurrentGroup;
-            bool timeUp = now >= _phaseEnd.Value;
-            if (!_exitsOpen && _cityReady && (now >= _sealedAt + _minTunnelSeconds || timeUp))
-            {
-                SetGroupMode(group, TunnelMode.Through);
-                _exitsOpen = true;
-            }
-
             if (!_exitsOpen)
             {
+                if (_cityReady && now >= _sealedAt + _minTunnelSeconds * _durationScale)
+                {
+                    SetGroupMode(group, TunnelMode.Through);
+                    _exitsOpen = true;
+                    _phaseEnd.Value = now + _tunnelLimitSeconds * _durationScale;
+                }
+
                 return;
             }
 
+            bool timeUp = now >= _phaseEnd.Value;
             bool anyInside = false;
             foreach (PlayerIdentity player in _match.LivingContestants())
             {
@@ -428,7 +620,26 @@ namespace SurvivalGame.Trials
             }
         }
 
+        // Everyone is out of the tunnels: the short countdown, still at peace.
         private void FinishTransit()
+        {
+            MatchManager.DespawnMobs();
+            MobSpawner.Paused = true;
+            if (Phase == TrialPhase.Transit1)
+            {
+                // The way back is shut for good.
+                SetGroupMode(TunnelGroup.CityWall, TunnelMode.Locked);
+                ResetTunnels(TunnelGroup.Colosseum, TunnelMode.Loop);
+                SetPhase(TrialPhase.Countdown2, _startCountdownSeconds);
+            }
+            else
+            {
+                SetPhase(TrialPhase.Countdown3, _startCountdownSeconds);
+            }
+        }
+
+        // The countdown is over: damage and mobs come back.
+        private void StartTrial(TrialPhase trial)
         {
             MatchManager.DespawnMobs();
             MobSpawner.Paused = false;
@@ -437,25 +648,118 @@ namespace SurvivalGame.Trials
                 MobSpawnManager.Instance.Restart();
             }
 
-            if (Phase == TrialPhase.Transit1)
+            SetPhase(trial, trial == TrialPhase.Trial2 ? _trial2Seconds : _match.IsSolo ? _soloWinSeconds : 0f);
+        }
+
+        // ---------- Testing (the developer panel calls these; host only) ----------
+
+        /// <summary>Multiplies every timer that starts from now on. 0.25 makes them four times shorter.</summary>
+        public float DurationScale
+        {
+            get => _durationScale;
+            set => _durationScale = Mathf.Clamp(value, 0.02f, 10f);
+        }
+
+        /// <summary>The clock stops while this is true.</summary>
+        public bool Frozen
+        {
+            get => _frozen;
+            set => _frozen = value;
+        }
+
+        /// <summary>
+        /// Starts a new match straight at a trial (1, 2 or 3). From a running match it first goes back to the lobby.
+        /// Trials 2 and 3 load the City, take the Outskirts away and put everyone alive in that area.
+        /// </summary>
+        public void DevStartAt(int trial)
+        {
+            if (IsServer && !_busy)
             {
-                // The way back is shut for good.
-                SetGroupMode(TunnelGroup.CityWall, TunnelMode.Locked);
-                ResetTunnels(TunnelGroup.Colosseum, TunnelMode.Loop);
-                SetPhase(TrialPhase.Trial2, _trial2Seconds);
-                StartCoroutine(UnloadOutskirtsRoutine());
-            }
-            else
-            {
-                SetPhase(TrialPhase.Trial3, _match.IsSolo ? _soloWinSeconds : 0f);
+                StartCoroutine(DevStartRoutine(Mathf.Clamp(trial, 1, 3)));
             }
         }
 
-        private IEnumerator UnloadOutskirtsRoutine()
+        private IEnumerator DevStartRoutine(int trial)
+        {
+            if (_match.State == MatchState.Playing || _match.State == MatchState.Countdown)
+            {
+                _match.ReturnToLobby();
+                while (_busy || _match.State != MatchState.Lobby)
+                {
+                    yield return null;
+                }
+            }
+
+            _jumpTo = trial;
+            _match.StartRound();
+        }
+
+        /// <summary>Ends whatever the match is doing now and moves on to the next step, as if its condition had been met.</summary>
+        public void DevForceEnd()
+        {
+            if (!IsServer || _busy || _match.State != MatchState.Playing)
+            {
+                return;
+            }
+
+            switch (Phase)
+            {
+                case TrialPhase.Trial1:
+                    OpenWindow(TunnelGroup.CityWall, TrialPhase.Window1, true);
+                    break;
+                case TrialPhase.Trial2:
+                    OpenWindow(TunnelGroup.Colosseum, TrialPhase.Window2, true);
+                    break;
+                case TrialPhase.Window1:
+                case TrialPhase.Window2:
+                    CloseWindow(CurrentGroup);
+                    break;
+                default:
+                    DevSkipTimer();
+                    break;
+            }
+        }
+
+        /// <summary>Makes the clock of this phase run out right now.</summary>
+        public void DevSkipTimer()
+        {
+            if (IsServer && HasClock)
+            {
+                _phaseEnd.Value = NetworkManager.ServerTime.Time - 0.01;
+            }
+            else if (IsServer && (Phase == TrialPhase.Transit1 || Phase == TrialPhase.Transit2))
+            {
+                _sealedAt = -1e9;
+            }
+        }
+
+        private IEnumerator JumpRoutine(int trial)
         {
             _busy = true;
+            MobSpawner.Paused = true;
+            MatchManager.DespawnMobs();
+            yield return LoadScene(_cityScene);
+            MaterialSpawner.RestockScene(_cityScene);
             yield return UnloadScene(_outskirtsScene);
+            yield return null;
+
+            SetGroupMode(TunnelGroup.CityWall, TunnelMode.Locked);
+            ResetTunnels(TunnelGroup.Colosseum, trial == 2 ? TunnelMode.Loop : TunnelMode.Locked);
+
+            TrialStage stage = trial == 2 ? TrialStage.City : TrialStage.Colosseum;
+            List<PlayerIdentity> living = _match.LivingContestants();
+            for (int i = 0; i < living.Count; i++)
+            {
+                Vector3 point = PickPoint(stage, living[i].transform.position, living.Count, i);
+                Vector3 flat = new Vector3(-point.x, 0f, -point.z);
+                living[i].GetComponent<PlayerRespawn>().Relocate(point,
+                    flat.sqrMagnitude > 0.01f ? Quaternion.LookRotation(flat) : Quaternion.identity);
+            }
+
+            _cityReady = true;
+            _exitsOpen = false;
             _busy = false;
+            StartTrial(trial == 2 ? TrialPhase.Trial2 : TrialPhase.Trial3);
         }
 
         // ---------- Tunnels ----------
@@ -518,13 +822,24 @@ namespace SurvivalGame.Trials
         /// <summary>A walkable point for a roaming bot, inside the area that is in play.</summary>
         public Vector3 PickRoamPoint(Vector3 fallback)
         {
-            TrialStage stage = Stage;
+            return PickPoint(Stage, fallback, 1, 0);
+        }
+
+        // A walkable point in a stage; with several players (count > 1) the points are spread round the area.
+        private Vector3 PickPoint(TrialStage stage, Vector3 fallback, int count, int index)
+        {
             float radius = stage == TrialStage.Outskirts ? _outskirtsRoam :
                 stage == TrialStage.City ? _cityRoam : _colosseumRoam;
 
             for (int i = 0; i < 12; i++)
             {
                 Vector2 random = UnityEngine.Random.insideUnitCircle * radius;
+                if (count > 1)
+                {
+                    float angle = (index + UnityEngine.Random.value * 0.5f) / count * Mathf.PI * 2f;
+                    random = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius * UnityEngine.Random.Range(0.4f, 0.9f);
+                }
+
                 bool inCity = random.magnitude < _cityRadius;
                 if ((stage == TrialStage.Outskirts && inCity) || (stage == TrialStage.City && random.magnitude < 135f))
                 {

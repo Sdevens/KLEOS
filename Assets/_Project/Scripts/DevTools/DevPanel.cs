@@ -5,6 +5,7 @@ using SurvivalGame.Combat;
 using SurvivalGame.Inventory;
 using SurvivalGame.Match;
 using SurvivalGame.Player;
+using SurvivalGame.Trials;
 using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
@@ -221,6 +222,8 @@ namespace SurvivalGame.DevTools
                 SatyrSpawner.Instance.SpawnAt(FindSpotAhead(60f));
             }
 
+            DrawTrialTools(match);
+
             GUILayout.Space(8f);
             GUILayout.Label("Give item (one per click):");
             foreach (ItemDefinition item in _player.Inventory.Database.Items)
@@ -230,6 +233,133 @@ namespace SurvivalGame.DevTools
                     _player.Inventory.Add(item, 1);
                 }
             }
+        }
+
+        private static readonly float[] TimerSpeeds = { 1f, 0.5f, 0.25f, 0.1f };
+        private static readonly string[] TimerSpeedNames = { "1x", "0.5x", "0.25x", "0.1x" };
+
+        // Everything for testing the trials and the steps between them without a full match.
+        private void DrawTrialTools(MatchManager match)
+        {
+            TrialManager trials = TrialManager.Instance;
+            if (trials == null)
+            {
+                return;
+            }
+
+            GUILayout.Space(8f);
+            GUILayout.Label("TRIALS");
+            string clock = trials.HasClock ? $"  {Mathf.CeilToInt(trials.Remaining)} s left" : string.Empty;
+            string trigger = trials.EndsAtPlayersLeft > 0 ? $"  (ends at {trials.EndsAtPlayersLeft} left)" : string.Empty;
+            GUILayout.Label($"{trials.Phase}{clock}\nAlive {match.AliveCount} of {match.ContestantCount}{trigger}  " +
+                $"Damage {(Health.DamageEnabled ? "ON" : "OFF")}");
+
+            GUILayout.Label("Start a new match at:");
+            GUILayout.BeginHorizontal();
+            for (int trial = 1; trial <= 3; trial++)
+            {
+                if (GUILayout.Button($"Trial {trial}"))
+                {
+                    trials.DevStartAt(trial);
+                }
+            }
+
+            GUILayout.EndHorizontal();
+
+            if (GUILayout.Button("End this step now (trial / window / tunnel / countdown)"))
+            {
+                trials.DevForceEnd();
+            }
+
+            if (GUILayout.Button("Skip the timer"))
+            {
+                trials.DevSkipTimer();
+            }
+
+            trials.Frozen = GUILayout.Toggle(trials.Frozen, " Freeze the trial timer");
+            int speed = 0;
+            for (int i = 0; i < TimerSpeeds.Length; i++)
+            {
+                if (Mathf.Approximately(TimerSpeeds[i], trials.DurationScale))
+                {
+                    speed = i;
+                }
+            }
+
+            GUILayout.Label("Timer length (applies to the next timer):");
+            int picked = GUILayout.SelectionGrid(speed, TimerSpeedNames, 4);
+            if (picked != speed)
+            {
+                trials.DurationScale = TimerSpeeds[picked];
+            }
+
+            GUILayout.Label("Players:");
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Add 3 bots"))
+            {
+                for (int i = 0; i < 3; i++)
+                {
+                    SpawnBot(match);
+                }
+            }
+
+            if (GUILayout.Button("Kill 1 bot"))
+            {
+                KillBots(match, 1);
+            }
+
+            GUILayout.EndHorizontal();
+            int target = trials.EndsAtPlayersLeft;
+            if (target > 0 && GUILayout.Button($"Kill bots until {target + 1} are left (one before the trigger)"))
+            {
+                KillBots(match, match.AliveCount - (target + 1));
+            }
+
+            if (GUILayout.Button("Kill all bots"))
+            {
+                KillBots(match, 999);
+            }
+
+            GUILayout.Label("Tunnels:");
+            if (GUILayout.Button("Walk me to the nearest tunnel mouth"))
+            {
+                MoveToTunnel(trials, false);
+            }
+
+            if (GUILayout.Button("Put me inside the nearest tunnel"))
+            {
+                MoveToTunnel(trials, true);
+            }
+        }
+
+        private static void KillBots(MatchManager match, int count)
+        {
+            foreach (BotBrain bot in match.Bots.Bots)
+            {
+                if (count <= 0)
+                {
+                    break;
+                }
+
+                Health health = bot != null ? bot.GetComponent<Health>() : null;
+                if (health != null && !health.IsDead)
+                {
+                    health.Kill();
+                    count--;
+                }
+            }
+        }
+
+        private void MoveToTunnel(TrialManager trials, bool inside)
+        {
+            Tunnel tunnel = Tunnel.Nearest(trials.CurrentGroup, _player.transform.position);
+            if (tunnel == null)
+            {
+                return;
+            }
+
+            Vector3 point = inside ? tunnel.transform.TransformPoint(0f, 0f, 9f) : tunnel.transform.TransformPoint(0f, 0f, -7f);
+            _player.GetComponent<PlayerRespawn>().Relocate(point, tunnel.transform.rotation);
         }
 
         private void SpawnBot(MatchManager match)

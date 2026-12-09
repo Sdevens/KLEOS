@@ -133,8 +133,20 @@ namespace SurvivalGame.Combat
         public float ChargingMoveMultiplier => _chargingMoveMultiplier;
         public float LungeSpeed => _lungeSpeed;
         public float LungeDuration => _lungeDuration;
-        public float BladeLength => _bladeLength;
-        public float OffBladeLength => _offBladeLength > 0f ? _offBladeLength : _bladeLength;
+        /// <summary>
+        /// Extra reach every weapon has, in meters. The body got slimmer (collider radius 0.5 to 0.38 m) and hits
+        /// measure to the edge of the body, so this gives back the 0.12 m that was lost. Reach is a weapon stat,
+        /// not a body one. Weapon models are drawn larger by the same amount (<see cref="VisualScale"/>).
+        /// </summary>
+        public const float SlimBodyReachBonus = 0.12f;
+
+        /// <summary>How far the main weapon reaches from the hand, including the bonus.</summary>
+        public float BladeLength => _bladeLength + SlimBodyReachBonus;
+
+        public float OffBladeLength => (_offBladeLength > 0f ? _offBladeLength : _bladeLength) + SlimBodyReachBonus;
+
+        /// <summary>How much larger the model is drawn than its gray-box shape, so it matches the longer reach.</summary>
+        public float VisualScale => (_bladeLength + SlimBodyReachBonus) / _bladeLength;
         public float BladeRadius => _bladeRadius;
         public float BlockReduction => _blockReduction;
         public float BlockHitCost => _blockHitCost;
@@ -223,10 +235,10 @@ namespace SurvivalGame.Combat
         {
             if (attack.Reach > 0f)
             {
-                return attack.Reach;
+                return attack.Reach + SlimBodyReachBonus;
             }
 
-            return isOffHandBlade ? OffBladeLength : _bladeLength;
+            return isOffHandBlade ? OffBladeLength : BladeLength;
         }
 
         /// <summary>Damage for an attack. Charge (0 to 1) only matters for the heavy attack.</summary>

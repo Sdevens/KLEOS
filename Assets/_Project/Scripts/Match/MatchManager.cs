@@ -368,8 +368,7 @@ namespace SurvivalGame.Match
 
                 // Taken first, so a late arrival doesn't leave free loot behind.
                 player.Parts.Inventory.TakeEverything();
-                health.PreventDamage = false;
-                health.ApplyDamage(health.Max);
+                health.Kill();
             }
         }
 

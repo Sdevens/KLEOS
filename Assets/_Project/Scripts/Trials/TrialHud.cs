@@ -1,3 +1,5 @@
+using SurvivalGame.Match;
+using SurvivalGame.Player;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -13,9 +15,12 @@ namespace SurvivalGame.Trials
 
         private Text _title;
         private Text _announcement;
+        private Text _instruction;
+        private Text _countdown;
         private Image _fade;
         private float _announceUntil;
         private TrialManager _trials;
+        private PlayerIdentity _local;
 
         private void Awake()
         {
@@ -34,6 +39,11 @@ namespace SurvivalGame.Trials
                 new Vector2(0.5f, 1f), new Vector2(0f, -30f), new Vector2(900f, 60f));
             _announcement = MakeText("Announcement", canvasObject.transform, 76, TextAnchor.MiddleCenter,
                 new Vector2(0.5f, 0.62f), Vector2.zero, new Vector2(1600f, 300f));
+
+            _instruction = MakeText("Instruction", canvasObject.transform, 28, TextAnchor.UpperCenter,
+                new Vector2(0.5f, 1f), new Vector2(0f, -78f), new Vector2(1500f, 50f));
+            _countdown = MakeText("Countdown", canvasObject.transform, 96, TextAnchor.MiddleCenter,
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1800f, 200f));
 
             GameObject fadeObject = new GameObject("Fade", typeof(RectTransform), typeof(Image));
             fadeObject.transform.SetParent(canvasObject.transform, false);
@@ -69,6 +79,8 @@ namespace SurvivalGame.Trials
 
             string title = string.Empty;
             string announcement = string.Empty;
+            string instruction = string.Empty;
+            string countdown = string.Empty;
             if (_trials.IsSpawned && _trials.Phase != TrialPhase.Inactive)
             {
                 title = _trials.PhaseTitle;
@@ -82,6 +94,15 @@ namespace SurvivalGame.Trials
                 {
                     announcement = _trials.Announcement;
                 }
+
+                countdown = _trials.CountdownText;
+                MatchManager match = MatchManager.Instance;
+                if (match != null && match.State == MatchState.Playing)
+                {
+                    title += $"   Alive: {match.AliveCount}";
+                }
+
+                instruction = _trials.Instruction(FindLocalPlayer());
             }
 
             if (_title.text != title)
@@ -89,10 +110,39 @@ namespace SurvivalGame.Trials
                 _title.text = title;
             }
 
+            if (_instruction.text != instruction)
+            {
+                _instruction.text = instruction;
+            }
+
+            if (_countdown.text != countdown)
+            {
+                _countdown.text = countdown;
+            }
+
             if (_announcement.text != announcement)
             {
                 _announcement.text = announcement;
             }
+        }
+
+        private PlayerIdentity FindLocalPlayer()
+        {
+            if (_local != null)
+            {
+                return _local;
+            }
+
+            foreach (PlayerIdentity player in PlayerIdentity.All)
+            {
+                if (player.IsLocalHuman)
+                {
+                    _local = player;
+                    break;
+                }
+            }
+
+            return _local;
         }
 
         private static Text MakeText(string name, Transform parent, int size, TextAnchor anchor,

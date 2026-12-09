@@ -53,10 +53,32 @@ namespace SurvivalGame.Combat
             _scale = scale;
         }
 
+        /// <summary>
+        /// Host only: while false, nobody takes damage (the entry windows, the tunnels and the countdowns between
+        /// trials). The trial manager sets it. <see cref="Kill"/> is not affected.
+        /// </summary>
+        public static bool DamageEnabled { get; set; } = true;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            DamageEnabled = true;
+        }
+
+        /// <summary>Host only: removes all health whatever else is going on (divine fire, developer tools).</summary>
+        public void Kill()
+        {
+            if (IsServer)
+            {
+                PreventDamage = false;
+                _current.Value = 0f;
+            }
+        }
+
         /// <summary>Host only.</summary>
         public void ApplyDamage(float damage)
         {
-            if (IsServer && !PreventDamage)
+            if (IsServer && !PreventDamage && DamageEnabled)
             {
                 _current.Value = Mathf.Max(0f, _current.Value - damage);
             }

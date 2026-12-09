@@ -42,7 +42,14 @@ namespace SurvivalGame.Combat
         /// </summary>
         public static Transform BuildWeapon(MeleeWeapon weapon, Transform parent, List<Renderer> blades)
         {
-            return Build(weapon != null ? weapon.Shape : null, parent, weapon != null ? weapon.name : "Weapon", blades);
+            Transform root = Build(weapon != null ? weapon.Shape : null, parent, weapon != null ? weapon.name : "Weapon", blades);
+            if (weapon != null)
+            {
+                // Bigger by the reach bonus, about the grip.
+                root.localScale = Vector3.one * weapon.VisualScale;
+            }
+
+            return root;
         }
 
         /// <summary>Builds the model of any item: a weapon's shape, or an armor piece's worn shape.</summary>

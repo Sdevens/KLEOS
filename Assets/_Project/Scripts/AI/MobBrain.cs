@@ -262,7 +262,7 @@ namespace SurvivalGame.AI
             }
 
             float angle = TurnTowards(toTarget);
-            if (angle < 30f && Time.time >= _nextAttack)
+            if (angle < 30f && Time.time >= _nextAttack && Health.DamageEnabled)
             {
                 Enter(MobState.Attack);
                 _melee.BeginSwing();

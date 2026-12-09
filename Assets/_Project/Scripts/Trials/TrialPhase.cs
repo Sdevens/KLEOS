@@ -11,5 +11,9 @@ namespace SurvivalGame.Trials
         Window2,
         Transit2,
         Trial3,
+        /// <summary>The short wait in the new area, damage off, before Trial 2 begins.</summary>
+        Countdown2,
+        /// <summary>The short wait in the colosseum, damage off, before Trial 3 begins.</summary>
+        Countdown3,
     }
 }
