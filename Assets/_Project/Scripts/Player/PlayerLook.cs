@@ -6,8 +6,9 @@ using UnityEngine.InputSystem;
 namespace SurvivalGame.Player
 {
     /// <summary>
-    /// Mouse look for the local player. Left/right turns the whole character, up/down tilts
-    /// the point the camera follows.
+    /// Mouse look for the local player. The camera can swing a set angle either side of the
+    /// body without the body turning; past that the body follows. While fighting or aiming the
+    /// body turns quickly to face where the camera looks. Up/down tilts the point the camera follows.
     /// </summary>
     [DefaultExecutionOrder(-10)] // Turn first, so movement this frame uses the new direction.
     [RequireComponent(typeof(PlayerIdentity))]
@@ -21,11 +22,24 @@ namespace SurvivalGame.Player
         [Tooltip("How far down the player can look, in degrees.")]
         [SerializeField, Range(0f, 89f)] private float _maxLookDown = 70f;
 
+        [Header("Free look")]
+        [Tooltip("How far the camera can swing left or right of the body before the body turns to follow, in degrees.")]
+        [SerializeField, Range(0f, 180f)] private float _freeLookAngle = 60f;
+        [Tooltip("How fast the body turns to keep up when the camera passes the free look edge (degrees per second).")]
+        [SerializeField, Min(1f)] private float _followTurnSpeed = 360f;
+        [Tooltip("How fast the body turns to face the camera while attacking, blocking or aiming (degrees per second).")]
+        [SerializeField, Min(1f)] private float _combatTurnSpeed = 1080f;
+
         private readonly HashSet<object> _openMenus = new HashSet<object>();
 
         private PlayerIdentity _identity;
         private InputAction _lookAction;
         private float _pitch;
+        private float _cameraYaw;
+        private float _lastBodyYaw;
+        private PlayerControls _controls;
+        private Combat.PlayerCombat _combat;
+        private Combat.PlayerBow _bow;
 
         /// <summary>
         /// True while the mouse is captured by the game. Stays false for the click that captures
@@ -39,6 +53,9 @@ namespace SurvivalGame.Player
         /// <summary>How far up or down the player looks, in degrees. Positive is down.</summary>
         public float Pitch => _pitch;
 
+        /// <summary>Which way the camera looks, as a world yaw in degrees.</summary>
+        public float CameraYaw => _cameraYaw;
+
         /// <summary>Scales mouse speed, for example while aiming.</summary>
         public float SensitivityMultiplier { get; set; } = 1f;
 
@@ -46,10 +63,15 @@ namespace SurvivalGame.Player
         {
             _identity = GetComponent<PlayerIdentity>();
             _lookAction = _inputActions.FindAction("Player/Look", true);
+            _controls = GetComponent<PlayerControls>();
+            _combat = GetComponent<Combat.PlayerCombat>();
+            _bow = GetComponent<Combat.PlayerBow>();
+            _cameraYaw = _lastBodyYaw = transform.eulerAngles.y;
         }
 
         public override void OnNetworkSpawn()
         {
+            _cameraYaw = _lastBodyYaw = transform.eulerAngles.y;
             if (_identity.IsLocalHuman)
             {
                 _lookAction.Enable();
@@ -85,8 +107,64 @@ namespace SurvivalGame.Player
         public void SetAim(float yaw, float pitch)
         {
             transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            _cameraYaw = _lastBodyYaw = yaw;
             _pitch = Mathf.Clamp(pitch, -_maxLookUp, _maxLookDown);
             _cameraTarget.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
+        }
+
+        // True while the body should face where the camera looks: swinging, blocking, drawing or aiming.
+        private bool WantsToFaceCamera(out bool instant)
+        {
+            instant = false;
+            if (_controls != null && (_controls.Attack.WasPressedThisFrame || _controls.Block.WasPressedThisFrame))
+            {
+                instant = true;
+                return true;
+            }
+
+            if (_controls != null && (_controls.Attack.IsPressed || _controls.Block.IsPressed))
+            {
+                return true;
+            }
+
+            if (_combat != null && (_combat.Action == Combat.CombatAction.Charging ||
+                _combat.Action == Combat.CombatAction.Attacking || _combat.Action == Combat.CombatAction.Blocking))
+            {
+                return true;
+            }
+
+            return _bow != null && (_bow.IsAiming || _bow.IsDrawing);
+        }
+
+        // Keeps the camera where it is and turns the body toward it when it should.
+        private void UpdateBody()
+        {
+            float body = transform.eulerAngles.y;
+
+            // Something else (a teleport, a respawn) turned the body: carry the camera with it.
+            _cameraYaw += Mathf.DeltaAngle(_lastBodyYaw, body);
+
+            float offset = Mathf.DeltaAngle(body, _cameraYaw);
+            float wanted = offset;
+            float speed = _followTurnSpeed;
+            if (WantsToFaceCamera(out bool instant))
+            {
+                speed = instant ? float.MaxValue : _combatTurnSpeed;
+            }
+            else
+            {
+                wanted = offset - Mathf.Clamp(offset, -_freeLookAngle, _freeLookAngle);
+            }
+
+            if (Mathf.Abs(wanted) > 0.001f)
+            {
+                float step = speed >= float.MaxValue ? Mathf.Abs(wanted) : speed * Time.deltaTime;
+                body += Mathf.Clamp(wanted, -step, step);
+                transform.rotation = Quaternion.Euler(0f, body, 0f);
+            }
+
+            _lastBodyYaw = transform.eulerAngles.y;
+            _cameraTarget.localRotation = Quaternion.Euler(_pitch, Mathf.DeltaAngle(_lastBodyYaw, _cameraYaw), 0f);
         }
 
         private void Update()
@@ -123,14 +201,17 @@ namespace SurvivalGame.Player
 
             if (Cursor.lockState != CursorLockMode.Locked)
             {
+                UpdateBody();
                 return;
             }
 
             // Mouse movement is already "per frame", so it must not be multiplied by deltaTime.
             Vector2 look = _lookAction.ReadValue<Vector2>() * (_mouseSensitivity * SensitivityMultiplier);
-            transform.Rotate(0f, look.x, 0f);
+            float bodyBefore = transform.eulerAngles.y;
+            _cameraYaw += Mathf.DeltaAngle(_lastBodyYaw, bodyBefore) + look.x;
+            _lastBodyYaw = bodyBefore;
             _pitch = Mathf.Clamp(_pitch - look.y, -_maxLookUp, _maxLookDown);
-            _cameraTarget.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
+            UpdateBody();
         }
 
         private static void SetCursorLocked(bool locked)

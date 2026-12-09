@@ -48,10 +48,12 @@ namespace SurvivalGame.EditorTools
                 }
             }
 
-            Material wood = Mat("Fence", new Color(0.45f, 0.32f, 0.2f));
-            Material crop = Mat("Crop", new Color(0.35f, 0.55f, 0.2f));
-            Material barn = Mat("Barn", new Color(0.55f, 0.2f, 0.15f));
-            Material stone = TrialWorldBuilder.GetStone();
+            Material fieldWall = Mat("Fence", new Color(0.62f, 0.58f, 0.5f));
+            Material crop = Mat("Crop", new Color(0.45f, 0.55f, 0.25f));
+            Material mudbrick = Mat("Barn", new Color(0.5f, 0.37f, 0.24f));
+            Material thatch = Mat("Thatch", new Color(0.62f, 0.52f, 0.3f));
+            Material limestone = Mat("Limestone", new Color(0.78f, 0.74f, 0.64f));
+            Material marbleRuin = Mat("Marble", new Color(0.86f, 0.83f, 0.76f));
             Material rock = Mat("Boulder", new Color(0.5f, 0.5f, 0.48f));
 
             GameObject props = new GameObject("Props");
@@ -75,12 +77,14 @@ namespace SurvivalGame.EditorTools
                 GameObject armory = (GameObject)PrefabUtility.InstantiatePrefab(armoryPrefab, scene);
                 armory.name = "Armory " + (i + 1);
                 armory.transform.SetParent(armories.transform);
-                armory.transform.SetPositionAndRotation(p, facing);
+                float floorY = GroundTop(p, facing.eulerAngles.y, new Vector2(12f, 12f)) + 0.1f;
+                armory.transform.SetPositionAndRotation(new Vector3(p.x, floorY, p.z), facing);
+                Grounded(armories.transform, "Armory Platform " + (i + 1), p, facing.eulerAngles.y, new Vector3(13f, 0.1f, 13f), TrialWorldBuilder.GetStone(), 1.5f);
                 GameObject chest = (GameObject)PrefabUtility.InstantiatePrefab(chestPrefab, scene);
                 chest.name = "Armory " + (i + 1) + " Chest";
                 chest.transform.SetParent(armories.transform);
                 Vector3 chestSpot = armory.transform.TransformPoint(0.14f, 0f, 5.23f);
-                chest.transform.SetPositionAndRotation(new Vector3(chestSpot.x, Ground(chestSpot), chestSpot.z), facing);
+                chest.transform.SetPositionAndRotation(new Vector3(chestSpot.x, floorY, chestSpot.z), facing);
                 armoryZones.Add(Patch(patches.transform, "Armory Patch " + (i + 1), p, 14f));
             }
 
@@ -88,7 +92,7 @@ namespace SurvivalGame.EditorTools
             {
                 if (TrySpot(120f, 275f, 8f, 28f, out Vector3 p))
                 {
-                    BuildFarm(props.transform, p, Random.Range(0f, 360f), wood, crop, barn);
+                    BuildFarm(props.transform, p, Random.Range(0f, 360f), fieldWall, crop, mudbrick, thatch);
                     farmZones.Add(Patch(patches.transform, "Farm Patch " + (i + 1), p, 24f));
                 }
             }
@@ -97,7 +101,7 @@ namespace SurvivalGame.EditorTools
             {
                 if (TrySpot(120f, 275f, 12f, 24f, out Vector3 p))
                 {
-                    BuildRuinedTown(props.transform, p, stone);
+                    BuildRuinedTown(props.transform, p, limestone, marbleRuin);
                     townZones.Add(Patch(patches.transform, "Ruined Town Patch " + (i + 1), p, 26f));
                 }
             }
@@ -159,9 +163,8 @@ namespace SurvivalGame.EditorTools
                     continue;
                 }
 
-                GameObject boulder = TrialWorldBuilder.Cube(props.transform, "Boulder", p + Vector3.up * 0.5f,
-                    new Vector3(Random.Range(1.2f, 3.5f), Random.Range(1f, 3f), Random.Range(1.2f, 3.5f)), rock);
-                boulder.transform.rotation = Quaternion.Euler(Random.Range(-10f, 10f), Random.Range(0f, 360f), Random.Range(-10f, 10f));
+                Vector3 size = new Vector3(Random.Range(1.2f, 3.5f), Random.Range(1f, 3f), Random.Range(1.2f, 3.5f));
+                GameObject boulder = Grounded(props.transform, "Boulder", p, Random.Range(0f, 360f), new Vector3(size.x, size.y, size.z), rock, 0.8f);
             }
 
             // Zones: one big land zone for mobs and the satyr, small patches for what lies on the ground.
@@ -219,72 +222,101 @@ namespace SurvivalGame.EditorTools
             Debug.Log($"Outskirts: {forestTrees} forest trees, {loneTrees} lone trees, {farmZones.Count} farms, {townZones.Count} towns, {armoryZones.Count} armories.");
         }
 
-        private static void BuildFarm(Transform parent, Vector3 p, float yaw, Material wood, Material crop, Material barn)
+        // A drystone-walled field with crop rows and a mudbrick barn, every piece following the ground.
+        private static void BuildFarm(Transform parent, Vector3 p, float yaw, Material stoneWall, Material crop, Material mudbrick, Material thatch)
         {
             GameObject farm = new GameObject("Farm");
             farm.transform.SetParent(parent);
             farm.transform.SetPositionAndRotation(p, Quaternion.Euler(0f, yaw, 0f));
-            for (float x = -18f; x <= 18f; x += 4f)
+            Quaternion turn = Quaternion.Euler(0f, yaw, 0f);
+
+            // Low drystone wall around the field, with a gap on the south side for the gate.
+            for (float x = -18f; x < 18f; x += 4f)
             {
-                for (int side = -1; side <= 1; side += 2)
+                Vector3 mid = p + turn * new Vector3(x + 2f, 0f, 0f);
+                Grounded(farm.transform, "Field Wall", p + turn * new Vector3(x + 2f, 0f, 13f), yaw, new Vector3(4f, 0.9f, 0.6f), stoneWall);
+                if (Mathf.Abs(x + 2f) > 3f)
                 {
-                    if (!(side < 0 && Mathf.Abs(x) < 3f))
-                    {
-                        TrialWorldBuilder.Cube(farm.transform, "Post", new Vector3(x, 0.6f, side * 13f), new Vector3(0.3f, 1.2f, 0.3f), wood);
-                    }
+                    Grounded(farm.transform, "Field Wall", mid + turn * new Vector3(0f, 0f, -13f), yaw, new Vector3(4f, 0.9f, 0.6f), stoneWall);
                 }
             }
 
-            for (float z = -13f; z <= 13f; z += 4f)
+            for (float z = -13f; z < 13f; z += 4f)
             {
-                TrialWorldBuilder.Cube(farm.transform, "Post", new Vector3(-18f, 0.6f, z), new Vector3(0.3f, 1.2f, 0.3f), wood);
-                TrialWorldBuilder.Cube(farm.transform, "Post", new Vector3(18f, 0.6f, z), new Vector3(0.3f, 1.2f, 0.3f), wood);
+                Grounded(farm.transform, "Field Wall", p + turn * new Vector3(-18f, 0f, z + 2f), yaw + 90f, new Vector3(4f, 0.9f, 0.6f), stoneWall);
+                Grounded(farm.transform, "Field Wall", p + turn * new Vector3(18f, 0f, z + 2f), yaw + 90f, new Vector3(4f, 0.9f, 0.6f), stoneWall);
             }
 
+            // Crop rows in short pieces so each one lies on the slope.
             for (float z = -10.5f; z <= 10.5f; z += 2.6f)
             {
-                GameObject row = TrialWorldBuilder.Cube(farm.transform, "Crop Row", new Vector3(0f, 0.3f, z), new Vector3(28f, 0.6f, 0.9f), crop);
-                Object.DestroyImmediate(row.GetComponent<Collider>());
+                for (float x = -14f; x < 14f; x += 4f)
+                {
+                    GameObject row = Grounded(farm.transform, "Crop Row", p + turn * new Vector3(x + 2f, 0f, z), yaw, new Vector3(4f, 0.4f, 0.9f), crop, 0.05f);
+                    Object.DestroyImmediate(row.GetComponent<Collider>());
+                }
             }
 
-            TrialWorldBuilder.Cube(farm.transform, "Barn", new Vector3(24f, 2.5f, 0f), new Vector3(8f, 5f, 7f), barn);
-            TrialWorldBuilder.Cube(farm.transform, "Barn Roof", new Vector3(24f, 5.3f, 0f), new Vector3(9f, 0.6f, 8f), wood);
+            Vector3 barn = p + turn * new Vector3(25f, 0f, 0f);
+            Grounded(farm.transform, "Barn", barn, yaw, new Vector3(8f, 4f, 7f), mudbrick);
+            float top = GroundTop(barn, yaw, new Vector2(4f, 3.5f)) + 4f;
+            GameObject roof = TrialWorldBuilder.Cube(farm.transform, "Barn Roof", new Vector3(barn.x, top + 0.35f, barn.z), new Vector3(9.4f, 0.7f, 8.4f), thatch);
+            roof.transform.rotation = turn;
         }
 
-        private static void BuildRuinedTown(Transform parent, Vector3 p, Material stone)
+        // A ruined Greek town: broken limestone walls, fluted-style columns and rubble, set into the slope.
+        private static void BuildRuinedTown(Transform parent, Vector3 p, Material limestone, Material marble)
         {
             GameObject town = new GameObject("Ruined Town");
             town.transform.SetParent(parent);
             town.transform.position = p;
-            for (int i = 0; i < 14; i++)
+
+            // A few room outlines made of wall pieces, some of them fallen to knee height.
+            for (int house = 0; house < 4; house++)
             {
-                Vector2 o = Random.insideUnitCircle * 18f;
-                Vector3 world = p + new Vector3(o.x, 0f, o.y);
-                float h = Random.Range(1.5f, 4.5f);
-                GameObject wall = TrialWorldBuilder.Cube(town.transform, "Broken Wall", new Vector3(world.x, Ground(world) + h * 0.5f, world.z),
-                    new Vector3(Random.Range(3f, 9f), h, 0.7f), stone);
-                wall.transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 180f), 0f);
+                Vector2 o = Random.insideUnitCircle * 14f;
+                Vector3 c = p + new Vector3(o.x, 0f, o.y);
+                float yaw = Random.Range(0f, 90f);
+                Quaternion turn = Quaternion.Euler(0f, yaw, 0f);
+                float w = Random.Range(5f, 7f), d = Random.Range(5f, 7f);
+                for (int side = 0; side < 4; side++)
+                {
+                    if (Random.value < 0.25f)
+                    {
+                        continue;
+                    }
+
+                    bool alongX = side < 2;
+                    float sign = side % 2 == 0 ? 1f : -1f;
+                    Vector3 local = alongX ? new Vector3(0f, 0f, sign * d * 0.5f) : new Vector3(sign * w * 0.5f, 0f, 0f);
+                    Vector3 pos = c + turn * local;
+                    Grounded(town.transform, "Broken Wall", pos, yaw + (alongX ? 0f : 90f),
+                        new Vector3(alongX ? w : d, Random.Range(0.8f, 3.2f), 0.6f), limestone);
+                }
             }
 
+            // Columns still standing, a few lying down.
             for (int i = 0; i < 5; i++)
             {
                 Vector2 o = Random.insideUnitCircle * 16f;
-                Vector3 world = p + new Vector3(o.x, 0f, o.y);
-                float h = Random.Range(2f, 6f);
+                Vector3 c = p + new Vector3(o.x, 0f, o.y);
+                float h = Random.Range(2.5f, 6f);
+                float baseY = GroundTop(c, 0f, new Vector2(0.6f, 0.6f));
+                float lowY = GroundBottom(c, 0f, new Vector2(0.6f, 0.6f));
                 GameObject column = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                 column.name = "Broken Column";
                 column.transform.SetParent(town.transform);
-                column.transform.position = new Vector3(world.x, Ground(world) + h * 0.5f, world.z);
-                column.transform.localScale = new Vector3(1.1f, h * 0.5f, 1.1f);
-                column.GetComponent<Renderer>().sharedMaterial = stone;
+                float height = h + (baseY - lowY) + 0.3f;
+                column.transform.position = new Vector3(c.x, lowY - 0.3f + height * 0.5f, c.z);
+                column.transform.localScale = new Vector3(1.1f, height * 0.5f, 1.1f);
+                column.GetComponent<Renderer>().sharedMaterial = marble;
             }
 
             for (int i = 0; i < 8; i++)
             {
                 Vector2 o = Random.insideUnitCircle * 20f;
-                Vector3 world = p + new Vector3(o.x, 0f, o.y);
-                TrialWorldBuilder.Cube(town.transform, "Rubble", new Vector3(world.x, Ground(world) + 0.3f, world.z),
-                    new Vector3(Random.Range(0.8f, 2f), 0.6f, Random.Range(0.8f, 2f)), stone);
+                Vector3 c = p + new Vector3(o.x, 0f, o.y);
+                Grounded(town.transform, "Rubble", c, Random.Range(0f, 180f), new Vector3(Random.Range(0.8f, 2f), 0.5f, Random.Range(0.8f, 2f)), limestone);
             }
         }
 
@@ -526,6 +558,48 @@ namespace SurvivalGame.EditorTools
 
         // ---------- Helpers ----------
 
+        // Highest and lowest ground under a footprint (a small grid of samples, turned by yaw).
+        private static float GroundTop(Vector3 center, float yaw, Vector2 half)
+        {
+            return FootprintRange(center, yaw, half).y;
+        }
+
+        private static float GroundBottom(Vector3 center, float yaw, Vector2 half)
+        {
+            return FootprintRange(center, yaw, half).x;
+        }
+
+        private static Vector2 FootprintRange(Vector3 center, float yaw, Vector2 half)
+        {
+            Quaternion turn = Quaternion.Euler(0f, yaw, 0f);
+            float low = float.MaxValue, high = float.MinValue;
+            for (int ix = -2; ix <= 2; ix++)
+            {
+                for (int iz = -2; iz <= 2; iz++)
+                {
+                    Vector3 point = center + turn * new Vector3(half.x * ix * 0.5f, 0f, half.y * iz * 0.5f);
+                    float h = Ground(point);
+                    low = Mathf.Min(low, h);
+                    high = Mathf.Max(high, h);
+                }
+            }
+
+            return new Vector2(low, high);
+        }
+
+        // A block that stands on the ground wherever it is: it reaches down to the lowest ground under it
+        // (so no gap on a slope) and its top is "height" above the highest ground.
+        private static GameObject Grounded(Transform parent, string name, Vector3 center, float yaw, Vector3 size, Material material, float sink = 0.4f)
+        {
+            Vector2 range = FootprintRange(center, yaw, new Vector2(size.x, size.z));
+            float bottom = range.x - sink;
+            float top = range.y + size.y;
+            GameObject block = TrialWorldBuilder.Cube(parent, name, new Vector3(center.x, (bottom + top) * 0.5f, center.z),
+                new Vector3(size.x, top - bottom, size.z), material);
+            block.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            return block;
+        }
+
         private static float Ground(Vector3 p)
         {
             return _terrain.SampleHeight(p) + _terrain.transform.position.y;
@@ -603,9 +677,12 @@ namespace SurvivalGame.EditorTools
             Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (material == null)
             {
-                material = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = color };
+                material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
                 AssetDatabase.CreateAsset(material, path);
             }
+
+            material.color = color;
+            EditorUtility.SetDirty(material);
 
             return material;
         }
