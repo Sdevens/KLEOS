@@ -78,6 +78,7 @@ namespace SurvivalGame.Combat
         private Health _health;
         private SwordSweep _sweep;
         private PlayerHotbar _hotbar;
+        private IActionLock[] _actionLocks;
         private CombatActionData _current;
         private float _elapsed;
         private float _freezeTimer;
@@ -148,6 +149,23 @@ namespace SurvivalGame.Combat
         /// <summary>True while a weapon is being stowed or drawn. Getting hit does not stop it.</summary>
         public bool IsSwitchingWeapons => _switcher.IsSwitching;
 
+        /// <summary>True while something such as crafting stops attacking, blocking and dodging.</summary>
+        public bool IsActionLocked
+        {
+            get
+            {
+                foreach (IActionLock actionLock in _actionLocks)
+                {
+                    if (actionLock.LocksActions)
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+        }
+
         public CombatAction Action => _current.Action;
 
         /// <summary>The attack in progress. Only meaningful while attacking.</summary>
@@ -204,6 +222,7 @@ namespace SurvivalGame.Combat
             _playerBow = GetComponent<PlayerBow>();
             _switcher = GetComponent<WeaponSwitcher>();
             _daggerThrow = GetComponent<DaggerThrow>();
+            _actionLocks = GetComponents<IActionLock>();
         }
 
         private void OnEnable()
@@ -642,6 +661,12 @@ namespace SurvivalGame.Combat
                     (Action == CombatAction.Attacking && _elapsed < CurrentAttack.Windup + tolerance);
             }
 
+            // Crafting keeps the hands busy: no new swing, block or dodge (walking is fine).
+            if (request.Action != CombatAction.Idle && IsActionLocked)
+            {
+                return false;
+            }
+
             // Lowering a block only makes sense while holding one, and so on.
             if (request.Action == CombatAction.Idle)
             {
@@ -866,6 +891,13 @@ namespace SurvivalGame.Combat
             direction = direction.sqrMagnitude > 0.001f ? direction.normalized : transform.forward;
 
             float damage = Weapon.GetDamage(_current.AttackId, _current.Charge);
+
+            // A sharpened weapon hits harder. The off hand's own weapon counts for its swings.
+            ItemDefinition wielded = CurrentAttack.Hand == AttackHand.Off ? _hotbar.OffHandItem : _hotbar.MainHandItem;
+            if (wielded != null)
+            {
+                damage *= wielded.DamageMultiplier;
+            }
 
             // Kicks are body blows, so the weapon's own damage rules don't apply to them.
             if (!CurrentAttack.IsBodyAttack)

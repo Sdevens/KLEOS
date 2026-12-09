@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b7e5cb416daaf1b4da71fb961babf76c, type: 3}
+  m_Name: Spear
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Crafting.Recipe
+  _displayName: 
+  _inputs:
+  - _item: {fileID: 11400000, guid: 7846eb8bf8abe3045b742aa2362c7ff0, type: 2}
+    _count: 4
+  - _item: {fileID: 11400000, guid: 5f3a025df0d16f0429067df6540c42d3, type: 2}
+    _count: 1
+  _output:
+    _item: {fileID: 11400000, guid: 50990a3a384c19e028a83883d62aaba8, type: 2}
+    _count: 1
+  _sharpensWeapon: 0

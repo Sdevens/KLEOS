@@ -34,6 +34,12 @@ namespace SurvivalGame.Inventory
         [Tooltip("Gray-box model worn on the body. Looks only.")]
         [SerializeField] private WeaponShapePart[] _wornShape;
 
+        [Header("Sharpening (blade weapons)")]
+        [Tooltip("What this becomes when sharpened at the crafting panel. Leave empty if it can't be sharpened.")]
+        [SerializeField] private ItemDefinition _sharpenedVersion;
+        [Tooltip("Multiplies the damage this weapon deals. Sharpened weapons use 1.1.")]
+        [SerializeField, Min(0.1f)] private float _damageMultiplier = 1f;
+
         [Header("Consumables only")]
         [Tooltip("Health restored in total.")]
         [SerializeField, Min(0f)] private float _healAmount;
@@ -70,6 +76,8 @@ namespace SurvivalGame.Inventory
         }
 
         public bool IsArmor => _type == ItemType.Armor && _armorSlot != ArmorSlot.None;
+        public ItemDefinition SharpenedVersion => _sharpenedVersion;
+        public float DamageMultiplier => _damageMultiplier;
         public float HealAmount => _healAmount;
         public float HealDuration => _healDuration;
 

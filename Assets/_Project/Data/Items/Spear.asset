@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Spear
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Inventory.ItemDefinition
   _displayName: Spear
-  _description: 'Two hands. Longest reach, thrust attacks. Does half damage up close (under 1.5 m).'
+  _description: Two hands. Longest reach, thrust attacks. Does half damage up close (under 1.5 m).
   _color: {r: 0.65, g: 0.78, b: 0.55, a: 1}
   _icon: {fileID: 21300000, guid: d64b814a1ed66e1fb8e968b88bacf5ff, type: 3}
   _model: {fileID: 0}
@@ -24,5 +24,7 @@ MonoBehaviour:
   _armorSlot: 0
   _damageReduction: 0
   _wornShape: []
+  _sharpenedVersion: {fileID: 11400000, guid: ae359149faf95b842b4c38c7babe42bd, type: 2}
+  _damageMultiplier: 1
   _healAmount: 0
   _healDuration: 3

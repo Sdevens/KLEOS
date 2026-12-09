@@ -1585,6 +1585,7 @@ GameObject:
   - component: {fileID: 1519629623752307962}
   - component: {fileID: 3367615695748124700}
   - component: {fileID: 3434825300947479426}
+  - component: {fileID: 1771272661746959218}
   m_Layer: 6
   m_Name: Player
   m_TagString: Player
@@ -2535,6 +2536,21 @@ MonoBehaviour:
   _skin: {r: 0.86, g: 0.68, b: 0.52, a: 1}
   _legSize: {x: 0.2, y: 0.7, z: 0.2}
   _footSize: {x: 0.2, y: 0.12, z: 0.36}
+--- !u!114 &1771272661746959218
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7349328444242265439}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0fd1e9b367576d7448ec95014fc34350, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Crafting.PlayerCrafting
+  ShowTopMostFoldoutHeaderGroup: 1
+  _book: {fileID: 11400000, guid: 000a4a66544a2de4e984879ce9e93204, type: 2}
+  _craftTime: 1.5
 --- !u!1 &7358893926971283764
 GameObject:
   m_ObjectHideFlags: 0

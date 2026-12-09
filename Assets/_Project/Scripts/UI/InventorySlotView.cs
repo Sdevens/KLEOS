@@ -116,6 +116,15 @@ namespace SurvivalGame.UI
             _countText.text = count > 1 ? count.ToString() : string.Empty;
         }
 
+        /// <summary>Shows the count even when it is 1, for crafting squares where the quantity matters.</summary>
+        public void ShowAlwaysCount(bool isOn)
+        {
+            if (isOn && Item != null)
+            {
+                _countText.text = Count.ToString();
+            }
+        }
+
         /// <summary>Sets the words shown while the slot is empty.</summary>
         public void SetCaption(string caption)
         {

@@ -82,8 +82,13 @@ Up to 8 per room for v1 (friends via join code). Do not hard-code limits that bl
 ## Magic (later)
 Three spell slots (attack, heal, tactical) learned at god shrines each match.
 
-## Crafting (later)
-Two slots in, one result out. Recipes always visible.
+## Crafting (built)
+- Two slots in, one result out, inside the inventory screen (Tab): a crafting column between the pouch and the details. No workbenches. Each slot holds one item type with a quantity. A recipe list is always visible: makeable recipes are bright, the rest dim with "Missing: ..." in red. Clicking a recipe fills the slots if the materials are in the pouch; you can also drag pouch items into the slots (one at a time, or a split amount), right-click takes one out, Shift+click empties a slot. Then press Craft (the button becomes Cancel while it runs).
+- Recipes are `Crafting/Recipe` assets in `Data/Recipes`, listed in `RecipeBook` (add a recipe: make an asset, add it to the book). Materials come from the pouch only.
+- Recipes: Wood+Feather = Arrows x5; Herb x2+String = Healing Herb Bundle; Wood x3+String x2 = Hunting Bow; Metal Scrap x2+Wood = Dagger; Metal Scrap x3+Wood = Short Sword; Wood x4+Metal Scrap = Spear; Wood x4 = Staff; Metal Scrap x2 + any blade weapon = its Sharpened version.
+- **Sharpened weapons** are separate items ("Sharpened Dagger", Short Sword, Bronze Sword, Spear): `ItemDefinition._sharpenedVersion` on the plain item points to them, and `_damageMultiplier` (1.1) on the sharpened one is applied in `PlayerCombat.CreateHit`. They can't be sharpened again, share the plain weapon's type (so dual wield pairs still work) and its moveset. Rarity variations will come later in the same way.
+- `Crafting/PlayerCrafting` (host-run): a craft takes 1.5 s (`_craftTime`). During it the player can walk but can't attack, block, dodge, draw the bow, switch weapons or use a heal (`IActionLock`, `PlayerCombat.IsActionLocked`). Taking damage, a stagger or death cancels it and nothing is used up. Materials are taken, and the result given, only when it finishes. The character does the bow-over animation (`FightStance.PlayDress`).
+- Bots do not craft yet.
 
 ## Testing
 - I develop and test solo, with no other people available. Build tools so one person can test everything.

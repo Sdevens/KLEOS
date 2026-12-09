@@ -21,5 +21,10 @@ MonoBehaviour:
   _maxStack: 1
   _weaponType: 1
   _meleeWeapon: {fileID: 11400000, guid: 7545ec2842541ad49a096b54e8235d14, type: 2}
+  _armorSlot: 0
+  _damageReduction: 0
+  _wornShape: []
+  _sharpenedVersion: {fileID: 11400000, guid: ba257aa0a66255449bf2a15e06018f3d, type: 2}
+  _damageMultiplier: 1
   _healAmount: 0
   _healDuration: 3

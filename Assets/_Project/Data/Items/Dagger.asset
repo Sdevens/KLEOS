@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Dagger
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Inventory.ItemDefinition
   _displayName: Dagger
-  _description: 'Fastest and shortest. Hits harder from behind. Dual wield it with a short sword or another dagger. Middle mouse throws one.'
+  _description: Fastest and shortest. Hits harder from behind. Dual wield it with a short sword or another dagger. Middle mouse throws one.
   _color: {r: 0.75, g: 0.82, b: 0.95, a: 1}
   _icon: {fileID: 21300000, guid: 84ea74b889a5e367563a50ca144e80a7, type: 3}
   _model: {fileID: 0}
@@ -24,5 +24,7 @@ MonoBehaviour:
   _armorSlot: 0
   _damageReduction: 0
   _wornShape: []
+  _sharpenedVersion: {fileID: 11400000, guid: cdfe3db9905119847b3c5f762c41d088, type: 2}
+  _damageMultiplier: 1
   _healAmount: 0
   _healDuration: 3

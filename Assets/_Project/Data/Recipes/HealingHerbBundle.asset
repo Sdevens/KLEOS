@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b7e5cb416daaf1b4da71fb961babf76c, type: 3}
+  m_Name: HealingHerbBundle
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Crafting.Recipe
+  _displayName: 
+  _inputs:
+  - _item: {fileID: 11400000, guid: 626affef33ee3fc439745b0eb431ffff, type: 2}
+    _count: 2
+  - _item: {fileID: 11400000, guid: 80ce82411879a964eb2a163544c486ae, type: 2}
+    _count: 1
+  _output:
+    _item: {fileID: 11400000, guid: f6bbb2be996c8ea4589fa23e342f1fc6, type: 2}
+    _count: 1
+  _sharpensWeapon: 0

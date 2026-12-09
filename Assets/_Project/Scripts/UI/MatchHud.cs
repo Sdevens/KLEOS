@@ -149,7 +149,8 @@ namespace SurvivalGame.UI
             ReadPanelKeys(isBetweenRounds);
 
             bool waiting = match.State == MatchState.Finished && Time.unscaledTime - _stateStart < _resultsDelay;
-            bool isOpen = isBetweenRounds && _wantsPanel && !waiting;
+            // The inventory screen takes the middle of the screen, so the lobby panel hides while it is up.
+            bool isOpen = isBetweenRounds && _wantsPanel && !waiting && !InventoryPanel.IsShown;
             if (isOpen != _isPanelOpen)
             {
                 _isPanelOpen = isOpen;
@@ -243,6 +244,13 @@ namespace SurvivalGame.UI
                     }
 
                     break;
+            }
+
+            // Nothing is drawn over the inventory screen.
+            if (InventoryPanel.IsShown)
+            {
+                banner = string.Empty;
+                status = string.Empty;
             }
 
             SetText(_banner, banner);

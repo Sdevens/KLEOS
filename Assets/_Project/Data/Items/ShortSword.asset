@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: ShortSword
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Inventory.ItemDefinition
   _displayName: Short Sword
-  _description: 'One hand, fast and balanced. Pairs with a dagger or another short sword.'
+  _description: One hand, fast and balanced. Pairs with a dagger or another short sword.
   _color: {r: 0.7, g: 0.75, b: 0.82, a: 1}
   _icon: {fileID: 21300000, guid: dd72911dcb49e2f75624616f4892c711, type: 3}
   _model: {fileID: 0}
@@ -24,5 +24,7 @@ MonoBehaviour:
   _armorSlot: 0
   _damageReduction: 0
   _wornShape: []
+  _sharpenedVersion: {fileID: 11400000, guid: 18a4574840f3d1047b3dcfa9c3b4ebac, type: 2}
+  _damageMultiplier: 1
   _healAmount: 0
   _healDuration: 3
