@@ -6,6 +6,7 @@ using SurvivalGame.Combat;
 using SurvivalGame.Inventory;
 using SurvivalGame.Loot;
 using SurvivalGame.Player;
+using SurvivalGame.Trials;
 using SurvivalGame.World;
 using Unity.Collections;
 using Unity.Netcode;
@@ -18,6 +19,7 @@ namespace SurvivalGame.Match
     /// and everyone is told the state.
     /// </summary>
     [RequireComponent(typeof(BotSpawner))]
+    [RequireComponent(typeof(TrialManager))]
     public class MatchManager : NetworkBehaviour
     {
         [SerializeField, Min(0f)] private float _countdownSeconds = 3f;
@@ -39,6 +41,7 @@ namespace SurvivalGame.Match
         private readonly HashSet<PlayerIdentity> _contestants = new HashSet<PlayerIdentity>();
 
         private BotSpawner _bots;
+        private TrialManager _trials;
         private float _countdownEnds;
         private float _decideAt;
         private bool _worldStocked;
@@ -70,8 +73,11 @@ namespace SurvivalGame.Match
 
         public int MinPlayers => _minPlayers;
 
+        /// <summary>Host only: a round with one person and nobody else (no bots). Surviving the colosseum wins it.</summary>
+        public bool IsSolo => _contestants.Count == 1;
+
         /// <summary>Host only.</summary>
-        public bool CanStart => IsSpawned && IsServer && PlayerIdentity.All.Count >= _minPlayers &&
+        public bool CanStart => IsSpawned && IsServer && PlayerIdentity.All.Count >= 1 && !_trials.IsBusy &&
             (State == MatchState.Lobby || State == MatchState.Finished);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -83,6 +89,7 @@ namespace SurvivalGame.Match
         private void Awake()
         {
             _bots = GetComponent<BotSpawner>();
+            _trials = GetComponent<TrialManager>();
         }
 
         public override void OnNetworkSpawn()
@@ -120,6 +127,12 @@ namespace SurvivalGame.Match
                 return;
             }
 
+            // The City goes and the Outskirts come back first, if the last round left them otherwise.
+            _trials.PrepareWorld(StartRoundNow);
+        }
+
+        private void StartRoundNow()
+        {
             ClearArena();
             MobSpawner.Paused = true;
 
@@ -145,14 +158,30 @@ namespace SurvivalGame.Match
         /// <summary>Host only: everyone back on their feet, free to practise.</summary>
         public void ReturnToLobby()
         {
-            if (!IsSpawned || !IsServer)
+            if (!IsSpawned || !IsServer || _trials.IsBusy)
             {
                 return;
             }
 
+            _trials.PrepareWorld(ReturnToLobbyNow);
+        }
+
+        private void ReturnToLobbyNow()
+        {
             ClearArena();
             _contestants.Clear();
             MobSpawner.Paused = false;
+            PlaceAllForLobby();
+            _state.Value = MatchState.Lobby;
+        }
+
+        /// <summary>Host only: puts everyone in an armory, alive and free to practise.</summary>
+        public void PlaceAllForLobby()
+        {
+            if (!IsSpawned || !IsServer)
+            {
+                return;
+            }
 
             int index = 0;
             foreach (PlayerIdentity player in PlayerIdentity.All)
@@ -161,8 +190,30 @@ namespace SurvivalGame.Match
                 player.GetComponent<PlayerRespawn>().AutoRespawn = true;
                 player.GetComponent<PlayerHitTarget>().Protect(1f);
             }
+        }
 
-            _state.Value = MatchState.Lobby;
+        /// <summary>Host only: everyone who started this round and is still alive.</summary>
+        public List<PlayerIdentity> LivingContestants()
+        {
+            List<PlayerIdentity> living = new List<PlayerIdentity>();
+            foreach (PlayerIdentity player in PlayerIdentity.All)
+            {
+                if (_contestants.Contains(player) && !player.Parts.Health.IsDead)
+                {
+                    living.Add(player);
+                }
+            }
+
+            return living;
+        }
+
+        /// <summary>Host only: removes someone from the round (the divine fire of an entry window).</summary>
+        public void Smite(PlayerIdentity player)
+        {
+            if (IsServer)
+            {
+                SitOut(player);
+            }
         }
 
         /// <summary>Host only: counts a late arrival in the current round. Developer tools use this.</summary>
@@ -229,6 +280,7 @@ namespace SurvivalGame.Match
 
             MobSpawner.Paused = false;
             _state.Value = MatchState.Playing;
+            _trials.BeginTrials();
         }
 
         private void UpdateRound()
@@ -254,7 +306,21 @@ namespace SurvivalGame.Match
 
             _alive.Value = (byte)alive;
 
-            if (alive > 1)
+            if (IsSolo)
+            {
+                // One person against the mobs: survive the colosseum for long enough, or die trying.
+                if (alive > 0)
+                {
+                    _decideAt = 0f;
+                    if (_trials.SoloWon)
+                    {
+                        Finish(survivor);
+                    }
+
+                    return;
+                }
+            }
+            else if (alive > 1)
             {
                 _decideAt = 0f;
                 return;
@@ -284,6 +350,7 @@ namespace SurvivalGame.Match
 
             MobSpawner.Paused = true;
             DespawnMobs();
+            _trials.EndTrials();
             _state.Value = MatchState.Finished;
         }
 
@@ -328,19 +395,7 @@ namespace SurvivalGame.Match
         // Removes loot and mobs, stands the trees back up and shuts the chests, so every round starts the same.
         private void ClearArena()
         {
-            List<ItemPickup> pickups = new List<ItemPickup>();
-            foreach (IInteractable interactable in PlayerInteractor.All)
-            {
-                if (interactable is ItemPickup pickup)
-                {
-                    pickups.Add(pickup);
-                }
-            }
-
-            foreach (ItemPickup pickup in pickups)
-            {
-                pickup.NetworkObject.Despawn();
-            }
+            ClearPickups();
 
             foreach (LootChest chest in LootChest.All)
             {
@@ -372,7 +427,26 @@ namespace SurvivalGame.Match
             MaterialSpawner.RestockAll();
         }
 
-        private static void DespawnMobs()
+        /// <summary>Host only: removes every loose item lying about.</summary>
+        public static void ClearPickups()
+        {
+            List<ItemPickup> pickups = new List<ItemPickup>();
+            foreach (IInteractable interactable in PlayerInteractor.All)
+            {
+                if (interactable is ItemPickup pickup)
+                {
+                    pickups.Add(pickup);
+                }
+            }
+
+            foreach (ItemPickup pickup in pickups)
+            {
+                pickup.NetworkObject.Despawn();
+            }
+        }
+
+        /// <summary>Host only: removes every mob.</summary>
+        public static void DespawnMobs()
         {
             List<MobHitTarget> mobs = new List<MobHitTarget>();
             foreach (HitTarget target in HitTarget.All)

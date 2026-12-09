@@ -20,6 +20,9 @@ namespace SurvivalGame.Bots
         [Tooltip("Barely moving for this long while trying to walk makes it jump, in seconds.")]
         [SerializeField, Min(0.1f)] private float _stuckTime = 0.5f;
 
+        /// <summary>The navigation areas bots may route through. The trial manager closes tunnel areas while they loop.</summary>
+        public static int AreaMask { get; set; } = NavMesh.AllAreas;
+
         private readonly Vector3[] _corners = new Vector3[32];
 
         private PlayerControls _controls;
@@ -141,7 +144,7 @@ namespace SurvivalGame.Bots
 
             TryFindGround(transform.position, 2f, out Vector3 from);
             TryFindGround(destination, 3f, out Vector3 to);
-            if (NavMesh.CalculatePath(from, to, NavMesh.AllAreas, _path))
+            if (NavMesh.CalculatePath(from, to, AreaMask, _path))
             {
                 _cornerCount = _path.GetCornersNonAlloc(_corners);
 

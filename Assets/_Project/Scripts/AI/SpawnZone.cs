@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SurvivalGame.Trials;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -32,12 +33,25 @@ namespace SurvivalGame.AI
         [SerializeField, Min(0f)] private float _density = 1f;
         [Tooltip("The hostile mobs allowed here.")]
         [SerializeField] private MobChoice[] _allowedMobs;
+        [Tooltip("Which part of the match this zone is used in. Outside its stage it spawns nothing.")]
+        [SerializeField] private TrialStage _stages = TrialStage.Outskirts;
+        [Tooltip("Mob health and damage here are multiplied by this (the City is a little tougher).")]
+        [SerializeField, Min(0.1f)] private float _toughness = 1f;
+        [Tooltip("A satyr and Magic Source may appear here.")]
+        [SerializeField] private bool _satyrsAllowed;
 
         public static IReadOnlyList<SpawnZone> All => ActiveZones;
 
         public float Density => _density;
 
         public Vector2 Size => _size;
+
+        public float Toughness => _toughness;
+
+        public bool SatyrsAllowed => _satyrsAllowed;
+
+        /// <summary>True when the match is in a stage this zone belongs to.</summary>
+        public bool IsOpen => TrialManager.Instance == null || (_stages & TrialManager.Instance.Stage) != 0;
 
         public bool HasMobs => _allowedMobs != null && _allowedMobs.Length > 0;
 

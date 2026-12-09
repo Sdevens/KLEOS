@@ -6,6 +6,7 @@ using SurvivalGame.Inventory;
 using SurvivalGame.Loot;
 using SurvivalGame.Player;
 using SurvivalGame.SurvivalStats;
+using SurvivalGame.Trials;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -38,6 +39,7 @@ namespace SurvivalGame.Bots
             Craft,
             Loot,
             Roam,
+            Tunnel,
         }
 
         [Header("Difficulty")]
@@ -105,6 +107,7 @@ namespace SurvivalGame.Bots
         private float _nextRetreat;
         private float _giveUpLootAt;
         private float _nextRoam;
+        private int _routeIndex;
         private IInteractable _ignoredLoot;
         private bool _isUsingBow;
         private Vector3 _heading;
@@ -199,7 +202,13 @@ namespace SurvivalGame.Bots
                 threat = mob;
             }
 
-            if (ShouldRetreat(threat))
+            // While the labyrinth is open, getting into a tunnel matters more than anything but a brawl at arm's length.
+            if (TrialManager.Instance != null && TrialManager.Instance.WantsTunnel &&
+                (threat == null || Distance(threat) > 3f))
+            {
+                SetGoal(Goal.Tunnel, null);
+            }
+            else if (ShouldRetreat(threat))
             {
                 SetGoal(Goal.Retreat, threat);
             }
@@ -251,6 +260,7 @@ namespace SurvivalGame.Bots
                 _archer.Stop();
                 _controls.ReleaseAll();
                 _goal = goal;
+                _routeIndex = 0;
             }
 
             _enemy = enemy;
@@ -304,10 +314,80 @@ namespace SurvivalGame.Bots
                 case Goal.Roam:
                     Roam();
                     break;
+                case Goal.Tunnel:
+                    GoThroughTunnel();
+                    break;
                 default:
                     _body.Stop();
                     break;
             }
+        }
+
+        // Walks to the nearest entrance, then along the tunnel's way points (straight lines, so it
+        // doesn't depend on the navigation mesh inside). It waits in the hall until the far exit opens.
+        private void GoThroughTunnel()
+        {
+            TrialManager trials = TrialManager.Instance;
+            if (trials == null)
+            {
+                _body.Stop();
+                return;
+            }
+
+            Vector3 position = transform.position;
+            Tunnel tunnel = null;
+            foreach (Tunnel candidate in Tunnel.All)
+            {
+                if (candidate.Group == trials.CurrentGroup && candidate.IsInside(position))
+                {
+                    tunnel = candidate;
+                }
+            }
+
+            if (tunnel == null)
+            {
+                tunnel = Tunnel.Nearest(trials.CurrentGroup, position);
+            }
+
+            if (tunnel == null || (tunnel.Mode == TunnelMode.Locked && !tunnel.IsInside(position)))
+            {
+                _body.Stop();
+                return;
+            }
+
+            bool atMouth = (tunnel.MouthPoint - position).sqrMagnitude < 9f;
+            if (!tunnel.IsInside(position) && !atMouth && _routeIndex == 0)
+            {
+                Vector3 heading = _body.MoveTo(tunnel.MouthPoint, true);
+                _body.Face(heading, Skill.TurnSpeed);
+                return;
+            }
+
+            int last = tunnel.Mode == TunnelMode.Through ? tunnel.ExitIndex : tunnel.HallIndex;
+            if (_routeIndex > last)
+            {
+                _routeIndex = last;
+            }
+
+            Vector3 target = tunnel.RoutePoint(_routeIndex);
+            Vector3 toTarget = target - position;
+            toTarget.y = 0f;
+            if (toTarget.magnitude < 1.2f)
+            {
+                if (_routeIndex < last)
+                {
+                    _routeIndex++;
+                }
+                else
+                {
+                    _body.Stop();
+                }
+
+                return;
+            }
+
+            _body.Move(toTarget, false);
+            _body.Face(toTarget, Skill.TurnSpeed);
         }
 
         private void Fight()
@@ -526,8 +606,15 @@ namespace SurvivalGame.Bots
                 if (Time.time >= _nextRoam || (transform.position - _roamPoint).sqrMagnitude < 4f)
                 {
                     _nextRoam = Time.time + 8f;
-                    Vector2 random = Random.insideUnitCircle * _roamRadius;
-                    BotBody.TryFindGround(new Vector3(random.x, 0f, random.y), 6f, out _roamPoint);
+                    if (TrialManager.Instance != null)
+                    {
+                        _roamPoint = TrialManager.Instance.PickRoamPoint(transform.position);
+                    }
+                    else
+                    {
+                        Vector2 random = Random.insideUnitCircle * _roamRadius;
+                        BotBody.TryFindGround(new Vector3(random.x, 0f, random.y), 6f, out _roamPoint);
+                    }
                 }
 
                 goal = _roamPoint;

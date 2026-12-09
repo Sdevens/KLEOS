@@ -37,33 +37,44 @@ namespace SurvivalGame.World
         [SerializeField] private ItemPickup _pickupPrefab;
         [SerializeField] private MaterialSpot[] _spots;
 
-        private static MaterialSpawner _instance;
+        private static readonly List<MaterialSpawner> ActiveSpawners = new List<MaterialSpawner>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
-            _instance = null;
+            ActiveSpawners.Clear();
         }
 
         private void OnEnable()
         {
-            _instance = this;
+            ActiveSpawners.Add(this);
         }
 
         private void OnDisable()
         {
-            if (_instance == this)
-            {
-                _instance = null;
-            }
+            ActiveSpawners.Remove(this);
         }
 
-        /// <summary>Host only: puts a fresh set of materials on the map.</summary>
+        /// <summary>Host only: puts a fresh set of materials on the map (every loaded scene).</summary>
         public static void RestockAll()
         {
-            if (_instance != null && NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer)
+            RestockScene(null);
+        }
+
+        /// <summary>Host only: restocks the spawners of one scene, or of every scene if the name is null.</summary>
+        public static void RestockScene(string sceneName)
+        {
+            if (NetworkManager.Singleton == null || !NetworkManager.Singleton.IsServer)
             {
-                _instance.Restock();
+                return;
+            }
+
+            foreach (MaterialSpawner spawner in ActiveSpawners.ToArray())
+            {
+                if (sceneName == null || spawner.gameObject.scene.name == sceneName)
+                {
+                    spawner.Restock();
+                }
             }
         }
 

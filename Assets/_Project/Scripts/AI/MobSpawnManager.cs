@@ -94,11 +94,11 @@ namespace SurvivalGame.AI
         }
 
         /// <summary>Host only: creates one mob at a point.</summary>
-        public MobBrain SpawnMob(MobBrain prefab, Vector3 position, Quaternion facing)
+        public MobBrain SpawnMob(MobBrain prefab, Vector3 position, Quaternion facing, float toughness = 1f)
         {
             MobBrain mob = Instantiate(prefab, position, facing);
-            mob.GetComponent<Health>().ScaleMax(_difficulty);
-            mob.GetComponent<MobMelee>().SetDamageScale(_difficulty);
+            mob.GetComponent<Health>().ScaleMax(_difficulty * toughness);
+            mob.GetComponent<MobMelee>().SetDamageScale(_difficulty * toughness);
             mob.NetworkObject.Spawn(true);
             return mob;
         }
@@ -108,7 +108,7 @@ namespace SurvivalGame.AI
         {
             foreach (SpawnZone zone in SpawnZone.All)
             {
-                MobBrain prefab = zone.PickMob();
+                MobBrain prefab = zone.IsOpen ? zone.PickMob() : null;
                 if (prefab != null)
                 {
                     return prefab;
@@ -154,7 +154,7 @@ namespace SurvivalGame.AI
             float totalDensity = 0f;
             foreach (SpawnZone zone in SpawnZone.All)
             {
-                if (zone.HasMobs && zone.Density > 0f)
+                if (zone.HasMobs && zone.Density > 0f && zone.IsOpen)
                 {
                     zones.Add(zone);
                     totalDensity += zone.Density;
@@ -240,6 +240,13 @@ namespace SurvivalGame.AI
 
         private void UpdateSlot(Slot slot)
         {
+            // Its zone was unloaded with its scene.
+            if (slot.Zone == null)
+            {
+                _slots.Remove(slot);
+                return;
+            }
+
             if (slot.Mob != null && !slot.Health.IsDead)
             {
                 return;
@@ -270,7 +277,8 @@ namespace SurvivalGame.AI
                 return;
             }
 
-            slot.Mob = SpawnMob(prefab, slot.Point, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
+            slot.Mob = SpawnMob(prefab, slot.Point, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f),
+                slot.Zone.Toughness);
             slot.Health = slot.Mob.GetComponent<Health>();
             slot.HadMob = true;
             slot.DiedAt = -1f;

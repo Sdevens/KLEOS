@@ -71,6 +71,15 @@ namespace SurvivalGame.Combat
             Restore();
         }
 
+        /// <summary>Host only: moves this player without healing or resetting anything.</summary>
+        public void Relocate(Vector3 position, Quaternion rotation)
+        {
+            if (IsServer)
+            {
+                TeleportRpc(position, rotation);
+            }
+        }
+
         private void Update()
         {
             if (!IsSpawned || _health.IsDead == _wasDead)

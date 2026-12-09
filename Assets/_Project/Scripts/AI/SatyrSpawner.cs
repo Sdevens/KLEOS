@@ -17,12 +17,11 @@ namespace SurvivalGame.AI
         [SerializeField] private MagicSource _sourcePrefab;
         [Tooltip("Satyrs (and Magic Sources) per match.")]
         [SerializeField, Min(0)] private int _count = 1;
-        [Tooltip("Where they may appear, such as the Forest and Fields zones.")]
-        [SerializeField] private SpawnZone[] _zones;
         [Tooltip("Not closer than this to the starting armories, in meters.")]
         [SerializeField, Min(0f)] private float _minDistanceFromArmories = 45f;
         [SerializeField, Min(0f)] private float _satyrOffset = 2.5f;
 
+        private readonly List<SpawnZone> _zones = new List<SpawnZone>();
         private readonly List<SatyrBrain> _satyrs = new List<SatyrBrain>();
         private readonly List<MagicSource> _sources = new List<MagicSource>();
         private int _pending;
@@ -125,7 +124,16 @@ namespace SurvivalGame.AI
         private bool TryFindSpot(out Vector3 point)
         {
             point = default;
-            if (_zones == null || _zones.Length == 0)
+            _zones.Clear();
+            foreach (SpawnZone zone in SpawnZone.All)
+            {
+                if (zone.SatyrsAllowed)
+                {
+                    _zones.Add(zone);
+                }
+            }
+
+            if (_zones.Count == 0)
             {
                 return false;
             }
