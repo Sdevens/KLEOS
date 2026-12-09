@@ -28,6 +28,8 @@ namespace SurvivalGame.Combat
         [Header("Body")]
         [SerializeField, Min(0.05f)] private float _fallTime = 0.45f;
         [SerializeField] private float _staggerLean = 25f;
+        [Tooltip("How far a flinch jolts the body back, in degrees.")]
+        [SerializeField] private float _flinchLean = 10f;
         [Tooltip("How far the body tilts into a hop, in degrees.")]
         [SerializeField] private float _hopLean = 15f;
 
@@ -146,13 +148,39 @@ namespace SurvivalGame.Combat
             }
             else if (_combat.Action == CombatAction.Staggered)
             {
-                // Lean back and sway dizzily.
-                float sway = Mathf.Sin(_combat.Elapsed * 14f) * _staggerLean * 0.4f;
-                _model.SetLocalPositionAndRotation(Vector3.zero, Quaternion.Euler(-_staggerLean, 0f, sway));
+                UpdateReaction();
             }
             else
             {
                 _model.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            }
+        }
+
+        // Placeholder body motion for a hit reaction, driven only by the reaction level and how far
+        // through it we are. A real animation per level can replace this method without touching
+        // the combat code.
+        private void UpdateReaction()
+        {
+            float t = _combat.ReactionProgress;
+            switch (_combat.Reaction)
+            {
+                case HitReaction.Flinch:
+                    // A quick jolt back and return.
+                    float jolt = Mathf.Sin(t * Mathf.PI) * _flinchLean;
+                    _model.SetLocalPositionAndRotation(Vector3.back * (0.04f * jolt / _flinchLean),
+                        Quaternion.Euler(-jolt, 0f, 0f));
+                    break;
+                case HitReaction.Knockdown:
+                    // Falls over backward, lies there, then gets back up.
+                    float down = Mathf.SmoothStep(0f, 1f, Mathf.Min(t / 0.2f, (1f - t) / 0.25f));
+                    _model.SetLocalPositionAndRotation(Vector3.up * (_controller.Radius * down),
+                        Quaternion.Euler(-90f * down, 0f, 0f));
+                    break;
+                default:
+                    // Lean back and sway dizzily.
+                    float sway = Mathf.Sin(_combat.Elapsed * 14f) * _staggerLean * 0.4f;
+                    _model.SetLocalPositionAndRotation(Vector3.zero, Quaternion.Euler(-_staggerLean, 0f, sway));
+                    break;
             }
         }
 

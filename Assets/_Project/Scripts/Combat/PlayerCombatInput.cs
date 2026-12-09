@@ -66,6 +66,13 @@ namespace SurvivalGame.Combat
 
             UpdateDodge();
 
+            // A bow with an enemy right in front can't be drawn: clicks bash with it instead.
+            if (_combat.IsBashing)
+            {
+                UpdateBash();
+                return;
+            }
+
             // With the bow out, the mouse buttons belong to PlayerBowInput.
             if (_hotbar.Current != WeaponType.Sword && _hotbar.Current != WeaponType.Axe)
             {
@@ -90,6 +97,21 @@ namespace SurvivalGame.Combat
                 _dodgeBufferedUntil = float.NegativeInfinity;
                 _lightBufferedUntil = float.NegativeInfinity;
                 _isHoldingAttack = false;
+            }
+        }
+
+        // Only quick light strikes, no charging, blocking or sprint attacks.
+        private void UpdateBash()
+        {
+            _isHoldingAttack = false;
+            if (_controls.Attack.WasPressedThisFrame)
+            {
+                _lightBufferedUntil = Time.time + _bufferTime;
+            }
+
+            if (Time.time <= _lightBufferedUntil && _combat.TryLightAttack())
+            {
+                _lightBufferedUntil = float.NegativeInfinity;
             }
         }
 

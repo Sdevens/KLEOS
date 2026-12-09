@@ -18,6 +18,7 @@ MonoBehaviour:
     _staminaCost: 8
     _knockback: 2
     _breaksBlock: 0
+    _reaction: 1
     _windup: 0.1
     _active: 0.12
     _recovery: 0.18
@@ -35,6 +36,7 @@ MonoBehaviour:
     _staminaCost: 8
     _knockback: 2
     _breaksBlock: 0
+    _reaction: 1
     _windup: 0.1
     _active: 0.12
     _recovery: 0.18
@@ -52,6 +54,7 @@ MonoBehaviour:
     _staminaCost: 10
     _knockback: 5
     _breaksBlock: 0
+    _reaction: 1
     _windup: 0.14
     _active: 0.12
     _recovery: 0.28
@@ -70,6 +73,7 @@ MonoBehaviour:
     _staminaCost: 25
     _knockback: 8
     _breaksBlock: 1
+    _reaction: 2
     _windup: 0.2
     _active: 0.16
     _recovery: 0.5
@@ -88,6 +92,7 @@ MonoBehaviour:
     _staminaCost: 20
     _knockback: 12
     _breaksBlock: 0
+    _reaction: 2
     _windup: 0.12
     _active: 0.25
     _recovery: 0.45

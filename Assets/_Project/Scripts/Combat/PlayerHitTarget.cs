@@ -98,6 +98,11 @@ namespace SurvivalGame.Combat
             {
                 _combat.Stagger(_guardBreakStagger);
             }
+            else
+            {
+                // A block takes one level off the reaction: a heavy blow only flinches, a light one does nothing.
+                _combat.React(outcome == HitOutcome.Blocked ? hit.Reaction.Reduced() : hit.Reaction);
+            }
 
             return outcome;
         }

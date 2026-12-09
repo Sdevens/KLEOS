@@ -17,6 +17,9 @@ namespace SurvivalGame.Combat
         [SerializeField, Min(0f)] private float _knockback = 3f;
         [Tooltip("Goes straight through a block and staggers the blocker.")]
         [SerializeField] private bool _breaksBlock;
+        [Tooltip("How hard this throws the victim off balance. Light attacks flinch, heavy attacks and " +
+            "running charges stagger, a fully charged spear thrust knocks down. A block lowers it one level.")]
+        [SerializeField] private HitReaction _reaction = HitReaction.Flinch;
 
         [Header("Timing (seconds)")]
         [SerializeField, Min(0.01f)] private float _windup = 0.1f;
@@ -39,6 +42,7 @@ namespace SurvivalGame.Combat
         public float StaminaCost => _staminaCost;
         public float Knockback => _knockback;
         public bool BreaksBlock => _breaksBlock;
+        public HitReaction Reaction => _reaction;
         public float Windup => _windup;
         public float Active => _active;
         public float ActiveEnd => _windup + _active;

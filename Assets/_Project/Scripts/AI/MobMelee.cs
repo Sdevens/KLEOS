@@ -93,7 +93,7 @@ namespace SurvivalGame.AI
                 direction.y = 0f;
                 direction = direction.sqrMagnitude > 0.001f ? direction.normalized : transform.forward;
 
-                HitInfo hit = new HitInfo(_damage * _damageScale, direction, _knockback, false);
+                HitInfo hit = new HitInfo(_damage * _damageScale, direction, _knockback, false, 0f, HitReaction.Flinch);
                 HitOutcome outcome = target.ReceiveHit(hit, out float damageDealt);
                 if (outcome == HitOutcome.Ignored)
                 {

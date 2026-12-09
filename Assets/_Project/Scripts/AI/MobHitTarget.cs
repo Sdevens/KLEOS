@@ -55,7 +55,7 @@ namespace SurvivalGame.AI
             _brain.Push(hit.Direction * hit.Knockback);
 
             // Only heavy attacks break blocks, and the same weight staggers a mob.
-            if (hit.BreaksBlock)
+            if (hit.BreaksBlock || hit.Reaction >= HitReaction.Stagger)
             {
                 _brain.StaggerFromHeavy();
             }

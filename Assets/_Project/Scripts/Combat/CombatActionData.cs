@@ -33,6 +33,9 @@ namespace SurvivalGame.Combat
         /// <summary>Heavy attack charge from 0 to 1. Decided by the host.</summary>
         public float Charge;
 
+        /// <summary>Staggered only: how hard the hit was, which sets how the body moves.</summary>
+        public HitReaction Reaction;
+
         /// <summary>Stagger length in seconds.</summary>
         public float Duration;
     }

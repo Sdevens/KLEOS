@@ -57,6 +57,7 @@ namespace SurvivalGame.Combat
 
         private PlayerHotbar _hotbar;
         private PlayerBow _playerBow;
+        private PlayerCombat _combat;
         private PlayerController _controller;
         private WeaponMotion _motion;
         private float _raise;
@@ -67,6 +68,7 @@ namespace SurvivalGame.Combat
         {
             _hotbar = GetComponent<PlayerHotbar>();
             _playerBow = GetComponent<PlayerBow>();
+            _combat = GetComponent<PlayerCombat>();
             _controller = GetComponent<PlayerController>();
             _motion = GetComponent<WeaponMotion>();
         }
@@ -126,6 +128,15 @@ namespace SurvivalGame.Combat
             position += _motion.Offset * (1f - raise * 0.85f);
             position += rotation * Vector3.forward * (_releaseKick * _release * _release);
             rotation *= Quaternion.Euler(12f * _release * _release, 0f, 0f);
+
+            // Placeholder bash: the bow is jabbed forward and across. Replace with an animation later.
+            if (_combat.IsBashing && _combat.Action == CombatAction.Attacking)
+            {
+                float t = Mathf.Clamp01(_combat.Elapsed / _combat.CurrentAttack.Duration);
+                float jab = Mathf.Sin(t * Mathf.PI);
+                position += new Vector3(-0.25f * jab, 0.05f * jab, 0.55f * jab);
+                rotation *= Quaternion.Euler(-35f * jab, 35f * jab, 0f);
+            }
 
             _bow.SetLocalPositionAndRotation(position, rotation);
         }

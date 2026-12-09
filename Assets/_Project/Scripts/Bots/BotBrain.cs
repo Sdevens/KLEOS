@@ -75,6 +75,7 @@ namespace SurvivalGame.Bots
         private PlayerIdentity _identity;
         private PlayerControls _controls;
         private PlayerHotbar _hotbar;
+        private PlayerBow _playerBow;
         private PlayerInventory _inventory;
         private PlayerInteractor _interactor;
         private PlayerConsumables _consumables;
@@ -116,6 +117,7 @@ namespace SurvivalGame.Bots
             _identity = GetComponent<PlayerIdentity>();
             _controls = GetComponent<PlayerControls>();
             _hotbar = GetComponent<PlayerHotbar>();
+            _playerBow = GetComponent<PlayerBow>();
             _inventory = GetComponent<PlayerInventory>();
             _interactor = GetComponent<PlayerInteractor>();
             _consumables = GetComponent<PlayerConsumables>();
@@ -294,7 +296,8 @@ namespace SurvivalGame.Bots
             float switchAt = _isUsingBow ? _bowRange * 0.7f : _bowRange;
             int bow = FindWeaponSlot(WeaponType.Bow);
             int sword = FindWeaponSlot(WeaponType.Sword);
-            bool wantsBow = bow >= 0 && _quiver.HasArrows &&
+            // Too close to draw: the same rule as for people, so it goes to melee.
+            bool wantsBow = bow >= 0 && _quiver.HasArrows && !_playerBow.IsEnemyTooClose &&
                 (sword < 0 || Distance(_enemy) > switchAt && CanSee(_enemy));
 
             // With no sword the bot fights with the wood axe it started with.

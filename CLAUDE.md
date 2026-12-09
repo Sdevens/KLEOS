@@ -61,7 +61,9 @@ Up to 8 per room for v1 (friends via join code). Do not hard-code limits that bl
 - Characters will later wobble and lean with momentum via animation, not ragdoll physics.
 
 ## Combat (later)
-- `ProjectileDodge`: a character auto-hops sideways (the normal short dodge, normal stamina, 2.5 s cooldown, 75% chance) from arrows fired by a shooter within 14 m and in front of them, never while attacking, blocking or drawing a bow. This keeps archers from winning up close. Tune it on the Player prefab.
+- Dodging is manual only (Left Ctrl). There is no auto-dodge, for players or bots.
+- **Close-range bow** (`PlayerBow.IsEnemyTooClose`, tunable `_closeRange`, default 1.5 m): a living enemy (player, bot or mob) that close means the bow can't be drawn (any draw is cancelled, host refuses it) and left click does blunt bow strikes instead (`BowBashWeapon.asset`, low damage, short reach, causes a Flinch). Bots follow the same rule: they can't draw, so they switch to their melee weapon.
+- **Hit reactions** (`HitReaction`): None, Flinch (tiny interrupt, ~0.18 s), Stagger (~0.7 s), Knockdown (fall, ~1.6 s). Each `AttackDefinition` stores its `_reaction` (light attacks and the bow bash flinch, heavy attacks and running charges stagger; kicks should stagger and a fully charged spear thrust should knock down when those exist). A block lowers it one level (`Reduced()`); a parry staggers the attacker; a broken guard staggers the blocker. The host applies it in `PlayerCombat.React`, using the `Staggered` action; a small reaction never replaces a bigger one, and a stagger or knockdown gives 0.4 s of immunity to new reactions afterwards. The body motion is placeholder procedural code in `PlayerVisuals.UpdateReaction`, driven only by reaction level and progress, so real animations can replace it later.
 - Sword swing and block arcs are wide (swing ~235 degrees, block 200 degrees) but reach is unchanged.
 - Bow as main ranged weapon with movement-based sway and near-perfect focused aim when crouched or aiming.
 - Deep melee (daggers, swords) where movement changes the attack: lunge, slash, charge, plunge, sweep, plus parry, dodge, kick, feint.

@@ -32,6 +32,11 @@ namespace SurvivalGame.Combat
         [Tooltip("How far in front of the grip the arrow's tip is, along the aim.")]
         [SerializeField, Min(0f)] private float _tipDistance = 0.4f;
 
+        [Header("Close range")]
+        [Tooltip("An enemy (player, bot or mob) closer than this stops the bow being drawn and turns left click " +
+            "into a blunt strike with the bow, in meters.")]
+        [SerializeField, Min(0f)] private float _closeRange = 1.5f;
+
         [Header("Aiming")]
         [Tooltip("What the crosshair can land on.")]
         [SerializeField] private LayerMask _aimMask = 1 | (1 << 6);
@@ -85,6 +90,8 @@ namespace SurvivalGame.Combat
         private bool _aimHeld;
         private bool _reachedFullDraw;
         private byte _shotId;
+        private int _closeCheckedFrame = -1;
+        private bool _enemyClose;
 
         /// <summary>Raised on every computer when this player looses an arrow.</summary>
         public event Action Fired;
@@ -124,7 +131,51 @@ namespace SurvivalGame.Combat
         }
 
         private bool CanUseBow => _hotbar.Current == WeaponType.Bow && !_health.IsDead &&
-            _combat.Action == CombatAction.Idle;
+            _combat.Action == CombatAction.Idle && !IsEnemyTooClose;
+
+        /// <summary>
+        /// A living enemy is within the close range, so the bow can't be drawn. Looked up at most
+        /// once a frame, from where this computer last saw everyone.
+        /// </summary>
+        public bool IsEnemyTooClose
+        {
+            get
+            {
+                if (_closeCheckedFrame != Time.frameCount)
+                {
+                    _closeCheckedFrame = Time.frameCount;
+                    _enemyClose = IsSpawned && FindEnemyWithin(_closeRange);
+                }
+
+                return _enemyClose;
+            }
+        }
+
+        private bool FindEnemyWithin(float range)
+        {
+            Vector3 feet = transform.position;
+            foreach (HitTarget target in HitTarget.All)
+            {
+                // Training dummies, trees and targets have no health, so they never count.
+                if (target == _self || target.Health == null || target.Health.IsDead)
+                {
+                    continue;
+                }
+
+                if (target.TryGetComponent(out PlayerIdentity other) && !_identity.IsEnemyOf(other))
+                {
+                    continue;
+                }
+
+                Vector3 offset = target.LatestPosition - feet;
+                if (Mathf.Abs(offset.y) < 2f && new Vector2(offset.x, offset.z).magnitude <= range)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
 
         private void Awake()
         {

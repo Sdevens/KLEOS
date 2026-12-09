@@ -23,6 +23,8 @@ namespace SurvivalGame.Combat
     {
         [Tooltip("The sword's numbers. Used for every sword.")]
         [SerializeField] private MeleeWeapon _weapon;
+        [Tooltip("Blunt strikes with the bow itself, used when an enemy is too close to draw it.")]
+        [SerializeField] private MeleeWeapon _bashWeapon;
         [Tooltip("The wood axe's numbers: weaker and slower than the sword, and the only weapon that chops.")]
         [SerializeField] private MeleeWeapon _axeWeapon;
 
@@ -44,6 +46,13 @@ namespace SurvivalGame.Combat
         [SerializeField, Range(0f, 0.15f)] private float _hitDelay = 0.05f;
         [Tooltip("How long attacker and target freeze when a hit lands, in seconds.")]
         [SerializeField, Min(0f)] private float _hitStop = 0.05f;
+
+        [Header("Hit reactions (how long each one takes away control, in seconds)")]
+        [SerializeField, Min(0f)] private float _flinchTime = 0.18f;
+        [SerializeField, Min(0f)] private float _staggerTime = 0.7f;
+        [SerializeField, Min(0f)] private float _knockdownTime = 1.6f;
+        [Tooltip("After a stagger or knockdown ends, no new reaction can start for this long, so nobody is chain-stunned for ever.")]
+        [SerializeField, Min(0f)] private float _recoveryImmunity = 0.4f;
 
         [Header("Parry")]
         [Tooltip("How long an attacker is stunned after being parried, in seconds.")]
@@ -71,6 +80,8 @@ namespace SurvivalGame.Combat
         private int _nextLight;
         private byte _sequence;
         private MeleeWeapon _activeWeapon;
+        private PlayerBow _playerBow;
+        private float _reactionImmuneUntil;
 
         /// <summary>Raised on every computer when this fighter starts a new action.</summary>
         public event Action ActionStarted;
@@ -78,12 +89,43 @@ namespace SurvivalGame.Combat
         /// <summary>Raised on every computer when this fighter's blade touches something.</summary>
         public event Action<HitOutcome, Vector3> BladeConnected;
 
-        /// <summary>The numbers of the melee weapon in hand: the axe's, or otherwise the sword's.</summary>
-        public MeleeWeapon Weapon => IsSpawned && _axeWeapon != null && _hotbar.Current == WeaponType.Axe
-            ? _axeWeapon
-            : _weapon;
+        /// <summary>
+        /// The numbers of the melee weapon in use: the one held while idle, and the one the
+        /// current action started with, so a swing is never changed halfway through.
+        /// </summary>
+        public MeleeWeapon Weapon => Action != CombatAction.Idle && _activeWeapon != null ? _activeWeapon : HeldWeapon;
 
-        private bool HoldsMelee => _hotbar.Current == WeaponType.Sword || _hotbar.Current == WeaponType.Axe;
+        /// <summary>The bow is held and an enemy is too close to draw it, so clicks bash with it.</summary>
+        public bool IsBashing => IsSpawned && _hotbar.Current == WeaponType.Bow && _bashWeapon != null &&
+            _playerBow.IsEnemyTooClose;
+
+        private MeleeWeapon HeldWeapon
+        {
+            get
+            {
+                if (!IsSpawned)
+                {
+                    return _weapon;
+                }
+
+                if (IsBashing)
+                {
+                    return _bashWeapon;
+                }
+
+                return _axeWeapon != null && _hotbar.Current == WeaponType.Axe ? _axeWeapon : _weapon;
+            }
+        }
+
+        /// <summary>How hard the hit that is staggering this fighter was. None when not staggered.</summary>
+        public HitReaction Reaction => Action == CombatAction.Staggered ? _current.Reaction : HitReaction.None;
+
+        /// <summary>How far through the current stagger, from 0 to 1.</summary>
+        public float ReactionProgress => Action == CombatAction.Staggered && _current.Duration > 0f
+            ? Mathf.Clamp01(_elapsed / _current.Duration)
+            : 0f;
+
+        private bool HoldsMelee => _hotbar.Current == WeaponType.Sword || _hotbar.Current == WeaponType.Axe || IsBashing;
 
         public CombatAction Action => _current.Action;
 
@@ -131,6 +173,7 @@ namespace SurvivalGame.Combat
             _health = GetComponent<Health>();
             _sweep = GetComponent<SwordSweep>();
             _hotbar = GetComponent<PlayerHotbar>();
+            _playerBow = GetComponent<PlayerBow>();
         }
 
         private void OnEnable()
@@ -164,13 +207,13 @@ namespace SurvivalGame.Combat
         private void HandleWeaponChanged()
         {
             // A different weapon has its own combo, so start it from the beginning.
-            if (Weapon != _activeWeapon && Action == CombatAction.Idle)
+            if (HeldWeapon != _activeWeapon && Action == CombatAction.Idle)
             {
                 _nextLight = 0;
-                _activeWeapon = Weapon;
+                _activeWeapon = HeldWeapon;
             }
 
-            if ((!HoldsMelee || Weapon != _activeWeapon) &&
+            if ((!HoldsMelee || HeldWeapon != _activeWeapon) &&
                 (Action == CombatAction.Blocking || Action == CombatAction.Charging))
             {
                 Begin(default);
@@ -183,7 +226,11 @@ namespace SurvivalGame.Combat
         {
             CombatActionData request = new CombatActionData { Action = CombatAction.Attacking };
 
-            if (_controller.IsSprinting)
+            if (IsBashing)
+            {
+                request.AttackId = 0;
+            }
+            else if (_controller.IsSprinting)
             {
                 request.AttackId = (byte)Weapon.RunningChargeId;
             }
@@ -264,18 +311,6 @@ namespace SurvivalGame.Combat
             });
         }
 
-        /// <summary>A short hop in a chosen direction (degrees from facing), used to slip projectiles.</summary>
-        public bool TryDodgeToward(float angle)
-        {
-            return _controller.IsGrounded && TryStart(new CombatActionData
-            {
-                Action = CombatAction.Dodging,
-                Angle = angle,
-                Flip = false,
-                InPlace = false,
-            });
-        }
-
         /// <summary>Lowers a block or cancels a charge.</summary>
         public void StopHolding()
         {
@@ -293,9 +328,45 @@ namespace SurvivalGame.Combat
                 {
                     Action = CombatAction.Staggered,
                     Duration = duration,
+                    Reaction = HitReaction.Stagger,
                 };
                 Begin(data);
                 ForceActionRpc(data);
+            }
+        }
+
+        /// <summary>
+        /// Host only: a hit throws this fighter off balance. A flinch is a tiny interrupt, a
+        /// stagger a stumble, a knockdown a fall. A small reaction never replaces a bigger one
+        /// already under way.
+        /// </summary>
+        public void React(HitReaction reaction)
+        {
+            if (!IsServer || _health.IsDead || reaction == HitReaction.None)
+            {
+                return;
+            }
+
+            bool isStaggered = Action == CombatAction.Staggered;
+            if (isStaggered ? _current.Reaction >= reaction : Time.time < _reactionImmuneUntil)
+            {
+                return;
+            }
+
+            float duration = reaction == HitReaction.Knockdown ? _knockdownTime
+                : reaction == HitReaction.Stagger ? _staggerTime : _flinchTime;
+            CombatActionData data = new CombatActionData
+            {
+                Action = CombatAction.Staggered,
+                Duration = duration,
+                Reaction = reaction,
+            };
+            Begin(data);
+            ForceActionRpc(data);
+
+            if (reaction >= HitReaction.Stagger)
+            {
+                _reactionImmuneUntil = Time.time + duration + _recoveryImmunity;
             }
         }
 
@@ -529,7 +600,7 @@ namespace SurvivalGame.Combat
         private void Begin(CombatActionData data)
         {
             _current = data;
-            _activeWeapon = Weapon;
+            _activeWeapon = HeldWeapon;
             _elapsed = 0f;
             _hitThisSwing.Clear();
             if (data.Action == CombatAction.Attacking)
@@ -674,7 +745,7 @@ namespace SurvivalGame.Combat
 
             float damage = Weapon.GetDamage(_current.AttackId, _current.Charge);
             return new HitInfo(damage, direction, CurrentAttack.Knockback, CurrentAttack.BreaksBlock,
-                Weapon.TreeDamage);
+                Weapon.TreeDamage, CurrentAttack.Reaction);
         }
 
         private void LimitMovement()
