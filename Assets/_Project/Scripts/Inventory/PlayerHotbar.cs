@@ -83,7 +83,21 @@ namespace SurvivalGame.Inventory
         /// <summary>Owner only: Q. Takes out the axe, or goes back to what was in hand before.</summary>
         public void ToggleAxe()
         {
-            Select(IsAxeSelected ? _lastLoadoutSlot : _inventory.AxeSlot);
+            if (!IsAxeSelected)
+            {
+                Select(_inventory.AxeSlot);
+                return;
+            }
+
+            // Back to whatever was in hand before. If that slot has since been emptied, use the
+            // first slot that has something.
+            int target = _lastLoadoutSlot;
+            for (int i = 0; i < _inventory.HotbarSize && _inventory.GetSlot(target).IsEmpty; i++)
+            {
+                target = i;
+            }
+
+            Select(target);
         }
 
         /// <summary>Owner only: switches to a loadout slot, or to the axe.</summary>

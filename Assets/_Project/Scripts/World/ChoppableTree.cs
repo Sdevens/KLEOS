@@ -8,7 +8,7 @@ using UnityEngine;
 namespace SurvivalGame.World
 {
     /// <summary>
-    /// A tree that only the wood axe's chop can hurt. A few chops fell it; it drops Wood on the
+    /// A tree that only the wood axe can hurt (any swing). A few chops fell it; it drops Wood on the
     /// ground and grows back after a while. The host keeps its health and decides everything;
     /// every screen is told only whether it is standing.
     /// </summary>
@@ -104,15 +104,19 @@ namespace SurvivalGame.World
         public override HitOutcome ReceiveHit(in HitInfo hit, out float damageDealt)
         {
             damageDealt = 0f;
-
-            // Swords, arrows and the axe's ordinary attack do nothing to a tree.
-            if (!hit.Chops || _isFelled.Value)
+            if (_isFelled.Value)
             {
                 return HitOutcome.Ignored;
             }
 
-            damageDealt = hit.Damage;
-            _health -= hit.Damage;
+            // Anything that touches a standing tree is stopped by it, so swings never pass through.
+            // Only the axe (any of its swings) does damage.
+            if (!hit.Chops)
+            {
+                return HitOutcome.Hit;
+            }
+
+            _health -= hit.TreeDamage;
             if (_health <= 0f)
             {
                 Fell();
@@ -123,7 +127,7 @@ namespace SurvivalGame.World
 
         public override HitOutcome GuessOutcome(in HitInfo hit)
         {
-            return hit.Chops && !_isFelled.Value ? HitOutcome.Hit : HitOutcome.Ignored;
+            return _isFelled.Value ? HitOutcome.Ignored : HitOutcome.Hit;
         }
 
         public override void ShowHit(HitOutcome outcome, float damage, Vector3 direction, bool isHeadshot = false)

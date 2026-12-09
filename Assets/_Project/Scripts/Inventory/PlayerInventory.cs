@@ -175,7 +175,50 @@ namespace SurvivalGame.Inventory
             }
 
             ushort id = _database.GetId(item);
-            return id == 0 ? 0 : AddToPouch(id, count);
+            if (id == 0)
+            {
+                return 0;
+            }
+
+            // A weapon of a kind you don't have yet goes straight into its loadout slot.
+            int left = count;
+            if (item.Type == ItemType.Weapon)
+            {
+                int slot = FindSlotForNewWeapon(item);
+                if (slot >= 0)
+                {
+                    _hotbar[slot] = new ItemStack(id, 1);
+                    left--;
+                }
+            }
+
+            if (left > 0)
+            {
+                AddToPouch(id, left);
+            }
+
+            return count;
+        }
+
+        // The first empty slot that fits, but only when no slot already holds this kind of weapon.
+        private int FindSlotForNewWeapon(ItemDefinition item)
+        {
+            int empty = -1;
+            for (int slot = 0; slot < _hotbar.Count; slot++)
+            {
+                ItemDefinition held = _database.Get(_hotbar[slot].ItemId);
+                if (held != null && held.Type == ItemType.Weapon && held.WeaponType == item.WeaponType)
+                {
+                    return -1;
+                }
+
+                if (empty < 0 && _hotbar[slot].IsEmpty && item.FitsLoadoutSlot(slot))
+                {
+                    empty = slot;
+                }
+            }
+
+            return empty;
         }
 
         /// <summary>Host only: tells every screen to show an item swooshing into this player's pouch.</summary>

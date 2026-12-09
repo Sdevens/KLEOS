@@ -661,8 +661,8 @@ namespace SurvivalGame.Combat
             direction = direction.sqrMagnitude > 0.001f ? direction.normalized : transform.forward;
 
             float damage = Weapon.GetDamage(_current.AttackId, _current.Charge);
-            bool chops = Weapon.CanChop && _current.AttackId == Weapon.ChopId;
-            return new HitInfo(damage, direction, CurrentAttack.Knockback, CurrentAttack.BreaksBlock, chops);
+            return new HitInfo(damage, direction, CurrentAttack.Knockback, CurrentAttack.BreaksBlock,
+                Weapon.TreeDamage);
         }
 
         private void LimitMovement()

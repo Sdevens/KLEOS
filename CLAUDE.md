@@ -43,7 +43,7 @@ Up to 8 per room for v1 (friends via join code). Do not hard-code limits that bl
 - Q, G, T, R and I must not be given to anything else.
 
 ## Inventory (built)
-- Everything picked up (walk over it, or E) goes into the **pouch**: unlimited, holds duplicate weapons, never auto-fills the loadout. Weapons are one pouch entry each; other items stack.
+- Everything picked up (walk over it, or E) goes into the **pouch**: unlimited, holds duplicate weapons, never auto-fills the loadout, except that a weapon of a kind you don't carry yet goes straight into its empty slot. Weapons are one pouch entry each; other items stack.
 - The **quick loadout** is filled only by the player dragging from the pouch: slots 1-2 melee weapons, slot 3 one long-range weapon, slots 4-5 heals. `ItemDefinition.FitsLoadoutSlot` and `LoadoutSlots` decide what fits where. Drag a loadout item onto the pouch to put it away, out of the window to drop it. Right-click splits a stack.
 - The pickup "swoosh" effect is `PouchSwoosh`.
 - Bots can't drag, so `BotBrain.EquipFromPouch` fills their empty slots.
@@ -51,9 +51,9 @@ Up to 8 per room for v1 (friends via join code). Do not hard-code limits that bl
 - Dropping on G is allowed (the earlier "no drop key" rule was replaced); dragging out of the window still works too.
 
 ## Wood axe and trees (built)
-- Every player and bot starts with only the wood axe. It is `PlayerInventory.AxeItem`, never takes a slot, and cannot be dropped or lost. Q switches to it and back (`PlayerHotbar.ToggleAxe`; the axe is the virtual slot number `AxeSlot`, one past the loadout).
+- Every player and bot starts with only the wood axe. It is `PlayerInventory.AxeItem`, never takes a slot, and cannot be dropped or lost. Q switches to it and back to the slot you had in hand (`PlayerHotbar.ToggleAxe`; the axe is the virtual slot number `AxeSlot`, one past the loadout).
 - Weaker and slower than the sword (`Data/WoodAxeWeapon.asset`). It has two separate placeholder animations: an ordinary attack combo, and a **chop** (overhead) used automatically when a tree is in front.
-- Only a chop hurts trees (`HitInfo.Chops`); swords, arrows and the axe's ordinary attack do nothing to them (`Scripts/World/ChoppableTree`, `IChoppable`). A felled tree drops Wood piles and regrows after `_respawnSeconds`, or at the start of a round.
+- Any swing of the axe, ordinary or chop, fells trees (`HitInfo.TreeDamage`). Swords and arrows hit a tree and stop at it but do no damage (`Scripts/World/ChoppableTree`, `IChoppable`). Both axe animations are side swings. A felled tree drops Wood piles and regrows after `_respawnSeconds`, or at the start of a round.
 
 ## Camera and movement
 - Fortnite-style over-the-shoulder third person (Cinemachine).

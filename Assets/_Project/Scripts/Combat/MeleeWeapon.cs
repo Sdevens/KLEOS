@@ -22,6 +22,8 @@ namespace SurvivalGame.Combat
         [SerializeField] private bool _canChop;
         [Tooltip("Used instead of the light attack when a tree is in front of the player.")]
         [SerializeField] private AttackDefinition _chop;
+        [Tooltip("Damage any swing of this weapon does to a tree, whichever attack it is.")]
+        [SerializeField, Min(0f)] private float _treeDamage = 34f;
         [Tooltip("A tree this close in front of the player is chopped instead of swung at, in meters.")]
         [SerializeField, Min(0.5f)] private float _chopRange = 2.2f;
 
@@ -57,6 +59,7 @@ namespace SurvivalGame.Combat
         public int AttackCount => _lightCombo.Length + 3;
         public bool CanChop => _canChop;
         public float ChopRange => _chopRange;
+        public float TreeDamage => _canChop ? _treeDamage : 0f;
         public float ComboWindow => _comboWindow;
         public float FullChargeTime => _fullChargeTime;
         public float ChargingMoveMultiplier => _chargingMoveMultiplier;

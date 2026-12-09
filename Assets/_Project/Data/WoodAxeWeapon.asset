@@ -25,8 +25,8 @@ MonoBehaviour:
     _dashSpeed: 0
     _dashDuration: 0
     _swingStart:
-      HandPosition: {x: 0.6, y: 1.25, z: 0.35}
-      BladeAngles: {x: 0, y: 110, z: 0}
+      HandPosition: {x: 0.7, y: 1.2, z: 0.2}
+      BladeAngles: {x: 0, y: 100, z: 0}
     _swingEnd:
       HandPosition: {x: -0.45, y: 1.1, z: 0.5}
       BladeAngles: {x: 5, y: -85, z: 0}
@@ -43,9 +43,9 @@ MonoBehaviour:
     _dashDuration: 0
     _swingStart:
       HandPosition: {x: -0.45, y: 1.2, z: 0.4}
-      BladeAngles: {x: 0, y: -110, z: 0}
+      BladeAngles: {x: 0, y: -100, z: 0}
     _swingEnd:
-      HandPosition: {x: 0.55, y: 1.1, z: 0.5}
+      HandPosition: {x: 0.6, y: 1.1, z: 0.5}
       BladeAngles: {x: 5, y: 85, z: 0}
   _heavy:
     _name: 'Axe heavy: wide swing'
@@ -85,8 +85,8 @@ MonoBehaviour:
       BladeAngles: {x: 0, y: 0, z: 0}
   _canChop: 1
   _chop:
-    _name: 'Chop: overhead (trees)'
-    _damage: 34
+    _name: 'Chop: diagonal side swing'
+    _damage: 12
     _staminaCost: 10
     _knockback: 3
     _breaksBlock: 0
@@ -97,19 +97,20 @@ MonoBehaviour:
     _dashSpeed: 0
     _dashDuration: 0
     _swingStart:
-      HandPosition: {x: 0.25, y: 1.8, z: 0.2}
-      BladeAngles: {x: -115, y: 0, z: 0}
+      HandPosition: {x: 0.7, y: 1.55, z: 0.25}
+      BladeAngles: {x: -50, y: 75, z: 0}
     _swingEnd:
-      HandPosition: {x: 0.1, y: 0.9, z: 0.65}
-      BladeAngles: {x: 35, y: 0, z: 0}
-  _chopRange: 2.2
+      HandPosition: {x: -0.4, y: 0.95, z: 0.55}
+      BladeAngles: {x: 40, y: -70, z: 0}
+  _treeDamage: 34
+  _chopRange: 1.6
   _comboWindow: 0.7
   _fullChargeTime: 1
   _unchargedDamage: 0.5
   _chargingMoveMultiplier: 0.5
   _lungeSpeed: 6
   _lungeDuration: 0.15
-  _bladeLength: 1.1
+  _bladeLength: 1.3
   _bladeRadius: 0.18
   _restPose:
     HandPosition: {x: 0.6, y: 1, z: 0.25}
