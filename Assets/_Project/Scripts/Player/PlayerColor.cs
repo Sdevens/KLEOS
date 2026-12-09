@@ -1,12 +1,12 @@
-using SurvivalGame.Networking;
 using Unity.Netcode;
 using UnityEngine;
 
 namespace SurvivalGame.Player
 {
     /// <summary>
-    /// Gives each player a different color. The host picks it and everyone sees the same one.
+    /// Gives each player a different color, by seat number, so everyone sees the same one.
     /// </summary>
+    [RequireComponent(typeof(PlayerIdentity))]
     public class PlayerColor : NetworkBehaviour
     {
         // Stepping through the rainbow by this amount keeps giving new colors.
@@ -26,28 +26,10 @@ namespace SurvivalGame.Player
             new Color(1.00f, 0.50f, 0.75f), // pink
         };
 
-        // Only the host can change this; it is copied to every player automatically.
-        private readonly NetworkVariable<int> _slot = new NetworkVariable<int>();
-
-        public override void OnNetworkSpawn()
+        // Runs once the seat number is known.
+        protected override void OnNetworkPostSpawn()
         {
-            if (IsServer)
-            {
-                _slot.Value = NetworkManager.GetComponent<PlayerSpawner>().GetSlot(OwnerClientId);
-            }
-
-            _slot.OnValueChanged += HandleSlotChanged;
-            ApplyColor(_slot.Value);
-        }
-
-        public override void OnNetworkDespawn()
-        {
-            _slot.OnValueChanged -= HandleSlotChanged;
-        }
-
-        private void HandleSlotChanged(int previous, int current)
-        {
-            ApplyColor(current);
+            ApplyColor(GetComponent<PlayerIdentity>().Slot);
         }
 
         private void ApplyColor(int slot)

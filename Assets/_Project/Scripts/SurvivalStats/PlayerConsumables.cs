@@ -3,7 +3,6 @@ using SurvivalGame.Inventory;
 using SurvivalGame.Player;
 using Unity.Netcode;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace SurvivalGame.SurvivalStats
 {
@@ -15,9 +14,9 @@ namespace SurvivalGame.SurvivalStats
     [RequireComponent(typeof(PlayerHotbar))]
     [RequireComponent(typeof(PlayerLook))]
     [RequireComponent(typeof(Health))]
+    [RequireComponent(typeof(PlayerControls))]
     public class PlayerConsumables : NetworkBehaviour
     {
-        [SerializeField] private InputActionAsset _inputActions;
         [Tooltip("How early a use may arrive at the host and still count, in seconds.")]
         [SerializeField, Min(0f)] private float _timingTolerance = 0.12f;
 
@@ -29,7 +28,7 @@ namespace SurvivalGame.SurvivalStats
         private PlayerLook _look;
         private Health _health;
         private IWeaponSwitchBlocker[] _blockers;
-        private InputAction _useAction;
+        private PlayerControls _controls;
         private float _healLeft;
         private float _healPerSecond;
 
@@ -43,9 +42,7 @@ namespace SurvivalGame.SurvivalStats
             _look = GetComponent<PlayerLook>();
             _health = GetComponent<Health>();
             _blockers = GetComponents<IWeaponSwitchBlocker>();
-
-            // The same button as attacking; which one applies depends on what is in hand.
-            _useAction = _inputActions.FindAction("Player/Attack", true);
+            _controls = GetComponent<PlayerControls>();
         }
 
         public override void OnNetworkSpawn()
@@ -53,19 +50,6 @@ namespace SurvivalGame.SurvivalStats
             if (IsServer)
             {
                 StopHealing();
-            }
-
-            if (IsOwner)
-            {
-                _useAction.Enable();
-            }
-        }
-
-        public override void OnNetworkDespawn()
-        {
-            if (IsOwner)
-            {
-                _useAction.Disable();
             }
         }
 
@@ -86,7 +70,8 @@ namespace SurvivalGame.SurvivalStats
                 return;
             }
 
-            if (IsOwner && _look.HasControl && _useAction.WasPressedThisFrame())
+            // The same button as attacking; which one applies depends on what is in hand.
+            if (IsOwner && _look.HasControl && _controls.Attack.WasPressedThisFrame)
             {
                 Use();
             }
@@ -114,6 +99,15 @@ namespace SurvivalGame.SurvivalStats
                 _healLeft = item.HealAmount;
                 _healPerSecond = item.HealAmount / item.HealDuration;
                 _isHealing.Value = true;
+            }
+        }
+
+        /// <summary>Host only: cancels any healing still on its way, for a new round.</summary>
+        public void Clear()
+        {
+            if (IsServer)
+            {
+                StopHealing();
             }
         }
 

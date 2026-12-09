@@ -2,7 +2,6 @@ using SurvivalGame.SurvivalStats;
 using Unity.Netcode;
 using Unity.Netcode.Components;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace SurvivalGame.Player
 {
@@ -14,13 +13,13 @@ namespace SurvivalGame.Player
     [RequireComponent(typeof(CharacterController))]
     [RequireComponent(typeof(NetworkTransform))]
     [RequireComponent(typeof(Stamina))]
+    [RequireComponent(typeof(PlayerControls))]
     public class PlayerController : NetworkBehaviour
     {
         // Small constant downward push that keeps the player stuck to the ground.
         private const float GroundedVelocity = -2f;
 
         [Header("References")]
-        [SerializeField] private InputActionAsset _inputActions;
         [Tooltip("The visible capsule. Squashed when crouching.")]
         [SerializeField] private Transform _body;
         [Tooltip("The point the camera follows.")]
@@ -58,11 +57,7 @@ namespace SurvivalGame.Player
         private CharacterController _controller;
         private NetworkTransform _networkTransform;
         private Stamina _stamina;
-        private InputAction _moveAction;
-        private InputAction _sprintAction;
-        private InputAction _autoSprintAction;
-        private InputAction _crouchAction;
-        private InputAction _jumpAction;
+        private PlayerControls _controls;
         private Vector3 _horizontalVelocity;
         private Vector3 _pushVelocity;
         private Vector3 _dashVelocity;
@@ -105,12 +100,7 @@ namespace SurvivalGame.Player
             _controller = GetComponent<CharacterController>();
             _networkTransform = GetComponent<NetworkTransform>();
             _stamina = GetComponent<Stamina>();
-
-            _moveAction = _inputActions.FindAction("Player/Move", true);
-            _sprintAction = _inputActions.FindAction("Player/Sprint", true);
-            _autoSprintAction = _inputActions.FindAction("Player/AutoSprint", true);
-            _crouchAction = _inputActions.FindAction("Player/Crouch", true);
-            _jumpAction = _inputActions.FindAction("Player/Jump", true);
+            _controls = GetComponent<PlayerControls>();
 
             ApplyHeight(_standingHeight);
         }
@@ -121,27 +111,6 @@ namespace SurvivalGame.Player
             // to it. Switching it off and on makes it accept the spawn point.
             _controller.enabled = false;
             _controller.enabled = true;
-
-            if (IsOwner)
-            {
-                _moveAction.Enable();
-                _sprintAction.Enable();
-                _autoSprintAction.Enable();
-                _crouchAction.Enable();
-                _jumpAction.Enable();
-            }
-        }
-
-        public override void OnNetworkDespawn()
-        {
-            if (IsOwner)
-            {
-                _moveAction.Disable();
-                _sprintAction.Disable();
-                _autoSprintAction.Disable();
-                _crouchAction.Disable();
-                _jumpAction.Disable();
-            }
         }
 
         /// <summary>Owner only: moves at a fixed speed for a short time, ignoring the keys.</summary>
@@ -185,6 +154,7 @@ namespace SurvivalGame.Player
             _pushVelocity = Vector3.zero;
             _verticalVelocity = 0f;
             _dashTimer = 0f;
+            _autoSprint = false;
 
             _controller.enabled = false;
             transform.SetPositionAndRotation(position, rotation);
@@ -209,7 +179,7 @@ namespace SurvivalGame.Player
             if (IsOwner)
             {
                 // Stay crouched if there is no room to stand up.
-                bool wantsCrouch = !InputLocked && _crouchAction.IsPressed();
+                bool wantsCrouch = !InputLocked && _controls.Crouch.IsPressed;
                 _isCrouching.Value = wantsCrouch || (_isCrouching.Value && IsCeilingBlocked());
             }
 
@@ -218,7 +188,7 @@ namespace SurvivalGame.Player
             if (IsOwner)
             {
                 // One press turns auto-sprint on, the next turns it off.
-                if (_autoSprintAction.WasPressedThisFrame())
+                if (_controls.AutoSprint.WasPressedThisFrame)
                 {
                     _autoSprint = !_autoSprint;
                 }
@@ -241,7 +211,7 @@ namespace SurvivalGame.Player
         {
             MoveInput = InputLocked
                 ? Vector2.zero
-                : Vector2.ClampMagnitude(_moveAction.ReadValue<Vector2>(), 1f);
+                : Vector2.ClampMagnitude(_controls.Move, 1f);
 
             if (_freezeTimer > 0f)
             {
@@ -279,7 +249,7 @@ namespace SurvivalGame.Player
             bool isMoving = MoveInput.sqrMagnitude > 0.01f;
 
             IsSprinting = isMoving && SprintAllowed && !_isCrouching.Value && !_stamina.IsExhausted &&
-                (_autoSprint || _sprintAction.IsPressed());
+                (_autoSprint || _controls.Sprint.IsPressed);
             _stamina.SetSprinting(IsSprinting);
 
             float speed = _isCrouching.Value ? _crouchSpeed : IsSprinting ? _sprintSpeed : _walkSpeed;
@@ -303,7 +273,7 @@ namespace SurvivalGame.Player
             }
 
             bool canJump = IsGrounded && !InputLocked && !_isCrouching.Value && _dashTimer <= 0f;
-            if (canJump && _jumpAction.WasPressedThisFrame())
+            if (canJump && _controls.Jump.WasPressedThisFrame)
             {
                 _verticalVelocity = GetLaunchSpeed(_jumpHeight);
                 _coyoteTimer = 0f;

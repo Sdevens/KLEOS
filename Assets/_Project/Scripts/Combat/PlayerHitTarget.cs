@@ -52,6 +52,11 @@ namespace SurvivalGame.Combat
 
         public override Health Health => _health;
 
+        public PlayerCombat Combat => _combat;
+
+        /// <summary>True while a dodge or spawn protection means nothing can touch this player.</summary>
+        public bool IsUntouchable => _combat.IsInvulnerable || Time.time < _protectedUntil;
+
         private void Awake()
         {
             _controller = GetComponent<PlayerController>();
@@ -61,7 +66,10 @@ namespace SurvivalGame.Combat
             _flash = GetComponent<HitFlash>();
         }
 
-        /// <summary>Host only: ignores all hits for a while, for example after respawning.</summary>
+        /// <summary>
+        /// Host only: ignores all hits for a while, for example after respawning. Zero ends
+        /// any protection.
+        /// </summary>
         public void Protect(float seconds)
         {
             _protectedUntil = Time.time + seconds;

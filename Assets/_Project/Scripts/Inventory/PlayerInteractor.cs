@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using SurvivalGame.Player;
 using Unity.Netcode;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace SurvivalGame.Inventory
 {
@@ -13,11 +12,11 @@ namespace SurvivalGame.Inventory
     /// </summary>
     [RequireComponent(typeof(PlayerInventory))]
     [RequireComponent(typeof(PlayerLook))]
+    [RequireComponent(typeof(PlayerControls))]
     public class PlayerInteractor : NetworkBehaviour
     {
         private static readonly List<IInteractable> Interactables = new List<IInteractable>();
 
-        [SerializeField] private InputActionAsset _inputActions;
         [Tooltip("How close something must be to use it, in meters.")]
         [SerializeField, Min(0.5f)] private float _range = 2.5f;
         [Tooltip("Extra reach the host allows, because it sees players slightly late.")]
@@ -29,10 +28,16 @@ namespace SurvivalGame.Inventory
 
         private PlayerInventory _inventory;
         private PlayerLook _look;
-        private InputAction _interactAction;
+        private PlayerControls _controls;
+        private PlayerIdentity _identity;
 
         /// <summary>Owner only: what E would use right now, or null.</summary>
         public IInteractable Target { get; private set; }
+
+        /// <summary>Everything in the world that can be used.</summary>
+        public static IReadOnlyList<IInteractable> All => Interactables;
+
+        public float Range => _range;
 
         public static void Register(IInteractable interactable)
         {
@@ -48,35 +53,25 @@ namespace SurvivalGame.Inventory
         {
             _inventory = GetComponent<PlayerInventory>();
             _look = GetComponent<PlayerLook>();
-            _interactAction = _inputActions.FindAction("Player/Interact", true);
-        }
-
-        public override void OnNetworkSpawn()
-        {
-            if (IsOwner)
-            {
-                _interactAction.Enable();
-            }
+            _controls = GetComponent<PlayerControls>();
+            _identity = GetComponent<PlayerIdentity>();
         }
 
         public override void OnNetworkDespawn()
         {
-            if (IsOwner)
-            {
-                _interactAction.Disable();
-                SetTarget(null);
-            }
+            SetTarget(null);
         }
 
         private void Update()
         {
-            if (!IsSpawned || !IsOwner)
+            // Bots call Use directly, so they never light up things on your screen.
+            if (!IsSpawned || !_identity.IsLocalHuman)
             {
                 return;
             }
 
             SetTarget(_look.HasControl ? FindBest() : null);
-            if (Target != null && _interactAction.WasPressedThisFrame())
+            if (Target != null && _controls.Interact.WasPressedThisFrame)
             {
                 Use(Target);
             }

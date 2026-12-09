@@ -44,6 +44,10 @@ namespace SurvivalGame.AI
 
         public float Duration => _windup + _active + _recovery;
 
+        public float Reach => _reach;
+
+        public float Arc => _arc;
+
         /// <summary>Host only: multiplies damage, for difficulty.</summary>
         public void SetDamageScale(float scale)
         {

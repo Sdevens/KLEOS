@@ -77,6 +77,7 @@ namespace SurvivalGame.Combat
         private Stamina _stamina;
         private Health _health;
         private HitTarget _self;
+        private PlayerIdentity _identity;
         private Camera _camera;
         private float _heldTime;
         private float _tiredTime;
@@ -108,6 +109,20 @@ namespace SurvivalGame.Combat
         /// <summary>How far up or down this player is aiming, in degrees. Positive is down.</summary>
         public float AimPitch => IsOwner ? _look.Pitch : _pitchShared.Value;
 
+        /// <summary>Where an arrow let go now would start.</summary>
+        public Vector3 LaunchPoint => GetLaunchPoint(transform.position, transform.rotation);
+
+        /// <summary>The part of a body, from the top, that counts as a headshot.</summary>
+        public float HeadFraction => _bow.HeadFraction;
+
+        public float ArrowGravity => _bow.ArrowGravity;
+
+        /// <summary>How fast an arrow leaves at a draw strength from 0 to 1.</summary>
+        public float GetArrowSpeed(float draw)
+        {
+            return _bow.GetArrowSpeed(draw);
+        }
+
         private bool CanUseBow => _hotbar.Current == WeaponType.Bow && !_health.IsDead &&
             _combat.Action == CombatAction.Idle;
 
@@ -123,16 +138,17 @@ namespace SurvivalGame.Combat
             _stamina = GetComponent<Stamina>();
             _health = GetComponent<Health>();
             _self = GetComponent<HitTarget>();
+            _identity = GetComponent<PlayerIdentity>();
         }
 
         public override void OnNetworkSpawn()
         {
             _drawingShared.OnValueChanged += HandleDrawingShared;
-            if (IsOwner)
+            if (_identity.IsLocalHuman)
             {
                 _camera = Camera.main;
             }
-            else if (_drawingShared.Value)
+            else if (!IsOwner && _drawingShared.Value)
             {
                 StartLocalDraw();
             }
@@ -518,17 +534,22 @@ namespace SurvivalGame.Combat
             return Physics.Linecast(chest, origin, _wallMask, QueryTriggerInteraction.Ignore) ? chest : origin;
         }
 
-        // A direction from the camera, turned by some degrees (x right, y down).
+        // A direction from the eyes, turned by some degrees (x right, y down). A person looks
+        // through the camera; a bot looks where its body and head point.
         private Vector3 GetAimDirection(Vector2 degrees)
         {
-            return _camera.transform.rotation * Quaternion.Euler(degrees.y, degrees.x, 0f) * Vector3.forward;
+            Quaternion view = _camera != null
+                ? _camera.transform.rotation
+                : transform.rotation * Quaternion.Euler(AimPitch, 0f, 0f);
+            return view * Quaternion.Euler(degrees.y, degrees.x, 0f) * Vector3.forward;
         }
 
         // The camera looks from over the shoulder, so first find what is under the crosshair,
         // then point the arrow from the bow to that spot. Gravity still pulls it down after.
         private Vector3 GetShotDirection(Vector3 origin, Vector3 aim)
         {
-            Vector3 eye = _camera.transform.position;
+            // A bot has no over-the-shoulder camera, so it sights straight along the arrow.
+            Vector3 eye = _camera != null ? _camera.transform.position : origin;
 
             // Start level with the player, so nothing behind them is picked.
             Vector3 start = eye + aim * Mathf.Max(0f, Vector3.Dot(origin - eye, aim));

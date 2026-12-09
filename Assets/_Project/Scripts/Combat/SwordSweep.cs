@@ -47,12 +47,7 @@ namespace SurvivalGame.Combat
             for (int step = 0; step <= steps; step++)
             {
                 float t = Mathf.Lerp(from, to, (float)step / steps);
-                SwordPose pose = SwordPose.Lerp(attack.SwingStart, attack.SwingEnd, t);
-                pose.HandPosition.y *= _controller.HeightFraction;
-
-                Vector3 hand = feet + facing * pose.HandPosition;
-                Vector3 blade = facing * Quaternion.Euler(pose.BladeAngles) * Vector3.forward;
-                Vector3 tip = hand + blade * weapon.BladeLength;
+                GetBlade(weapon, attack, t, feet, facing, out Vector3 hand, out Vector3 tip);
 
                 foreach (HitTarget target in HitTarget.All)
                 {
@@ -64,6 +59,17 @@ namespace SurvivalGame.Combat
                     }
                 }
             }
+        }
+
+        /// <summary>Where the blade is at one moment of a swing, from 0 (start) to 1 (end).</summary>
+        public void GetBlade(MeleeWeapon weapon, AttackDefinition attack, float t, Vector3 feet, Quaternion facing,
+            out Vector3 hand, out Vector3 tip)
+        {
+            SwordPose pose = SwordPose.Lerp(attack.SwingStart, attack.SwingEnd, t);
+            pose.HandPosition.y *= _controller.HeightFraction;
+
+            hand = feet + facing * pose.HandPosition;
+            tip = hand + facing * Quaternion.Euler(pose.BladeAngles) * Vector3.forward * weapon.BladeLength;
         }
 
         private bool Touches(HitTarget target, float rewind, Vector3 feet, Vector3 hand, Vector3 tip,

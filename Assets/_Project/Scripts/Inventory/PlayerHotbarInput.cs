@@ -11,6 +11,7 @@ namespace SurvivalGame.Inventory
     [RequireComponent(typeof(PlayerInventory))]
     [RequireComponent(typeof(PlayerHotbar))]
     [RequireComponent(typeof(PlayerLook))]
+    [RequireComponent(typeof(PlayerIdentity))]
     [DefaultExecutionOrder(-8)] // Switch first, so combat sees the new item this frame.
     public class PlayerHotbarInput : NetworkBehaviour
     {
@@ -30,6 +31,7 @@ namespace SurvivalGame.Inventory
         private PlayerInventory _inventory;
         private PlayerHotbar _hotbar;
         private PlayerLook _look;
+        private PlayerIdentity _identity;
         private InputAction[] _slotActions;
         private InputAction _previousAction;
         private InputAction _nextAction;
@@ -43,6 +45,7 @@ namespace SurvivalGame.Inventory
             _inventory = GetComponent<PlayerInventory>();
             _hotbar = GetComponent<PlayerHotbar>();
             _look = GetComponent<PlayerLook>();
+            _identity = GetComponent<PlayerIdentity>();
 
             // One action per number key: Hotbar1, Hotbar2, and so on.
             _slotActions = new InputAction[_inventory.HotbarSize];
@@ -67,7 +70,7 @@ namespace SurvivalGame.Inventory
 
         private void SetActionsEnabled(bool isEnabled)
         {
-            if (!IsOwner)
+            if (!_identity.IsLocalHuman)
             {
                 return;
             }
@@ -95,7 +98,7 @@ namespace SurvivalGame.Inventory
 
         private void Update()
         {
-            if (!IsSpawned || !IsOwner || !_look.HasControl)
+            if (!IsSpawned || !_identity.IsLocalHuman || !_look.HasControl)
             {
                 return;
             }

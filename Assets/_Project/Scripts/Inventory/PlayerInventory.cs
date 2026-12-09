@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using SurvivalGame.Networking;
+using SurvivalGame.Player;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -70,7 +71,7 @@ namespace SurvivalGame.Inventory
             _hotbar.OnListChanged += HandleListChanged;
             _pouch.OnListChanged += HandleListChanged;
             ActivePlayers.Add(this);
-            if (IsOwner)
+            if (GetComponent<PlayerIdentity>().IsLocalHuman)
             {
                 Local = this;
             }

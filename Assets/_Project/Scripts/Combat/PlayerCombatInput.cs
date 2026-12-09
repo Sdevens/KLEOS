@@ -2,7 +2,6 @@ using SurvivalGame.Inventory;
 using SurvivalGame.Player;
 using Unity.Netcode;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace SurvivalGame.Combat
 {
@@ -14,11 +13,10 @@ namespace SurvivalGame.Combat
     [RequireComponent(typeof(PlayerLook))]
     [RequireComponent(typeof(Health))]
     [RequireComponent(typeof(PlayerHotbar))]
+    [RequireComponent(typeof(PlayerControls))]
     [DefaultExecutionOrder(-6)] // Just before PlayerCombat.
     public class PlayerCombatInput : NetworkBehaviour
     {
-        [SerializeField] private InputActionAsset _inputActions;
-
         [Tooltip("Holding attack longer than this charges a heavy attack, in seconds.")]
         [SerializeField, Min(0.05f)] private float _holdToCharge = 0.2f;
 
@@ -32,9 +30,7 @@ namespace SurvivalGame.Combat
         private PlayerLook _look;
         private Health _health;
         private PlayerHotbar _hotbar;
-        private InputAction _attackAction;
-        private InputAction _blockAction;
-        private InputAction _dodgeAction;
+        private PlayerControls _controls;
         private bool _isHoldingAttack;
         private bool _isHoldingBlock;
         private float _attackPressTime;
@@ -42,36 +38,16 @@ namespace SurvivalGame.Combat
         private float _lightBufferedUntil = float.NegativeInfinity;
         private float _dodgeBufferedUntil = float.NegativeInfinity;
 
+        /// <summary>How long attack must be held before a charge starts, in seconds.</summary>
+        public float HoldToCharge => _holdToCharge;
+
         private void Awake()
         {
             _combat = GetComponent<PlayerCombat>();
             _look = GetComponent<PlayerLook>();
             _health = GetComponent<Health>();
             _hotbar = GetComponent<PlayerHotbar>();
-
-            _attackAction = _inputActions.FindAction("Player/Attack", true);
-            _blockAction = _inputActions.FindAction("Player/Block", true);
-            _dodgeAction = _inputActions.FindAction("Player/Dodge", true);
-        }
-
-        public override void OnNetworkSpawn()
-        {
-            if (IsOwner)
-            {
-                _attackAction.Enable();
-                _blockAction.Enable();
-                _dodgeAction.Enable();
-            }
-        }
-
-        public override void OnNetworkDespawn()
-        {
-            if (IsOwner)
-            {
-                _attackAction.Disable();
-                _blockAction.Disable();
-                _dodgeAction.Disable();
-            }
+            _controls = GetComponent<PlayerControls>();
         }
 
         private void Update()
@@ -81,8 +57,8 @@ namespace SurvivalGame.Combat
                 return;
             }
 
-            // Ignore clicks while dead, or while the mouse is free (Escape was pressed).
-            if (_health.IsDead || !_look.HasControl)
+            // Ignore clicks while dead, during a countdown, or while the mouse is free.
+            if (_health.IsDead || !_look.HasControl || PlayerControls.Frozen)
             {
                 ForgetInput();
                 return;
@@ -104,7 +80,7 @@ namespace SurvivalGame.Combat
 
         private void UpdateDodge()
         {
-            if (_dodgeAction.WasPressedThisFrame())
+            if (_controls.Dodge.WasPressedThisFrame)
             {
                 _dodgeBufferedUntil = Time.time + _bufferTime;
             }
@@ -119,13 +95,13 @@ namespace SurvivalGame.Combat
 
         private void UpdateAttack()
         {
-            if (_attackAction.WasPressedThisFrame())
+            if (_controls.Attack.WasPressedThisFrame)
             {
                 _isHoldingAttack = true;
                 _attackPressTime = Time.time;
             }
 
-            if (_isHoldingAttack && !_attackAction.IsPressed())
+            if (_isHoldingAttack && !_controls.Attack.IsPressed)
             {
                 _isHoldingAttack = false;
                 if (_combat.Action != CombatAction.Charging)
@@ -152,12 +128,12 @@ namespace SurvivalGame.Combat
 
         private void UpdateBlock()
         {
-            if (_blockAction.WasPressedThisFrame())
+            if (_controls.Block.WasPressedThisFrame)
             {
                 _blockPressTime = Time.time;
             }
 
-            _isHoldingBlock = _blockAction.IsPressed();
+            _isHoldingBlock = _controls.Block.IsPressed;
 
             if (_isHoldingBlock && !_isHoldingAttack && _combat.Action == CombatAction.Idle)
             {

@@ -44,6 +44,9 @@ namespace SurvivalGame.Combat
             _current.OnValueChanged -= HandleValueChanged;
         }
 
+        /// <summary>Host only: while true, damage does nothing. Used by the developer god mode.</summary>
+        public bool PreventDamage { get; set; }
+
         /// <summary>Host only, before spawning: multiplies the maximum, for difficulty.</summary>
         public void ScaleMax(float scale)
         {
@@ -53,7 +56,7 @@ namespace SurvivalGame.Combat
         /// <summary>Host only.</summary>
         public void ApplyDamage(float damage)
         {
-            if (IsServer)
+            if (IsServer && !PreventDamage)
             {
                 _current.Value = Mathf.Max(0f, _current.Value - damage);
             }

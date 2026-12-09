@@ -1,0 +1,589 @@
+using SurvivalGame.AI;
+using SurvivalGame.Combat;
+using SurvivalGame.Inventory;
+using SurvivalGame.Loot;
+using SurvivalGame.Player;
+using SurvivalGame.SurvivalStats;
+using Unity.Netcode;
+using UnityEngine;
+
+namespace SurvivalGame.Bots
+{
+    /// <summary>
+    /// Decides what a bot does: loot, wander, fight the nearest rival, deal with a satyr in the
+    /// way, or run off and heal. Runs only on the host, and does nothing on a person's character.
+    /// </summary>
+    [RequireComponent(typeof(PlayerIdentity))]
+    [RequireComponent(typeof(PlayerControls))]
+    [RequireComponent(typeof(PlayerHotbar))]
+    [RequireComponent(typeof(PlayerInventory))]
+    [RequireComponent(typeof(PlayerInteractor))]
+    [RequireComponent(typeof(PlayerConsumables))]
+    [RequireComponent(typeof(Health))]
+    [RequireComponent(typeof(Quiver))]
+    [RequireComponent(typeof(BotBody))]
+    [RequireComponent(typeof(BotMelee))]
+    [RequireComponent(typeof(BotArcher))]
+    [DefaultExecutionOrder(-20)] // Press the buttons before anything reads them this frame.
+    public class BotBrain : NetworkBehaviour
+    {
+        private enum Goal
+        {
+            Idle,
+            Fight,
+            Retreat,
+            Heal,
+            Loot,
+            Roam,
+        }
+
+        [Header("Difficulty")]
+        [SerializeField] private BotSkill _easy =
+            new BotSkill(0.55f, 5f, 0.05f, 0.25f, 0.1f, 240f, 0.9f, 0.1f, 0.65f, 0.1f, false);
+        [SerializeField] private BotSkill _normal =
+            new BotSkill(0.3f, 2.5f, 0.2f, 0.4f, 0.2f, 420f, 0.45f, 0.2f, 0.9f, 0.6f, false);
+        [SerializeField] private BotSkill _hard =
+            new BotSkill(0.12f, 0.8f, 0.5f, 0.3f, 0.18f, 720f, 0.15f, 0.25f, 1f, 0.95f, true);
+
+        [Header("Senses (meters)")]
+        [SerializeField, Min(0f)] private float _sightRange = 25f;
+        [Tooltip("Enemies this close are noticed even from behind a wall.")]
+        [SerializeField, Min(0f)] private float _hearingRange = 5f;
+        [Tooltip("A satyr this close is in the way and gets attacked.")]
+        [SerializeField, Min(0f)] private float _mobRange = 5f;
+        [SerializeField, Min(0f)] private float _lootRange = 40f;
+        [Tooltip("Early in a round, with no bow, it loots first if every rival is further than this.")]
+        [SerializeField, Min(0f)] private float _lootFirstDistance = 14f;
+        [SerializeField] private LayerMask _sightMask = 1;
+
+        [Header("Choices")]
+        [Tooltip("Uses the bow beyond this distance, the sword inside it, in meters.")]
+        [SerializeField, Min(0f)] private float _bowRange = 8f;
+        [Tooltip("Runs away below this fraction of health.")]
+        [SerializeField, Range(0f, 1f)] private float _retreatHealth = 0.3f;
+        [Tooltip("Longest it runs before turning to fight again, in seconds.")]
+        [SerializeField, Min(0f)] private float _retreatTime = 5f;
+        [SerializeField, Min(0f)] private float _retreatCooldown = 10f;
+        [Tooltip("Drinks a healing item below this fraction of health, when it is safe.")]
+        [SerializeField, Range(0f, 1f)] private float _healHealth = 0.65f;
+        [Tooltip("This long into a round it stops waiting around and goes looking for rivals, in seconds.")]
+        [SerializeField, Min(0f)] private float _huntAfter = 25f;
+        [Tooltip("The arena it roams, as a distance from the middle, in meters.")]
+        [SerializeField, Min(5f)] private float _roamRadius = 30f;
+        [SerializeField, Min(0.05f)] private float _thinkInterval = 0.2f;
+
+        private PlayerIdentity _identity;
+        private PlayerControls _controls;
+        private PlayerHotbar _hotbar;
+        private PlayerInventory _inventory;
+        private PlayerInteractor _interactor;
+        private PlayerConsumables _consumables;
+        private Health _health;
+        private Quiver _quiver;
+        private BotBody _body;
+        private BotMelee _melee;
+        private BotArcher _archer;
+
+        private BotDifficulty _difficulty = BotDifficulty.Normal;
+        private Goal _goal;
+        private HitTarget _enemy;
+        private IInteractable _loot;
+        private Vector3 _roamPoint;
+        private float _nextThink;
+        private float _activeSince;
+        private float _retreatUntil;
+        private float _nextRetreat;
+        private float _giveUpLootAt;
+        private float _nextRoam;
+        private IInteractable _ignoredLoot;
+        private bool _isUsingBow;
+
+        /// <summary>Host only: set by the match. Bots rest while it is false.</summary>
+        public bool RoundActive { get; set; }
+
+        /// <summary>Host only: lets a bot act outside a round, for developer testing.</summary>
+        public bool ActsOutsideRounds { get; set; }
+
+        private BotSkill Skill => _difficulty switch
+        {
+            BotDifficulty.Easy => _easy,
+            BotDifficulty.Hard => _hard,
+            _ => _normal,
+        };
+
+        private void Awake()
+        {
+            _identity = GetComponent<PlayerIdentity>();
+            _controls = GetComponent<PlayerControls>();
+            _hotbar = GetComponent<PlayerHotbar>();
+            _inventory = GetComponent<PlayerInventory>();
+            _interactor = GetComponent<PlayerInteractor>();
+            _consumables = GetComponent<PlayerConsumables>();
+            _health = GetComponent<Health>();
+            _quiver = GetComponent<Quiver>();
+            _body = GetComponent<BotBody>();
+            _melee = GetComponent<BotMelee>();
+            _archer = GetComponent<BotArcher>();
+        }
+
+        /// <summary>Host only.</summary>
+        public void SetDifficulty(BotDifficulty difficulty)
+        {
+            _difficulty = difficulty;
+        }
+
+        private void Update()
+        {
+            if (!IsSpawned || !IsServer || !_identity.IsBot)
+            {
+                return;
+            }
+
+            if (_health.IsDead || PlayerControls.Frozen || !(RoundActive || ActsOutsideRounds))
+            {
+                Rest();
+                return;
+            }
+
+            if (Time.time >= _nextThink)
+            {
+                _nextThink = Time.time + _thinkInterval;
+                Think();
+            }
+
+            Act();
+        }
+
+        private void Rest()
+        {
+            _goal = Goal.Idle;
+            _enemy = null;
+            _loot = null;
+            _activeSince = Time.time;
+            _retreatUntil = 0f;
+            _nextRetreat = 0f;
+            _melee.Stop();
+            _archer.Stop();
+            _body.Stop();
+            _controls.ReleaseAll();
+        }
+
+        // ---------- Deciding ----------
+
+        private void Think()
+        {
+            HitTarget rival = FindRival(_sightRange, true);
+            HitTarget mob = FindMob();
+
+            // A satyr right here matters more than a rival further away.
+            HitTarget threat = rival;
+            if (mob != null && (rival == null || Distance(mob) < Distance(rival)))
+            {
+                threat = mob;
+            }
+
+            if (ShouldRetreat(threat))
+            {
+                SetGoal(Goal.Retreat, threat);
+            }
+            else if (threat != null && !WouldRatherLoot(threat))
+            {
+                SetGoal(Goal.Fight, threat);
+            }
+            else if (_health.Normalized < _healHealth && FindHealingSlot() >= 0 && !_consumables.IsHealing)
+            {
+                SetGoal(Goal.Heal, null);
+            }
+            else if (TryChooseLoot())
+            {
+                SetGoal(Goal.Loot, null);
+            }
+            else
+            {
+                // Late in a round, head for whoever is left so it can't stall.
+                bool isHunting = Time.time - _activeSince >= _huntAfter;
+                SetGoal(Goal.Roam, isHunting ? FindRival(float.MaxValue, false) : null);
+            }
+        }
+
+        // Gearing up beats picking a fight with someone still far away.
+        private bool WouldRatherLoot(HitTarget threat)
+        {
+            return threat is PlayerHitTarget && Distance(threat) > _lootFirstDistance &&
+                Time.time - _activeSince < _huntAfter && _health.Normalized >= 1f &&
+                FindWeaponSlot(WeaponType.Bow) < 0 && TryChooseLoot() &&
+                Vector3.Distance(transform.position, _loot.Transform.position) < _lootRange * 0.5f;
+        }
+
+        private void SetGoal(Goal goal, HitTarget enemy)
+        {
+            if (goal != _goal)
+            {
+                // Let go of whatever the last goal was holding.
+                _melee.Stop();
+                _archer.Stop();
+                _controls.ReleaseAll();
+                _goal = goal;
+            }
+
+            _enemy = enemy;
+        }
+
+        private bool ShouldRetreat(HitTarget threat)
+        {
+            if (threat == null || _health.Normalized >= _retreatHealth)
+            {
+                return false;
+            }
+
+            if (_goal == Goal.Retreat)
+            {
+                return Time.time < _retreatUntil;
+            }
+
+            if (Time.time < _nextRetreat)
+            {
+                return false;
+            }
+
+            _retreatUntil = Time.time + _retreatTime;
+            _nextRetreat = _retreatUntil + _retreatCooldown;
+            return true;
+        }
+
+        // ---------- Doing ----------
+
+        private void Act()
+        {
+            switch (_goal)
+            {
+                case Goal.Fight:
+                    Fight();
+                    break;
+                case Goal.Retreat:
+                    Retreat();
+                    break;
+                case Goal.Heal:
+                    _body.Stop();
+                    Drink();
+                    break;
+                case Goal.Loot:
+                    Loot();
+                    break;
+                case Goal.Roam:
+                    Roam();
+                    break;
+                default:
+                    _body.Stop();
+                    break;
+            }
+        }
+
+        private void Fight()
+        {
+            if (!IsAlive(_enemy))
+            {
+                _nextThink = 0f;
+                _body.Stop();
+                return;
+            }
+
+            // A little slack stops it flickering between weapons at the boundary.
+            float switchAt = _isUsingBow ? _bowRange * 0.7f : _bowRange;
+            int bow = FindWeaponSlot(WeaponType.Bow);
+            int sword = FindWeaponSlot(WeaponType.Sword);
+            bool wantsBow = bow >= 0 && _quiver.HasArrows &&
+                (sword < 0 || Distance(_enemy) > switchAt && CanSee(_enemy));
+
+            if (wantsBow != _isUsingBow)
+            {
+                _melee.Stop();
+                _archer.Stop();
+                _isUsingBow = wantsBow;
+            }
+
+            int slot = wantsBow ? bow : sword;
+            if (slot >= 0 && _hotbar.SelectedSlot != slot)
+            {
+                _hotbar.Select(slot);
+            }
+
+            if (wantsBow)
+            {
+                if (_hotbar.Current == WeaponType.Bow)
+                {
+                    _archer.Shoot(_enemy, Skill);
+                }
+            }
+            else
+            {
+                _melee.Fight(_enemy, Skill);
+            }
+        }
+
+        private void Retreat()
+        {
+            if (!IsAlive(_enemy))
+            {
+                _nextThink = 0f;
+                _body.Stop();
+                return;
+            }
+
+            Vector3 away = transform.position - _enemy.LatestPosition;
+            away.y = 0f;
+
+            // Far enough to risk a drink.
+            if (away.magnitude > 9f && FindHealingSlot() >= 0 && !_consumables.IsHealing)
+            {
+                _body.Stop();
+                Drink();
+                return;
+            }
+
+            Vector3 direction = away.normalized;
+
+            // Against the edge of the arena, slide around it instead.
+            if (!BotBody.TryFindGround(transform.position + direction * 6f, 2f, out Vector3 goal))
+            {
+                direction = Vector3.Cross(Vector3.up, direction);
+                BotBody.TryFindGround(transform.position + direction * 6f, 4f, out goal);
+            }
+
+            Vector3 heading = _body.MoveTo(goal, true);
+            _body.Face(heading, Skill.TurnSpeed);
+        }
+
+        private void Drink()
+        {
+            int slot = FindHealingSlot();
+            if (slot < 0)
+            {
+                return;
+            }
+
+            if (_hotbar.SelectedSlot != slot)
+            {
+                _hotbar.Select(slot);
+            }
+            else if (!_consumables.IsHealing)
+            {
+                _controls.Attack.Tap();
+            }
+        }
+
+        private void Loot()
+        {
+            if (!IsStillThere(_loot))
+            {
+                _nextThink = 0f;
+                _body.Stop();
+                return;
+            }
+
+            // Something unreachable is given up on for a while.
+            if (Time.time >= _giveUpLootAt)
+            {
+                _ignoredLoot = _loot;
+                _loot = null;
+                return;
+            }
+
+            Vector3 target = _loot.Transform.position;
+            Vector3 offset = target - transform.position;
+            float reach = _interactor.Range * 0.8f;
+            bool isWalkOver = _loot is ItemPickup pickup && !pickup.Item.UsesHotbar;
+            offset.y = 0f;
+
+            if (isWalkOver || offset.magnitude > reach)
+            {
+                Vector3 heading = _body.MoveTo(target, offset.magnitude > 8f);
+                _body.Face(heading, Skill.TurnSpeed);
+                return;
+            }
+
+            _body.Stop();
+            _body.Face(offset, Skill.TurnSpeed);
+            _interactor.Use(_loot);
+            _loot = null;
+            _nextThink = Time.time + 0.5f;
+        }
+
+        private void Roam()
+        {
+            Vector3 goal;
+            if (_enemy != null && IsAlive(_enemy))
+            {
+                goal = _enemy.LatestPosition;
+            }
+            else
+            {
+                if (Time.time >= _nextRoam || (transform.position - _roamPoint).sqrMagnitude < 4f)
+                {
+                    _nextRoam = Time.time + 8f;
+                    Vector2 random = Random.insideUnitCircle * _roamRadius;
+                    BotBody.TryFindGround(new Vector3(random.x, 0f, random.y), 6f, out _roamPoint);
+                }
+
+                goal = _roamPoint;
+            }
+
+            Vector3 heading = _body.MoveTo(goal, _enemy != null && Distance(_enemy) > 15f);
+            _body.Face(heading, Skill.TurnSpeed);
+        }
+
+        // ---------- Looking around ----------
+
+        private HitTarget FindRival(float range, bool mustNotice)
+        {
+            HitTarget best = null;
+            float bestDistance = range;
+
+            foreach (PlayerIdentity other in PlayerIdentity.All)
+            {
+                PlayerHitTarget target = other.Parts.HitTarget;
+                if (!_identity.IsEnemyOf(other) || !IsAlive(target))
+                {
+                    continue;
+                }
+
+                float distance = Distance(target);
+                if (distance < bestDistance && (!mustNotice || distance <= _hearingRange || CanSee(target)))
+                {
+                    best = target;
+                    bestDistance = distance;
+                }
+            }
+
+            return best;
+        }
+
+        private HitTarget FindMob()
+        {
+            HitTarget best = null;
+            float bestDistance = _mobRange;
+
+            foreach (HitTarget target in HitTarget.All)
+            {
+                if (target is MobHitTarget && IsAlive(target) && Distance(target) < bestDistance && CanSee(target))
+                {
+                    best = target;
+                    bestDistance = Distance(target);
+                }
+            }
+
+            return best;
+        }
+
+        private bool TryChooseLoot()
+        {
+            IInteractable best = null;
+            float bestDistance = _lootRange;
+
+            foreach (IInteractable candidate in PlayerInteractor.All)
+            {
+                if (candidate == _ignoredLoot || !IsWanted(candidate))
+                {
+                    continue;
+                }
+
+                float distance = Vector3.Distance(transform.position, candidate.Transform.position);
+                if (distance < bestDistance)
+                {
+                    best = candidate;
+                    bestDistance = distance;
+                }
+            }
+
+            if (best != _loot)
+            {
+                _loot = best;
+                _giveUpLootAt = Time.time + 4f + bestDistance / 3f;
+            }
+
+            return best != null;
+        }
+
+        // Chests, a weapon it lacks, healing it has room for, and arrows if it has a bow.
+        private bool IsWanted(IInteractable candidate)
+        {
+            if (candidate is LootChest chest)
+            {
+                return chest.CanInteract;
+            }
+
+            if (!(candidate is ItemPickup pickup) || !pickup.IsSpawned || pickup.Item == null)
+            {
+                return false;
+            }
+
+            ItemDefinition item = pickup.Item;
+            switch (item.Type)
+            {
+                case ItemType.Weapon:
+                    return FindWeaponSlot(item.WeaponType) < 0 && _inventory.HasRoom(item);
+                case ItemType.Consumable:
+                    return _inventory.HasRoom(item);
+                case ItemType.Ammo:
+                    return FindWeaponSlot(WeaponType.Bow) >= 0 && _quiver.Count < 15 && _inventory.HasRoom(item);
+                default:
+                    return false;
+            }
+        }
+
+        private static bool IsStillThere(IInteractable loot)
+        {
+            if (!(loot is NetworkBehaviour behaviour) || behaviour == null || !behaviour.IsSpawned)
+            {
+                return false;
+            }
+
+            return loot is ItemPickup pickup ? pickup.Item != null && pickup.Count > 0 : loot.CanInteract;
+        }
+
+        private int FindWeaponSlot(WeaponType type)
+        {
+            for (int i = 0; i < _inventory.HotbarSize; i++)
+            {
+                ItemDefinition item = _inventory.GetItem(i);
+                if (item != null && item.Type == ItemType.Weapon && item.WeaponType == type)
+                {
+                    return i;
+                }
+            }
+
+            return -1;
+        }
+
+        private int FindHealingSlot()
+        {
+            for (int i = 0; i < _inventory.HotbarSize; i++)
+            {
+                ItemDefinition item = _inventory.GetItem(i);
+                if (item != null && item.Type == ItemType.Consumable)
+                {
+                    return i;
+                }
+            }
+
+            return -1;
+        }
+
+        private static bool IsAlive(HitTarget target)
+        {
+            return target != null && target.IsSpawned && !target.Health.IsDead;
+        }
+
+        private float Distance(HitTarget target)
+        {
+            return Vector3.Distance(transform.position, target.LatestPosition);
+        }
+
+        private bool CanSee(HitTarget target)
+        {
+            Vector3 eyes = transform.position + Vector3.up * 1.6f;
+            Vector3 chest = target.LatestPosition + Vector3.up * (target.Height * 0.7f);
+            return !Physics.Linecast(eyes, chest, _sightMask, QueryTriggerInteraction.Ignore);
+        }
+    }
+}

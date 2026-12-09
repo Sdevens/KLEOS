@@ -1,7 +1,6 @@
 using SurvivalGame.Player;
 using Unity.Netcode;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace SurvivalGame.Combat
 {
@@ -10,43 +9,20 @@ namespace SurvivalGame.Combat
     /// </summary>
     [RequireComponent(typeof(PlayerBow))]
     [RequireComponent(typeof(PlayerLook))]
+    [RequireComponent(typeof(PlayerControls))]
     [DefaultExecutionOrder(-7)] // Before PlayerBow.
     public class PlayerBowInput : NetworkBehaviour
     {
-        [SerializeField] private InputActionAsset _inputActions;
-
         private PlayerBow _bow;
         private PlayerLook _look;
-        private InputAction _drawAction;
-        private InputAction _aimAction;
+        private PlayerControls _controls;
         private bool _wantsDraw;
 
         private void Awake()
         {
             _bow = GetComponent<PlayerBow>();
             _look = GetComponent<PlayerLook>();
-
-            // The same buttons as sword attack and block; which one applies depends on the weapon.
-            _drawAction = _inputActions.FindAction("Player/Attack", true);
-            _aimAction = _inputActions.FindAction("Player/Block", true);
-        }
-
-        public override void OnNetworkSpawn()
-        {
-            if (IsOwner)
-            {
-                _drawAction.Enable();
-                _aimAction.Enable();
-            }
-        }
-
-        public override void OnNetworkDespawn()
-        {
-            if (IsOwner)
-            {
-                _drawAction.Disable();
-                _aimAction.Disable();
-            }
+            _controls = GetComponent<PlayerControls>();
         }
 
         private void Update()
@@ -56,8 +32,8 @@ namespace SurvivalGame.Combat
                 return;
             }
 
-            // Escape frees the mouse, which also lowers the bow.
-            if (!_look.HasControl)
+            // Escape frees the mouse, which also lowers the bow. So does a countdown.
+            if (!_look.HasControl || PlayerControls.Frozen)
             {
                 _wantsDraw = false;
                 _bow.SetAimHeld(false);
@@ -65,14 +41,15 @@ namespace SurvivalGame.Combat
                 return;
             }
 
-            _bow.SetAimHeld(_aimAction.IsPressed());
+            // The same buttons as sword attack and block; which one applies depends on the weapon.
+            _bow.SetAimHeld(_controls.Block.IsPressed);
 
-            if (_drawAction.WasPressedThisFrame())
+            if (_controls.Attack.WasPressedThisFrame)
             {
                 _wantsDraw = true;
             }
 
-            if (!_drawAction.IsPressed())
+            if (!_controls.Attack.IsPressed)
             {
                 _wantsDraw = false;
                 _bow.Release();

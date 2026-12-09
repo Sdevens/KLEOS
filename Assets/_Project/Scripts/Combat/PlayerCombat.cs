@@ -103,6 +103,12 @@ namespace SurvivalGame.Combat
             ? Mathf.Clamp01(_elapsed / _weapon.FullChargeTime)
             : 0f;
 
+        /// <summary>Where the current attack's blade is, from 0 (start of swing) to 1 (end).</summary>
+        public void GetBlade(float t, out Vector3 hand, out Vector3 tip)
+        {
+            _sweep.GetBlade(_weapon, CurrentAttack, t, transform.position, transform.rotation, out hand, out tip);
+        }
+
         private void Awake()
         {
             _controller = GetComponent<PlayerController>();
@@ -228,6 +234,17 @@ namespace SurvivalGame.Combat
                 };
                 Begin(data);
                 ForceActionRpc(data);
+            }
+        }
+
+        /// <summary>Host only: drops whatever this fighter was doing, for a new round.</summary>
+        public void ResetAction()
+        {
+            if (IsServer)
+            {
+                _nextLight = 0;
+                Begin(default);
+                ForceActionRpc(default);
             }
         }
 

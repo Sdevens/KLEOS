@@ -11,6 +11,7 @@ namespace SurvivalGame.Player
     /// Announces when the player controlled by this computer appears, so the camera and
     /// on-screen bars can attach to that player and ignore everyone else's.
     /// </summary>
+    [RequireComponent(typeof(PlayerIdentity))]
     public class LocalPlayer : NetworkBehaviour
     {
         [Tooltip("The point the camera follows.")]
@@ -48,7 +49,7 @@ namespace SurvivalGame.Player
         // Runs after every script on the player has finished its own spawn setup.
         protected override void OnNetworkPostSpawn()
         {
-            if (IsOwner)
+            if (GetComponent<PlayerIdentity>().IsLocalHuman)
             {
                 Spawned?.Invoke(this);
             }
@@ -56,7 +57,7 @@ namespace SurvivalGame.Player
 
         public override void OnNetworkDespawn()
         {
-            if (IsOwner)
+            if (GetComponent<PlayerIdentity>().IsLocalHuman)
             {
                 Despawned?.Invoke();
             }

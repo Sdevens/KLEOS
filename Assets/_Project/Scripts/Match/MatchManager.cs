@@ -1,0 +1,372 @@
+using System;
+using System.Collections.Generic;
+using SurvivalGame.AI;
+using SurvivalGame.Bots;
+using SurvivalGame.Combat;
+using SurvivalGame.Inventory;
+using SurvivalGame.Loot;
+using SurvivalGame.Player;
+using Unity.Collections;
+using Unity.Netcode;
+using UnityEngine;
+
+namespace SurvivalGame.Match
+{
+    /// <summary>
+    /// The rules of a round: lobby, countdown, last player standing, winner. The host runs it
+    /// and everyone is told the state.
+    /// </summary>
+    [RequireComponent(typeof(BotSpawner))]
+    public class MatchManager : NetworkBehaviour
+    {
+        [SerializeField, Min(0f)] private float _countdownSeconds = 3f;
+        [Tooltip("Players needed to start a round, bots included.")]
+        [SerializeField, Min(1)] private int _minPlayers = 2;
+        [Tooltip("Rounds start with players spread around a circle of this radius, in meters.")]
+        [SerializeField, Min(5f)] private float _roundSpawnRadius = 22f;
+        [Tooltip("Waits this long after the second-to-last death, so a trade counts as a draw, in seconds.")]
+        [SerializeField, Min(0f)] private float _decisionDelay = 0.6f;
+
+        private readonly NetworkVariable<MatchState> _state = new NetworkVariable<MatchState>();
+        private readonly NetworkVariable<byte> _countdown = new NetworkVariable<byte>();
+        private readonly NetworkVariable<byte> _alive = new NetworkVariable<byte>();
+        private readonly NetworkVariable<byte> _total = new NetworkVariable<byte>();
+        private readonly NetworkVariable<FixedString32Bytes> _winnerName = new NetworkVariable<FixedString32Bytes>();
+        private readonly NetworkVariable<ulong> _winnerId = new NetworkVariable<ulong>();
+
+        // Host only: who started this round.
+        private readonly HashSet<PlayerIdentity> _contestants = new HashSet<PlayerIdentity>();
+
+        private BotSpawner _bots;
+        private float _countdownEnds;
+        private float _decideAt;
+
+        /// <summary>The match in the current game, or null.</summary>
+        public static MatchManager Instance { get; private set; }
+
+        /// <summary>Raised on every computer when the state changes.</summary>
+        public event Action StateChanged;
+
+        public MatchState State => _state.Value;
+
+        /// <summary>Whole seconds left before the round begins.</summary>
+        public int Countdown => _countdown.Value;
+
+        public int AliveCount => _alive.Value;
+
+        public int ContestantCount => _total.Value;
+
+        /// <summary>The winner's name, or empty for a draw.</summary>
+        public string WinnerName => _winnerName.Value.ToString();
+
+        /// <summary>True if this computer's own player won.</summary>
+        public bool LocalPlayerWon => State == MatchState.Finished && !_winnerName.Value.IsEmpty &&
+            NetworkManager.LocalClient.PlayerObject != null &&
+            NetworkManager.LocalClient.PlayerObject.NetworkObjectId == _winnerId.Value;
+
+        public BotSpawner Bots => _bots;
+
+        public int MinPlayers => _minPlayers;
+
+        /// <summary>Host only.</summary>
+        public bool CanStart => IsSpawned && IsServer && PlayerIdentity.All.Count >= _minPlayers &&
+            (State == MatchState.Lobby || State == MatchState.Finished);
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            Instance = null;
+        }
+
+        private void Awake()
+        {
+            _bots = GetComponent<BotSpawner>();
+        }
+
+        public override void OnNetworkSpawn()
+        {
+            Instance = this;
+            _state.OnValueChanged += HandleStateChanged;
+            if (IsServer)
+            {
+                _state.Value = MatchState.Lobby;
+                MobSpawner.Paused = false;
+            }
+
+            ApplyState();
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            _state.OnValueChanged -= HandleStateChanged;
+            _bots.Clear();
+            _contestants.Clear();
+            PlayerControls.Frozen = false;
+            MobSpawner.Paused = false;
+            if (Instance == this)
+            {
+                Instance = null;
+            }
+        }
+
+        /// <summary>Host only: resets the arena and counts down to a new round.</summary>
+        public void StartRound()
+        {
+            if (!CanStart)
+            {
+                return;
+            }
+
+            ClearArena();
+            MobSpawner.Paused = true;
+
+            List<PlayerIdentity> players = new List<PlayerIdentity>(PlayerIdentity.All);
+            Shuffle(players);
+
+            _contestants.Clear();
+            for (int i = 0; i < players.Count; i++)
+            {
+                _contestants.Add(players[i]);
+                PlacePlayer(players[i], i, players.Count);
+            }
+
+            _alive.Value = (byte)players.Count;
+            _total.Value = (byte)players.Count;
+            _winnerName.Value = default;
+            _decideAt = 0f;
+            _countdownEnds = Time.time + _countdownSeconds;
+            _countdown.Value = (byte)Mathf.CeilToInt(_countdownSeconds);
+            _state.Value = MatchState.Countdown;
+        }
+
+        /// <summary>Host only: everyone back on their feet, free to practise.</summary>
+        public void ReturnToLobby()
+        {
+            if (!IsSpawned || !IsServer)
+            {
+                return;
+            }
+
+            ClearArena();
+            _contestants.Clear();
+            MobSpawner.Paused = false;
+
+            int index = 0;
+            foreach (PlayerIdentity player in PlayerIdentity.All)
+            {
+                PlacePlayer(player, index++, PlayerIdentity.All.Count);
+                player.GetComponent<PlayerRespawn>().AutoRespawn = true;
+                player.GetComponent<PlayerHitTarget>().Protect(1f);
+            }
+
+            _state.Value = MatchState.Lobby;
+        }
+
+        /// <summary>Host only: counts a late arrival in the current round. Developer tools use this.</summary>
+        public void Enlist(PlayerIdentity player)
+        {
+            if (IsServer && (State == MatchState.Countdown || State == MatchState.Playing) &&
+                _contestants.Add(player))
+            {
+                player.GetComponent<PlayerRespawn>().AutoRespawn = false;
+                _total.Value++;
+            }
+        }
+
+        private void Update()
+        {
+            if (!IsSpawned || !IsServer)
+            {
+                return;
+            }
+
+            foreach (BotBrain bot in _bots.Bots)
+            {
+                if (bot != null)
+                {
+                    bot.RoundActive = State == MatchState.Playing;
+                }
+            }
+
+            if (State == MatchState.Countdown)
+            {
+                UpdateCountdown();
+            }
+            else if (State == MatchState.Playing)
+            {
+                UpdateRound();
+            }
+        }
+
+        private void UpdateCountdown()
+        {
+            float left = _countdownEnds - Time.time;
+            _countdown.Value = (byte)Mathf.Max(0, Mathf.CeilToInt(left));
+            if (left > 0f)
+            {
+                return;
+            }
+
+            foreach (PlayerIdentity player in PlayerIdentity.All)
+            {
+                player.GetComponent<PlayerHitTarget>().Protect(0f);
+            }
+
+            MobSpawner.Paused = false;
+            _state.Value = MatchState.Playing;
+        }
+
+        private void UpdateRound()
+        {
+            int alive = 0;
+            PlayerIdentity survivor = null;
+
+            foreach (PlayerIdentity player in PlayerIdentity.All)
+            {
+                // Someone who arrives mid-round watches until the next one.
+                if (!_contestants.Contains(player))
+                {
+                    SitOut(player);
+                    continue;
+                }
+
+                if (!player.Parts.Health.IsDead)
+                {
+                    alive++;
+                    survivor = player;
+                }
+            }
+
+            _alive.Value = (byte)alive;
+
+            if (alive > 1)
+            {
+                _decideAt = 0f;
+                return;
+            }
+
+            if (_decideAt <= 0f)
+            {
+                _decideAt = Time.time + _decisionDelay;
+            }
+
+            if (Time.time >= _decideAt)
+            {
+                Finish(survivor);
+            }
+        }
+
+        private void Finish(PlayerIdentity winner)
+        {
+            if (winner != null)
+            {
+                _winnerName.Value = winner.DisplayName;
+                _winnerId.Value = winner.NetworkObjectId;
+
+                // Nothing can steal the win now.
+                winner.GetComponent<PlayerHitTarget>().Protect(float.PositiveInfinity);
+            }
+
+            MobSpawner.Paused = true;
+            DespawnMobs();
+            _state.Value = MatchState.Finished;
+        }
+
+        private static void SitOut(PlayerIdentity player)
+        {
+            Health health = player.Parts.Health;
+            if (!health.IsDead)
+            {
+                // Set before dying, so they don't come back during this round.
+                player.GetComponent<PlayerRespawn>().AutoRespawn = false;
+
+                // Taken first, so a late arrival doesn't leave free loot behind.
+                player.Parts.Inventory.TakeEverything();
+                health.PreventDamage = false;
+                health.ApplyDamage(health.Max);
+            }
+        }
+
+        private void PlacePlayer(PlayerIdentity player, int index, int count)
+        {
+            Quaternion around = Quaternion.Euler(0f, index * 360f / count, 0f);
+            Vector3 position = around * Vector3.back * _roundSpawnRadius;
+            if (BotBody.TryFindGround(position, 6f, out Vector3 ground))
+            {
+                position = ground;
+            }
+
+            PlayerRespawn respawn = player.GetComponent<PlayerRespawn>();
+            respawn.AutoRespawn = false;
+            respawn.Revive(position, Quaternion.LookRotation(-new Vector3(position.x, 0f, position.z)));
+            player.GetComponent<PlayerHitTarget>().Protect(float.PositiveInfinity);
+        }
+
+        // Removes loot and mobs and shuts the chests, so every round starts the same.
+        private void ClearArena()
+        {
+            List<ItemPickup> pickups = new List<ItemPickup>();
+            foreach (IInteractable interactable in PlayerInteractor.All)
+            {
+                if (interactable is ItemPickup pickup)
+                {
+                    pickups.Add(pickup);
+                }
+            }
+
+            foreach (ItemPickup pickup in pickups)
+            {
+                pickup.NetworkObject.Despawn();
+            }
+
+            foreach (LootChest chest in LootChest.All)
+            {
+                chest.Close();
+            }
+
+            DespawnMobs();
+            foreach (MobSpawner spawner in MobSpawner.All)
+            {
+                spawner.Restart();
+            }
+        }
+
+        private static void DespawnMobs()
+        {
+            List<MobHitTarget> mobs = new List<MobHitTarget>();
+            foreach (HitTarget target in HitTarget.All)
+            {
+                if (target is MobHitTarget mob)
+                {
+                    mobs.Add(mob);
+                }
+            }
+
+            foreach (MobHitTarget mob in mobs)
+            {
+                mob.NetworkObject.Despawn();
+            }
+        }
+
+        private static void Shuffle(List<PlayerIdentity> players)
+        {
+            for (int i = players.Count - 1; i > 0; i--)
+            {
+                int j = UnityEngine.Random.Range(0, i + 1);
+                (players[i], players[j]) = (players[j], players[i]);
+            }
+        }
+
+        private void HandleStateChanged(MatchState previous, MatchState current)
+        {
+            ApplyState();
+        }
+
+        private void ApplyState()
+        {
+            PlayerControls.Frozen = State == MatchState.Countdown;
+            _bots.MayGiveUpSeats = State == MatchState.Lobby || State == MatchState.Finished;
+            StateChanged?.Invoke();
+        }
+    }
+}

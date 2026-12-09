@@ -131,7 +131,7 @@ namespace SurvivalGame.UI
             }
 
             _panel.SetActive(isOpen);
-            _look.SetMenuOpen(isOpen);
+            _look.SetMenuOpen(this, isOpen);
             _hovered = null;
             _split = null;
             StopDragging();

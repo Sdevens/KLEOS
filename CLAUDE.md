@@ -9,6 +9,22 @@ KLEOS (working title) is a third-person PvP survival brawler with hostile mobs, 
 - Loot quality rises each stage.
 - Solo mode (player vs mobs) has more and tougher mobs and escalating difficulty.
 - 1v1 must play well.
+- v1 is solo only: no teams or duos. Don't build anything that blocks teams later (`PlayerIdentity.IsEnemyOf` is the one place that decides who may fight).
+
+## Match rules (built)
+- `Scripts/Match/MatchManager` (on the `Match` object in Sandbox, host-run): Lobby, Countdown, Playing, Finished. No respawns during a round; last standing wins; a trade is a draw. The arena resets each round.
+- The lobby panel (`Scripts/UI/MatchHud`, M key) lets the host set bot difficulty, add or remove bots, start, play again or return to the lobby. In the lobby the dead respawn, for practice.
+- Eliminated players spectate (`Scripts/CameraRig/SpectatorCamera`).
+
+## Bot players (built)
+- `Scripts/Bots`: a bot is the real Player prefab, spawned by the host (`BotSpawner`) and owned by it. Bots count as players for winning. Later they fill empty lobby seats.
+- `BotBrain` decides (loot, roam, fight, retreat and heal, deal with satyrs); `BotBody`, `BotMelee` and `BotArcher` act. Difficulty numbers (`BotSkill`: reaction, aim error, parry chance and more) are on the Player prefab's Bot Brain.
+- Bots only press the buttons in `PlayerControls`, the same ones a person's keys feed. Any new ability must read its input from `PlayerControls`, and bots should be taught to use it.
+- A bot is owned by the host, so `IsOwner` is not "the person at this screen". Use `PlayerIdentity.IsLocalHuman` for camera, UI, cursor and keyboard code.
+
+## Developer tools (built)
+- F1 panel (`Scripts/DevTools`), editor and development builds only: spawn bot, spawn satyr, give item, refill health and stamina, god mode, 0.25x slow motion, show hitboxes. Changes to the game are host only.
+- Add a tool here when a new feature would be hard to test alone.
 
 ## Players
 Up to 8 per room for v1 (friends via join code). Do not hard-code limits that block 16 later.
@@ -35,7 +51,9 @@ Three spell slots (attack, heal, tactical) learned at god shrines each match.
 Two slots in, one result out. Recipes always visible.
 
 ## Testing
-Use Multiplayer Play Mode to test with multiple players in one editor.
+- I develop and test solo, with no other people available. Build tools so one person can test everything.
+- Test alone with bots (Host, Fill to 4, Start round).
+- Use Multiplayer Play Mode to test with multiple players in one editor.
 
 ## Code style
 - C#, one class per file.

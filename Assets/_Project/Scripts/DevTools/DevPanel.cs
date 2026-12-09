@@ -1,0 +1,263 @@
+using SurvivalGame.AI;
+using SurvivalGame.Bots;
+using SurvivalGame.Combat;
+using SurvivalGame.Inventory;
+using SurvivalGame.Match;
+using SurvivalGame.Player;
+using Unity.Collections;
+using Unity.Netcode;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace SurvivalGame.DevTools
+{
+    /// <summary>
+    /// The F1 developer panel, for testing alone. It creates itself, so there is nothing to set
+    /// up, and it only exists in the editor and development builds. Everything that changes the
+    /// game is host only.
+    /// </summary>
+    public class DevPanel : MonoBehaviour
+    {
+        private const string TimeMessage = "KleosDevTimeScale";
+        private const float SlowScale = 0.25f;
+        private const float Width = 300f;
+
+        // The screen height the panel is laid out for; it scales with taller screens.
+        private const float ReferenceHeight = 800f;
+
+        private HitboxView _hitboxes;
+        private LocalPlayer _player;
+        private CustomMessagingManager _messaging;
+        private Vector2 _scroll;
+        private bool _isOpen;
+        private bool _godMode;
+        private bool _slowMotion;
+        private GUIStyle _readout;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void Create()
+        {
+            // True in the editor and in builds made with "Development Build" ticked.
+            if (!Debug.isDebugBuild)
+            {
+                return;
+            }
+
+            GameObject holder = new GameObject("Developer Tools");
+            DontDestroyOnLoad(holder);
+            holder.AddComponent<DevPanel>();
+        }
+
+        private void Awake()
+        {
+            _hitboxes = gameObject.AddComponent<HitboxView>();
+            _hitboxes.enabled = false;
+        }
+
+        private void OnEnable()
+        {
+            LocalPlayer.Spawned += Attach;
+            LocalPlayer.Despawned += Detach;
+        }
+
+        private void OnDisable()
+        {
+            LocalPlayer.Spawned -= Attach;
+            LocalPlayer.Despawned -= Detach;
+            Time.timeScale = 1f;
+        }
+
+        private void Attach(LocalPlayer player)
+        {
+            _player = player;
+        }
+
+        private void Detach()
+        {
+            _player = null;
+            _isOpen = false;
+            _godMode = false;
+            _slowMotion = false;
+            Time.timeScale = 1f;
+        }
+
+        private void Update()
+        {
+            ListenForTimeScale();
+
+            if (_player != null && Keyboard.current != null && Keyboard.current.f1Key.wasPressedThisFrame)
+            {
+                _isOpen = !_isOpen;
+                _player.Look.SetMenuOpen(this, _isOpen);
+            }
+        }
+
+        // Slow motion has to apply to everyone, or their screens drift apart.
+        private void ListenForTimeScale()
+        {
+            NetworkManager network = NetworkManager.Singleton;
+            CustomMessagingManager messaging = network != null && network.IsListening
+                ? network.CustomMessagingManager
+                : null;
+            if (messaging == _messaging)
+            {
+                return;
+            }
+
+            _messaging = messaging;
+            if (messaging != null && !network.IsServer)
+            {
+                messaging.RegisterNamedMessageHandler(TimeMessage, ReceiveTimeScale);
+            }
+        }
+
+        private static void ReceiveTimeScale(ulong sender, FastBufferReader reader)
+        {
+            reader.ReadValueSafe(out float scale);
+            Time.timeScale = scale;
+        }
+
+        private void SetSlowMotion(bool isSlow)
+        {
+            _slowMotion = isSlow;
+            Time.timeScale = isSlow ? SlowScale : 1f;
+
+            using FastBufferWriter writer = new FastBufferWriter(sizeof(float), Allocator.Temp);
+            writer.WriteValueSafe(Time.timeScale);
+            NetworkManager.Singleton.CustomMessagingManager.SendNamedMessageToAll(TimeMessage, writer);
+        }
+
+        private void OnGUI()
+        {
+            if (_player == null)
+            {
+                return;
+            }
+
+            float scale = Mathf.Max(1f, Screen.height / ReferenceHeight);
+            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
+
+            if (_slowMotion || _hitboxes.enabled)
+            {
+                DrawTiming(Screen.width / scale, Screen.height / scale);
+            }
+
+            if (!_isOpen)
+            {
+                return;
+            }
+
+            GUILayout.BeginArea(new Rect(10f, 200f, Width, Screen.height / scale - 210f), GUI.skin.box);
+            _scroll = GUILayout.BeginScrollView(_scroll);
+            GUILayout.Label("DEVELOPER TOOLS  (F1 closes)");
+
+            _hitboxes.enabled = GUILayout.Toggle(_hitboxes.enabled, " Show hitboxes");
+
+            MatchManager match = MatchManager.Instance;
+            if (match != null && match.IsServer)
+            {
+                DrawHostTools(match);
+            }
+            else
+            {
+                GUILayout.Label("Everything else is host only.");
+            }
+
+            GUILayout.EndScrollView();
+            GUILayout.EndArea();
+        }
+
+        private void DrawHostTools(MatchManager match)
+        {
+            bool slow = GUILayout.Toggle(_slowMotion, " Slow motion (0.25x)");
+            if (slow != _slowMotion)
+            {
+                SetSlowMotion(slow);
+            }
+
+            _godMode = GUILayout.Toggle(_godMode, " God mode (you take no damage)");
+            _player.Health.PreventDamage = _godMode;
+
+            if (GUILayout.Button("Refill health and stamina"))
+            {
+                _player.Health.RestoreFull();
+                _player.Stamina.RestoreFull();
+            }
+
+            GUILayout.Space(8f);
+            GUILayout.Label($"Bot difficulty: {match.Bots.Difficulty}");
+            match.Bots.Difficulty = (BotDifficulty)GUILayout.SelectionGrid((int)match.Bots.Difficulty,
+                new[] { "Easy", "Normal", "Hard" }, 3);
+
+            if (GUILayout.Button("Spawn bot in front of me"))
+            {
+                SpawnBot(match);
+            }
+
+            if (GUILayout.Button("Remove newest bot"))
+            {
+                match.Bots.RemoveBot();
+            }
+
+            if (GUILayout.Button("Spawn satyr in front of me") && MobSpawner.All.Count > 0)
+            {
+                Vector3 point = FindSpotAhead(7f);
+                MobSpawner.All[0].SpawnMob(point, Quaternion.LookRotation(-_player.transform.forward));
+            }
+
+            GUILayout.Space(8f);
+            GUILayout.Label("Give item:");
+            foreach (ItemDefinition item in _player.Inventory.Database.Items)
+            {
+                int count = item.UsesHotbar ? 1 : 10;
+                if (GUILayout.Button(count > 1 ? $"{item.DisplayName} x{count}" : item.DisplayName))
+                {
+                    _player.Inventory.Add(item, count);
+                }
+            }
+        }
+
+        private void SpawnBot(MatchManager match)
+        {
+            BotBrain bot = match.Bots.AddBot(FindSpotAhead(8f));
+            if (bot != null)
+            {
+                bot.ActsOutsideRounds = true;
+                match.Enlist(bot.GetComponent<PlayerIdentity>());
+            }
+        }
+
+        private Vector3 FindSpotAhead(float distance)
+        {
+            Transform body = _player.transform;
+            BotBody.TryFindGround(body.position + body.forward * distance, 6f, out Vector3 ground);
+            return ground;
+        }
+
+        // What your own swing is doing right now, and for how long.
+        private void DrawTiming(float width, float height)
+        {
+            PlayerCombat combat = _player.Combat;
+            string line = combat.Action.ToString();
+            if (combat.Action == CombatAction.Attacking)
+            {
+                AttackDefinition attack = combat.CurrentAttack;
+                string phase = combat.Elapsed < attack.Windup ? "windup"
+                    : combat.Elapsed < attack.ActiveEnd ? "ACTIVE" : "recovery";
+                line = $"{attack.Name}  -  {phase}  {combat.Elapsed:0.00} / {attack.Duration:0.00} s" +
+                    $"  (active {attack.Windup:0.00} to {attack.ActiveEnd:0.00})";
+            }
+            else if (combat.Action != CombatAction.Idle)
+            {
+                line += $"  {combat.Elapsed:0.00} s";
+            }
+
+            if (_readout == null)
+            {
+                _readout = new GUIStyle(GUI.skin.box) { fontSize = 14 };
+            }
+
+            GUI.Label(new Rect(width * 0.5f - 260f, height - 190f, 520f, 26f), line, _readout);
+        }
+    }
+}

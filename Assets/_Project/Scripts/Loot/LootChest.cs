@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using SurvivalGame.Inventory;
 using Unity.Netcode;
 using UnityEngine;
@@ -28,10 +29,14 @@ namespace SurvivalGame.Loot
         [SerializeField] private Transform _latch;
         [SerializeField, Min(1f)] private float _highlightScale = 1.5f;
 
+        private static readonly List<LootChest> ActiveChests = new List<LootChest>();
+
         private readonly NetworkVariable<bool> _isOpen = new NetworkVariable<bool>();
 
         private float _lidAngle;
         private Vector3 _latchScale;
+
+        public static IReadOnlyList<LootChest> All => ActiveChests;
 
         public Transform Transform => transform;
 
@@ -52,15 +57,18 @@ namespace SurvivalGame.Loot
             // Someone joining late sees an opened chest already open.
             SetLid(_isOpen.Value ? _openAngle : 0f);
             PlayerInteractor.Register(this);
+            ActiveChests.Add(this);
         }
 
         public override void OnNetworkDespawn()
         {
+            ActiveChests.Remove(this);
             PlayerInteractor.Unregister(this);
         }
 
         public override void OnDestroy()
         {
+            ActiveChests.Remove(this);
             PlayerInteractor.Unregister(this);
             base.OnDestroy();
         }
@@ -93,6 +101,15 @@ namespace SurvivalGame.Loot
             // Start just in front, so the chest itself doesn't count as a wall in the way.
             ItemPickup.Scatter(_pickupPrefab, _table.Roll(_database), transform.position + transform.forward * 0.8f,
                 transform.forward, _dropRadius, _dropArc);
+        }
+
+        /// <summary>Host only: shuts the lid again for a new round.</summary>
+        public void Close()
+        {
+            if (IsServer)
+            {
+                _isOpen.Value = false;
+            }
         }
 
         private void Update()

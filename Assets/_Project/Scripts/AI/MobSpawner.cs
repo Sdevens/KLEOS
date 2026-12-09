@@ -31,7 +31,14 @@ namespace SurvivalGame.AI
         // When each missing mob may come back.
         private readonly List<float> _waiting = new List<float>();
 
+        private static readonly List<MobSpawner> ActiveSpawners = new List<MobSpawner>();
+
         private bool _wasRunning;
+
+        public static IReadOnlyList<MobSpawner> All => ActiveSpawners;
+
+        /// <summary>Host only: while true no spawner makes new mobs, for example between rounds.</summary>
+        public static bool Paused { get; set; }
 
         /// <summary>Applies to mobs spawned from now on. Solo mode and later stages can raise it.</summary>
         public float Difficulty
@@ -41,6 +48,39 @@ namespace SurvivalGame.AI
         }
 
         private int TargetCount => Mathf.RoundToInt(_maxAlive * _difficulty);
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            Paused = false;
+        }
+
+        private void OnEnable()
+        {
+            ActiveSpawners.Add(this);
+        }
+
+        private void OnDisable()
+        {
+            ActiveSpawners.Remove(this);
+        }
+
+        /// <summary>Host only: forgets its mobs, so a fresh set appears.</summary>
+        public void Restart()
+        {
+            _alive.Clear();
+            _waiting.Clear();
+        }
+
+        /// <summary>Host only: creates one of this spawner's mobs at a point.</summary>
+        public MobBrain SpawnMob(Vector3 position, Quaternion facing)
+        {
+            MobBrain mob = Instantiate(_mobPrefab, position, facing);
+            mob.GetComponent<Health>().ScaleMax(_difficulty);
+            mob.GetComponent<MobMelee>().SetDamageScale(_difficulty);
+            mob.NetworkObject.Spawn(true);
+            return mob;
+        }
 
         private void Update()
         {
@@ -59,6 +99,11 @@ namespace SurvivalGame.AI
             }
 
             _wasRunning = true;
+            if (Paused)
+            {
+                return;
+            }
+
             RemoveTheDead();
             Refill();
         }
@@ -104,11 +149,7 @@ namespace SurvivalGame.AI
                 }
 
                 Quaternion facing = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
-                MobBrain mob = Instantiate(_mobPrefab, hit.position, facing);
-                mob.GetComponent<Health>().ScaleMax(_difficulty);
-                mob.GetComponent<MobMelee>().SetDamageScale(_difficulty);
-                mob.NetworkObject.Spawn(true);
-                _alive.Add(mob.GetComponent<MobHitTarget>());
+                _alive.Add(SpawnMob(hit.position, facing).GetComponent<MobHitTarget>());
                 return true;
             }
 

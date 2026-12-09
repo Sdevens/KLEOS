@@ -19,6 +19,7 @@ namespace SurvivalGame.AI
         private Health _health;
         private HitFlash _flash;
         private MobBrain _brain;
+        private MobMelee _melee;
 
         public override float Radius => _collider.radius;
 
@@ -28,12 +29,17 @@ namespace SurvivalGame.AI
 
         public override Health Health => _health;
 
+        public MobBrain Brain => _brain;
+
+        public MobMelee Melee => _melee;
+
         private void Awake()
         {
             _collider = GetComponent<CapsuleCollider>();
             _health = GetComponent<Health>();
             _flash = GetComponent<HitFlash>();
             _brain = GetComponent<MobBrain>();
+            _melee = GetComponent<MobMelee>();
         }
 
         public override HitOutcome ReceiveHit(in HitInfo hit, out float damageDealt)

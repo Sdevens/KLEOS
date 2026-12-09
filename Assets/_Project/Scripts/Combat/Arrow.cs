@@ -19,6 +19,8 @@ namespace SurvivalGame.Combat
         [SerializeField, Min(0f)] private float _embedDepth = 0.12f;
         [SerializeField] private TrailRenderer _trail;
 
+        private static readonly List<Arrow> Flying = new List<Arrow>();
+
         private readonly HashSet<HitTarget> _passedThrough = new HashSet<HitTarget>();
 
         private Vector3 _origin;
@@ -41,6 +43,11 @@ namespace SurvivalGame.Combat
         private Health _stuckInHealth;
         private bool _stuckInWasDead;
 
+        /// <summary>Arrows still in the air, for the developer hitbox view.</summary>
+        public static IReadOnlyList<Arrow> InFlight => Flying;
+
+        public float Radius => _radius;
+
         public void Launch(Vector3 origin, Vector3 velocity, BowWeapon bow, LayerMask wallMask)
         {
             _origin = origin;
@@ -50,6 +57,7 @@ namespace SurvivalGame.Combat
             _maxFlightTime = bow.MaxFlightTime;
             _stuckTime = bow.StuckTime;
             transform.SetPositionAndRotation(origin, Quaternion.LookRotation(velocity));
+            Flying.Add(this);
         }
 
         /// <summary>Host only: lets this copy of the arrow hit things for real.</summary>
@@ -70,6 +78,7 @@ namespace SurvivalGame.Combat
         public void Stick(Vector3 point, Vector3 direction, Transform anchor, Health health)
         {
             _isStuck = true;
+            Flying.Remove(this);
             _stuckTimer = _stuckTime;
             transform.SetParent(null);
             transform.SetPositionAndRotation(point + direction * _embedDepth, Quaternion.LookRotation(direction));
@@ -78,6 +87,11 @@ namespace SurvivalGame.Combat
             _stuckInHealth = health;
             _stuckInWasDead = health != null && health.IsDead;
             _trail.emitting = false;
+        }
+
+        private void OnDisable()
+        {
+            Flying.Remove(this);
         }
 
         private void Update()
