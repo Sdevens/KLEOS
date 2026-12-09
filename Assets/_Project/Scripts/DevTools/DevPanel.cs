@@ -1,5 +1,6 @@
 using SurvivalGame.AI;
 using SurvivalGame.Bots;
+using SurvivalGame.CameraRig;
 using SurvivalGame.Combat;
 using SurvivalGame.Inventory;
 using SurvivalGame.Match;
@@ -78,6 +79,7 @@ namespace SurvivalGame.DevTools
             _isOpen = false;
             _godMode = false;
             _slowMotion = false;
+            AimCamera.MovePreview = false;
             Time.timeScale = 1f;
         }
 
@@ -152,6 +154,7 @@ namespace SurvivalGame.DevTools
             GUILayout.Label("DEVELOPER TOOLS  (F1 closes)");
 
             _hitboxes.enabled = GUILayout.Toggle(_hitboxes.enabled, " Show hitboxes");
+            AimCamera.MovePreview = GUILayout.Toggle(AimCamera.MovePreview, " Move preview camera (side view of swings)");
 
             MatchManager match = MatchManager.Instance;
             if (match != null && match.IsServer)
@@ -206,13 +209,12 @@ namespace SurvivalGame.DevTools
             }
 
             GUILayout.Space(8f);
-            GUILayout.Label("Give item:");
+            GUILayout.Label("Give item (one per click):");
             foreach (ItemDefinition item in _player.Inventory.Database.Items)
             {
-                int count = item.CanBeEquipped ? 1 : 10;
-                if (GUILayout.Button(count > 1 ? $"{item.DisplayName} x{count}" : item.DisplayName))
+                if (GUILayout.Button(item.DisplayName))
                 {
-                    _player.Inventory.Add(item, count);
+                    _player.Inventory.Add(item, 1);
                 }
             }
         }

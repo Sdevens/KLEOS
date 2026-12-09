@@ -25,6 +25,9 @@ namespace SurvivalGame.CameraRig
         [Tooltip("Time to move fully in or out, in seconds.")]
         [SerializeField, Min(0.01f)] private float _blendTime = 0.2f;
 
+        /// <summary>Dev tool: slides the camera out to the side so the swing is not hidden by the body.</summary>
+        public static bool MovePreview { get; set; }
+
         private CinemachineCamera _camera;
         private CinemachineThirdPersonFollow _follow;
         private PlayerBow _bow;
@@ -33,6 +36,7 @@ namespace SurvivalGame.CameraRig
         private float _normalFieldOfView;
         private float _framing;
         private float _aiming;
+        private float _preview;
 
         private void Awake()
         {
@@ -75,8 +79,10 @@ namespace SurvivalGame.CameraRig
 
             float framing = Mathf.SmoothStep(0f, 1f, _framing);
             float aiming = Mathf.SmoothStep(0f, 1f, _aiming);
-            _follow.ShoulderOffset = _normalShoulder + _shoulderShift * framing;
-            _follow.CameraDistance = Mathf.Lerp(_normalDistance, _bowDistance, framing);
+            _preview = Mathf.MoveTowards(_preview, MovePreview ? 1f : 0f, step);
+            float preview = Mathf.SmoothStep(0f, 1f, _preview);
+            _follow.ShoulderOffset = _normalShoulder + _shoulderShift * framing + new Vector3(2.4f, 0f, 0f) * preview;
+            _follow.CameraDistance = Mathf.Lerp(_normalDistance, _bowDistance, framing) + 1.5f * preview;
             _camera.Lens.FieldOfView = Mathf.Lerp(
                 Mathf.Lerp(_normalFieldOfView, _drawFieldOfView, framing), _aimedFieldOfView, aiming);
         }
