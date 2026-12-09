@@ -1,0 +1,119 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b95f3652548b224ca66452089fb95a4, type: 3}
+  m_Name: WoodAxeWeapon
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Combat.MeleeWeapon
+  _lightCombo:
+  - _name: 'Axe 1: right swing'
+    _damage: 6
+    _staminaCost: 9
+    _knockback: 2
+    _breaksBlock: 0
+    _windup: 0.18
+    _active: 0.14
+    _recovery: 0.3
+    _moveMultiplier: 0.5
+    _dashSpeed: 0
+    _dashDuration: 0
+    _swingStart:
+      HandPosition: {x: 0.6, y: 1.25, z: 0.35}
+      BladeAngles: {x: 0, y: 110, z: 0}
+    _swingEnd:
+      HandPosition: {x: -0.45, y: 1.1, z: 0.5}
+      BladeAngles: {x: 5, y: -85, z: 0}
+  - _name: 'Axe 2: left swing'
+    _damage: 6
+    _staminaCost: 9
+    _knockback: 2
+    _breaksBlock: 0
+    _windup: 0.18
+    _active: 0.14
+    _recovery: 0.3
+    _moveMultiplier: 0.5
+    _dashSpeed: 0
+    _dashDuration: 0
+    _swingStart:
+      HandPosition: {x: -0.45, y: 1.2, z: 0.4}
+      BladeAngles: {x: 0, y: -110, z: 0}
+    _swingEnd:
+      HandPosition: {x: 0.55, y: 1.1, z: 0.5}
+      BladeAngles: {x: 5, y: 85, z: 0}
+  _heavy:
+    _name: 'Axe heavy: wide swing'
+    _damage: 28
+    _staminaCost: 25
+    _knockback: 6
+    _breaksBlock: 1
+    _windup: 0.3
+    _active: 0.18
+    _recovery: 0.65
+    _moveMultiplier: 0.2
+    _dashSpeed: 0
+    _dashDuration: 0
+    _swingStart:
+      HandPosition: {x: 0.6, y: 1.4, z: 0}
+      BladeAngles: {x: -20, y: 140, z: 0}
+    _swingEnd:
+      HandPosition: {x: -0.5, y: 1, z: 0.45}
+      BladeAngles: {x: 10, y: -100, z: 0}
+  _runningCharge:
+    _name: Axe running swing
+    _damage: 10
+    _staminaCost: 20
+    _knockback: 9
+    _breaksBlock: 0
+    _windup: 0.18
+    _active: 0.25
+    _recovery: 0.55
+    _moveMultiplier: 0.3
+    _dashSpeed: 9
+    _dashDuration: 0.4
+    _swingStart:
+      HandPosition: {x: 0.4, y: 1.1, z: 0.1}
+      BladeAngles: {x: 0, y: 0, z: 0}
+    _swingEnd:
+      HandPosition: {x: 0.15, y: 1.15, z: 0.8}
+      BladeAngles: {x: 0, y: 0, z: 0}
+  _canChop: 1
+  _chop:
+    _name: 'Chop: overhead (trees)'
+    _damage: 34
+    _staminaCost: 10
+    _knockback: 3
+    _breaksBlock: 0
+    _windup: 0.25
+    _active: 0.15
+    _recovery: 0.4
+    _moveMultiplier: 0.35
+    _dashSpeed: 0
+    _dashDuration: 0
+    _swingStart:
+      HandPosition: {x: 0.25, y: 1.8, z: 0.2}
+      BladeAngles: {x: -115, y: 0, z: 0}
+    _swingEnd:
+      HandPosition: {x: 0.1, y: 0.9, z: 0.65}
+      BladeAngles: {x: 35, y: 0, z: 0}
+  _chopRange: 2.2
+  _comboWindow: 0.7
+  _fullChargeTime: 1
+  _unchargedDamage: 0.5
+  _chargingMoveMultiplier: 0.5
+  _lungeSpeed: 6
+  _lungeDuration: 0.15
+  _bladeLength: 1.1
+  _bladeRadius: 0.18
+  _restPose:
+    HandPosition: {x: 0.6, y: 1, z: 0.25}
+    BladeAngles: {x: -50, y: 0, z: 0}
+  _blockPose:
+    HandPosition: {x: 0.5, y: 1.1, z: 0.65}
+    BladeAngles: {x: -20, y: -90, z: 0}

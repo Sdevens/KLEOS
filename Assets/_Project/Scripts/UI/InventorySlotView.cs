@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace SurvivalGame.UI
 {
     /// <summary>
-    /// One square of the hotbar or pouch: the item's icon, name and count. In the inventory
+    /// One square of the loadout or pouch: the item's icon, name and count. In the inventory
     /// screen it reports hovering, clicking and dragging.
     /// </summary>
     public class InventorySlotView : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, IDropHandler,
@@ -17,13 +17,13 @@ namespace SurvivalGame.UI
         [SerializeField] private Image _icon;
         [SerializeField] private Text _nameText;
         [SerializeField] private Text _countText;
+        [Tooltip("Optional. Says what the slot is for, such as Melee. Shown only while the slot is empty.")]
+        [SerializeField] private Text _captionText;
         [SerializeField] private Color _normalColor = new Color(0.08f, 0.09f, 0.12f, 0.7f);
         [SerializeField] private Color _hoverColor = new Color(0.28f, 0.31f, 0.4f, 0.9f);
         [SerializeField] private Color _selectedColor = new Color(0.85f, 0.65f, 0.15f, 0.9f);
         [Tooltip("Colour of the count while this stack is being split.")]
         [SerializeField] private Color _splitColor = new Color(1f, 0.85f, 0.3f);
-        [Tooltip("How faded the icon is for a pouch item you have none of.")]
-        [SerializeField, Range(0f, 1f)] private float _noneAlpha = 0.18f;
 
         private bool _isSelected;
         private bool _isHovered;
@@ -51,11 +51,13 @@ namespace SurvivalGame.UI
             _countText.text = count > 1 ? count.ToString() : string.Empty;
         }
 
-        /// <summary>Shows a pouch square, which stays put even when empty.</summary>
-        public void ShowPouch(ItemDefinition item, int count)
+        /// <summary>Sets the words shown while the slot is empty.</summary>
+        public void SetCaption(string caption)
         {
-            Set(item, count, false);
-            _countText.text = item != null ? count.ToString() : string.Empty;
+            if (_captionText != null)
+            {
+                _captionText.text = caption;
+            }
         }
 
         /// <summary>Shows how much of this stack the next drag will take.</summary>
@@ -76,7 +78,12 @@ namespace SurvivalGame.UI
             if (item != null)
             {
                 _icon.sprite = item.Icon;
-                _icon.color = new Color(1f, 1f, 1f, count > 0 ? 1f : _noneAlpha);
+                _icon.color = Color.white;
+            }
+
+            if (_captionText != null)
+            {
+                _captionText.enabled = item == null;
             }
 
             _nameText.text = item != null ? item.DisplayName : string.Empty;

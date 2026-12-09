@@ -5,7 +5,7 @@ using UnityEngine;
 namespace SurvivalGame.Inventory
 {
     /// <summary>
-    /// Which hotbar slot a player has in hand. The host keeps the real answer. Your own switch
+    /// Which loadout slot, or the wood axe, a player has in hand. The host keeps the real answer. Your own switch
     /// shows on your screen straight away; the host can undo it. Other players are only told
     /// which item you are holding, not what else you carry.
     /// </summary>
@@ -22,6 +22,7 @@ namespace SurvivalGame.Inventory
         private IWeaponSwitchBlocker[] _blockers;
         private byte _predicted;
         private byte _sequence;
+        private int _lastLoadoutSlot;
 
         /// <summary>Raised on every computer when the slot or the item in hand may have changed.</summary>
         public event Action Changed;
@@ -51,6 +52,12 @@ namespace SurvivalGame.Inventory
 
         public override void OnNetworkSpawn()
         {
+            // Everyone starts with the axe in hand.
+            if (IsServer)
+            {
+                _selected.Value = (byte)_inventory.AxeSlot;
+            }
+
             _predicted = _selected.Value;
             _selected.OnValueChanged += HandleSelectedChanged;
             _heldId.OnValueChanged += HandleHeldChanged;
@@ -70,12 +77,26 @@ namespace SurvivalGame.Inventory
             _inventory.Changed -= HandleInventoryChanged;
         }
 
-        /// <summary>Owner only: switches to a slot.</summary>
+        /// <summary>True while the wood axe is in hand.</summary>
+        public bool IsAxeSelected => SelectedSlot == _inventory.AxeSlot;
+
+        /// <summary>Owner only: Q. Takes out the axe, or goes back to what was in hand before.</summary>
+        public void ToggleAxe()
+        {
+            Select(IsAxeSelected ? _lastLoadoutSlot : _inventory.AxeSlot);
+        }
+
+        /// <summary>Owner only: switches to a loadout slot, or to the axe.</summary>
         public void Select(int slot)
         {
-            if (!IsOwner || slot < 0 || slot >= _inventory.HotbarSize || slot == SelectedSlot || IsBlocked(0f))
+            if (!IsOwner || slot < 0 || slot > _inventory.AxeSlot || slot == SelectedSlot || IsBlocked(0f))
             {
                 return;
+            }
+
+            if (SelectedSlot != _inventory.AxeSlot)
+            {
+                _lastLoadoutSlot = SelectedSlot;
             }
 
             _sequence++;
@@ -88,27 +109,29 @@ namespace SurvivalGame.Inventory
             RequestSelectRpc((byte)slot, _sequence);
         }
 
-        /// <summary>Owner only: steps through the slots, for the scroll wheel.</summary>
+        /// <summary>Owner only: steps through the loadout slots, for the scroll wheel.</summary>
         public void Cycle(int step)
         {
             int count = _inventory.HotbarSize;
-            Select(((SelectedSlot + step) % count + count) % count);
+            int from = IsAxeSelected ? _lastLoadoutSlot : SelectedSlot;
+            Select(((from + step) % count + count) % count);
         }
 
-        /// <summary>Host only: goes back to the first slot, for example after respawning.</summary>
+        /// <summary>Host only: goes back to the axe in hand, for example after respawning.</summary>
         public void ResetSelection()
         {
             if (IsServer)
             {
-                _selected.Value = 0;
-                ForceSelectRpc(0);
+                byte axe = (byte)_inventory.AxeSlot;
+                _selected.Value = axe;
+                ForceSelectRpc(axe);
             }
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
         private void RequestSelectRpc(byte slot, byte sequence)
         {
-            if (slot >= _inventory.HotbarSize || IsBlocked(_timingTolerance))
+            if (slot > _inventory.AxeSlot || IsBlocked(_timingTolerance))
             {
                 CorrectRpc(_selected.Value, sequence);
                 return;

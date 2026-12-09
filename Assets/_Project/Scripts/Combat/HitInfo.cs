@@ -7,12 +7,13 @@ namespace SurvivalGame.Combat
     /// </summary>
     public readonly struct HitInfo
     {
-        public HitInfo(float damage, Vector3 direction, float knockback, bool breaksBlock)
+        public HitInfo(float damage, Vector3 direction, float knockback, bool breaksBlock, bool chops = false)
         {
             Damage = damage;
             Direction = direction;
             Knockback = knockback;
             BreaksBlock = breaksBlock;
+            Chops = chops;
         }
 
         public float Damage { get; }
@@ -23,5 +24,8 @@ namespace SurvivalGame.Combat
         public float Knockback { get; }
 
         public bool BreaksBlock { get; }
+
+        /// <summary>True only for the axe's chop. Trees take no damage from anything else.</summary>
+        public bool Chops { get; }
     }
 }

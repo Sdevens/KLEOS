@@ -10,11 +10,60 @@ namespace SurvivalGame.Player
     /// </summary>
     public class ControlButton
     {
+        private readonly bool _isToggle;
         private InputAction _action;
         private bool _isHeld;
+        private bool _isToggledOn;
+        private int _toggleCheckedFrame = -1;
         private int _pressedFrame = -1;
 
-        public bool IsPressed => !PlayerControls.Frozen && (_action != null ? _action.IsPressed() : _isHeld);
+        /// <param name="isToggle">
+        /// A person's key switches this on with one press and off with the next, instead of
+        /// being held. Bots still hold and release it as before.
+        /// </param>
+        public ControlButton(bool isToggle = false)
+        {
+            _isToggle = isToggle;
+        }
+
+        public bool IsPressed
+        {
+            get
+            {
+                if (PlayerControls.Frozen)
+                {
+                    return false;
+                }
+
+                if (_action == null)
+                {
+                    return _isHeld;
+                }
+
+                if (!_isToggle)
+                {
+                    return _action.IsPressed();
+                }
+
+                // Flip once per frame, however many scripts ask.
+                if (_toggleCheckedFrame != Time.frameCount)
+                {
+                    _toggleCheckedFrame = Time.frameCount;
+                    if (_action.WasPressedThisFrame())
+                    {
+                        _isToggledOn = !_isToggledOn;
+                    }
+                }
+
+                return _isToggledOn;
+            }
+        }
+
+        /// <summary>Switches a toggle off, for example when the player starts sprinting.</summary>
+        public void SwitchOff()
+        {
+            _isToggledOn = false;
+        }
 
         public bool WasPressedThisFrame => !PlayerControls.Frozen &&
             (_action != null ? _action.WasPressedThisFrame() : _pressedFrame == Time.frameCount);
@@ -31,6 +80,7 @@ namespace SurvivalGame.Player
             _action?.Disable();
             _action = null;
             _isHeld = false;
+            _isToggledOn = false;
             _pressedFrame = -1;
         }
 

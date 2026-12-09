@@ -179,7 +179,14 @@ namespace SurvivalGame.Player
             if (IsOwner)
             {
                 // Stay crouched if there is no room to stand up.
-                bool wantsCrouch = !InputLocked && _controls.Crouch.IsPressed;
+                // Sprinting stands you up, since crouch is a toggle and sprint can't happen crouched.
+                if (_controls.Sprint.WasPressedThisFrame)
+                {
+                    _controls.Crouch.SwitchOff();
+                }
+
+                bool crouchOn = _controls.Crouch.IsPressed;
+                bool wantsCrouch = !InputLocked && crouchOn;
                 _isCrouching.Value = wantsCrouch || (_isCrouching.Value && IsCeilingBlocked());
             }
 

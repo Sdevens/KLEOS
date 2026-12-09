@@ -18,7 +18,7 @@ namespace SurvivalGame.Inventory
         [Tooltip("What it looks like lying on the ground or in the hand. Looks only, no colliders.")]
         [SerializeField] private GameObject _model;
         [SerializeField] private ItemType _type = ItemType.Material;
-        [Tooltip("Most of this item in one hotbar slot, or in the pouch for materials and ammo.")]
+        [Tooltip("Most of this item in one loadout slot (heals). The pouch has no limit.")]
         [SerializeField, Min(1)] private int _maxStack = 20;
 
         [Header("Weapons only")]
@@ -41,6 +41,35 @@ namespace SurvivalGame.Inventory
         public float HealAmount => _healAmount;
         public float HealDuration => _healDuration;
 
-        public bool UsesHotbar => _type == ItemType.Weapon || _type == ItemType.Consumable;
+        /// <summary>
+        /// Whether this can go in the quick loadout at all. Materials and ammo live only in the
+        /// pouch, and the wood axe has no slot because every player always has it.
+        /// </summary>
+        public bool CanBeEquipped => (_type == ItemType.Weapon && _weaponType != WeaponType.Axe &&
+            _weaponType != WeaponType.None) || _type == ItemType.Consumable;
+
+        /// <summary>Whether this item may sit in the given loadout slot.</summary>
+        public bool FitsLoadoutSlot(int slot)
+        {
+            if (_type == ItemType.Consumable)
+            {
+                return slot == LoadoutSlots.HealA || slot == LoadoutSlots.HealB;
+            }
+
+            if (_type != ItemType.Weapon)
+            {
+                return false;
+            }
+
+            switch (_weaponType)
+            {
+                case WeaponType.Sword:
+                    return slot == LoadoutSlots.MeleeA || slot == LoadoutSlots.MeleeB;
+                case WeaponType.Bow:
+                    return slot == LoadoutSlots.Ranged;
+                default:
+                    return false;
+            }
+        }
     }
 }

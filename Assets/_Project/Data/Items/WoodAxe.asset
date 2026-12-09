@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d43de3124102564e98a5e4fcb496c14, type: 3}
+  m_Name: WoodAxe
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Inventory.ItemDefinition
+  _displayName: Wood Axe
+  _description: Your starting tool. Chops trees. Weaker and slower than a sword. Press Q to switch to it and back.
+  _color: {r: 0.7, g: 0.5, b: 0.3, a: 1}
+  _icon: {fileID: -451882196510467987, guid: ad775544f4af0634bbad157cacd03fb5, type: 3}
+  _model: {fileID: 597176309366789491, guid: 6858de1c7b78bb947b3002ce03ee7ea5, type: 3}
+  _type: 0
+  _maxStack: 1
+  _weaponType: 3
+  _healAmount: 0
+  _healDuration: 3

@@ -6,8 +6,8 @@ using UnityEngine;
 namespace SurvivalGame.Inventory
 {
     /// <summary>
-    /// An item lying in the world. Materials and ammo jump into the pouch of whoever walks over
-    /// them; weapons and consumables are taken with E. The host alone decides who gets it.
+    /// An item lying in the world. Walking over it or pressing E sends it into the pouch of
+    /// whoever did. The host alone decides who gets it.
     /// </summary>
     public class ItemPickup : NetworkBehaviour, IInteractable
     {
@@ -16,7 +16,7 @@ namespace SurvivalGame.Inventory
 
         [SerializeField] private ItemDatabase _database;
 
-        [Header("Walking over materials and ammo")]
+        [Header("Walking over it")]
         [SerializeField, Min(0.1f)] private float _autoPickupRadius = 1.3f;
         [Tooltip("A fresh drop can't be collected for this long, so you see it land, in seconds.")]
         [SerializeField, Min(0f)] private float _autoPickupDelay = 0.6f;
@@ -45,7 +45,7 @@ namespace SurvivalGame.Inventory
 
         public Transform Transform => transform;
 
-        public bool CanInteract => IsSpawned && Item != null && Item.UsesHotbar && Count > 0;
+        public bool CanInteract => IsSpawned && Item != null && Count > 0;
 
         /// <summary>Host only: puts a new pickup on the ground near a point.</summary>
         /// <param name="from">Where it is dropped from, such as the player's feet.</param>
@@ -111,36 +111,20 @@ namespace SurvivalGame.Inventory
             base.OnDestroy();
         }
 
-        /// <summary>Nobody can carry two of the same weapon.</summary>
+        /// <summary>The pouch has no limit and holds duplicates, so anyone can take anything.</summary>
         public bool IsAvailableTo(PlayerInventory player)
         {
-            return Item == null || Item.Type != ItemType.Weapon || player.GetTotal(Item) == 0;
+            return true;
         }
 
         public string GetPrompt(PlayerInventory player)
         {
-            if (!IsAvailableTo(player))
-            {
-                return $"Pick up {Item.DisplayName}";
-            }
-
-            if (player.HasRoom(Item))
-            {
-                return $"Pick up {Item.DisplayName}";
-            }
-
-            PlayerHotbar hotbar = player.GetComponent<PlayerHotbar>();
-            return $"Swap {hotbar.HeldItem.DisplayName} for {Item.DisplayName}";
+            return $"Pick up {Item.DisplayName}";
         }
 
         public string GetDetails(PlayerInventory player)
         {
-            if (!IsAvailableTo(player))
-            {
-                return "You already have this weapon.";
-            }
-
-            return player.HasRoom(Item) ? Item.Description : "Hotbar full. The item in your hand is dropped.";
+            return Item.Description;
         }
 
         public void SetHighlighted(bool isHighlighted)
@@ -151,26 +135,16 @@ namespace SurvivalGame.Inventory
         /// <summary>Host only: someone pressed E on this.</summary>
         public void Interact(PlayerInventory player)
         {
-            if (!CanInteract || !IsAvailableTo(player))
-            {
-                return;
-            }
-
-            if (player.HasRoom(Item))
+            if (CanInteract)
             {
                 GiveTo(player);
             }
-            else
-            {
-                int slot = player.GetComponent<PlayerHotbar>().SelectedSlot;
-                Remove(player.SwapIntoSlot(slot, Item, Count));
-            }
         }
 
-        // Host only: checks whether anyone is standing on a material or ammo.
+        // Host only: checks whether anyone is standing on it.
         private void Update()
         {
-            if (!IsSpawned || !IsServer || Time.time < _readyTime || Item == null || Item.UsesHotbar)
+            if (!IsSpawned || !IsServer || Time.time < _readyTime || Item == null)
             {
                 return;
             }
@@ -183,7 +157,7 @@ namespace SurvivalGame.Inventory
 
             foreach (PlayerInventory player in PlayerInventory.All)
             {
-                // Giving may remove this pickup, so stop at the first player who takes some.
+                // Giving may remove this pickup, so stop at the first player who takes it.
                 if (player != _dropper && !player.IsLocked && IsWalkedOverBy(player.Position) && GiveTo(player))
                 {
                     return;
@@ -201,10 +175,17 @@ namespace SurvivalGame.Inventory
                     QueryTriggerInteraction.Ignore);
         }
 
-        // Host only. Whatever doesn't fit stays on the ground.
+        // Host only.
         private bool GiveTo(PlayerInventory player)
         {
-            int added = player.Add(Item, Count);
+            ItemDefinition item = Item;
+            Vector3 from = transform.position + Vector3.up * 0.6f;
+            int added = player.Add(item, Count);
+            if (added > 0)
+            {
+                player.ShowPickup(item, from);
+            }
+
             Remove(added);
             return added > 0;
         }

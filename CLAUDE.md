@@ -35,12 +35,33 @@ Up to 8 per room for v1 (friends via join code). Do not hard-code limits that bl
 - All damage, health, loot and inventory changes must be server-authoritative.
 - Every new feature must work networked from the start.
 
+## Controls
+- WASD move, Shift sprint, Space jump, **C crouch (a toggle: press to crouch, press again to stand)**, **Left Ctrl dodge**.
+- Left click attack/draw/use, right click block/aim, E interact and pick up, **G drop the item in hand**, **Q wood axe (press again to go back)**.
+- 1-5 loadout slots and scroll wheel; **hold Tab or press I for the inventory**.
+- Reserved, not built yet: **T cycles and R casts the spell hotbar** (3 slots). Keep T and R free.
+- Q, G, T, R and I must not be given to anything else.
+
+## Inventory (built)
+- Everything picked up (walk over it, or E) goes into the **pouch**: unlimited, holds duplicate weapons, never auto-fills the loadout. Weapons are one pouch entry each; other items stack.
+- The **quick loadout** is filled only by the player dragging from the pouch: slots 1-2 melee weapons, slot 3 one long-range weapon, slots 4-5 heals. `ItemDefinition.FitsLoadoutSlot` and `LoadoutSlots` decide what fits where. Drag a loadout item onto the pouch to put it away, out of the window to drop it. Right-click splits a stack.
+- The pickup "swoosh" effect is `PouchSwoosh`.
+- Bots can't drag, so `BotBrain.EquipFromPouch` fills their empty slots.
+- All inventory changes are host-run (`PlayerInventory` RPCs check the item is still where the owner thought).
+- Dropping on G is allowed (the earlier "no drop key" rule was replaced); dragging out of the window still works too.
+
+## Wood axe and trees (built)
+- Every player and bot starts with only the wood axe. It is `PlayerInventory.AxeItem`, never takes a slot, and cannot be dropped or lost. Q switches to it and back (`PlayerHotbar.ToggleAxe`; the axe is the virtual slot number `AxeSlot`, one past the loadout).
+- Weaker and slower than the sword (`Data/WoodAxeWeapon.asset`). It has two separate placeholder animations: an ordinary attack combo, and a **chop** (overhead) used automatically when a tree is in front.
+- Only a chop hurts trees (`HitInfo.Chops`); swords, arrows and the axe's ordinary attack do nothing to them (`Scripts/World/ChoppableTree`, `IChoppable`). A felled tree drops Wood piles and regrows after `_respawnSeconds`, or at the start of a round.
+
 ## Camera and movement
 - Fortnite-style over-the-shoulder third person (Cinemachine).
 - Walk, sprint, crouch, jump, with stamina.
 - Characters will later wobble and lean with momentum via animation, not ragdoll physics.
 
 ## Combat (later)
+- Sword swing and block arcs are wide (swing ~235 degrees, block 200 degrees) but reach is unchanged.
 - Bow as main ranged weapon with movement-based sway and near-perfect focused aim when crouched or aiming.
 - Deep melee (daggers, swords) where movement changes the attack: lunge, slash, charge, plunge, sweep, plus parry, dodge, kick, feint.
 

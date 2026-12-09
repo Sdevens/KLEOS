@@ -21,7 +21,10 @@ namespace SurvivalGame.Combat
     [DefaultExecutionOrder(-5)] // After looking, before moving.
     public class PlayerCombat : NetworkBehaviour, IWeaponSwitchBlocker
     {
+        [Tooltip("The sword's numbers. Used for every sword.")]
         [SerializeField] private MeleeWeapon _weapon;
+        [Tooltip("The wood axe's numbers: weaker and slower than the sword, and the only weapon that chops.")]
+        [SerializeField] private MeleeWeapon _axeWeapon;
 
         [Header("Block")]
         [Tooltip("Stamina to raise a block. Stops players tapping block to fish for parries.")]
@@ -67,6 +70,7 @@ namespace SurvivalGame.Combat
         private float _lastLightEndTime = float.NegativeInfinity;
         private int _nextLight;
         private byte _sequence;
+        private MeleeWeapon _activeWeapon;
 
         /// <summary>Raised on every computer when this fighter starts a new action.</summary>
         public event Action ActionStarted;
@@ -74,12 +78,17 @@ namespace SurvivalGame.Combat
         /// <summary>Raised on every computer when this fighter's blade touches something.</summary>
         public event Action<HitOutcome, Vector3> BladeConnected;
 
-        public MeleeWeapon Weapon => _weapon;
+        /// <summary>The numbers of the melee weapon in hand: the axe's, or otherwise the sword's.</summary>
+        public MeleeWeapon Weapon => IsSpawned && _axeWeapon != null && _hotbar.Current == WeaponType.Axe
+            ? _axeWeapon
+            : _weapon;
+
+        private bool HoldsMelee => _hotbar.Current == WeaponType.Sword || _hotbar.Current == WeaponType.Axe;
 
         public CombatAction Action => _current.Action;
 
         /// <summary>The attack in progress. Only meaningful while attacking.</summary>
-        public AttackDefinition CurrentAttack => _weapon.GetAttack(_current.AttackId);
+        public AttackDefinition CurrentAttack => Weapon.GetAttack(_current.AttackId);
 
         /// <summary>Seconds since the current action started.</summary>
         public float Elapsed => _elapsed;
@@ -106,13 +115,13 @@ namespace SurvivalGame.Combat
 
         /// <summary>How charged the heavy attack is, from 0 to 1.</summary>
         public float Charge => Action == CombatAction.Charging
-            ? Mathf.Clamp01(_elapsed / _weapon.FullChargeTime)
+            ? Mathf.Clamp01(_elapsed / Weapon.FullChargeTime)
             : 0f;
 
         /// <summary>Where the current attack's blade is, from 0 (start of swing) to 1 (end).</summary>
         public void GetBlade(float t, out Vector3 hand, out Vector3 tip)
         {
-            _sweep.GetBlade(_weapon, CurrentAttack, t, transform.position, transform.rotation, out hand, out tip);
+            _sweep.GetBlade(Weapon, CurrentAttack, t, transform.position, transform.rotation, out hand, out tip);
         }
 
         private void Awake()
@@ -154,7 +163,14 @@ namespace SurvivalGame.Combat
         // Putting the sword away lowers a block or drops a charge.
         private void HandleWeaponChanged()
         {
-            if (_hotbar.Current != WeaponType.Sword &&
+            // A different weapon has its own combo, so start it from the beginning.
+            if (Weapon != _activeWeapon && Action == CombatAction.Idle)
+            {
+                _nextLight = 0;
+                _activeWeapon = Weapon;
+            }
+
+            if ((!HoldsMelee || Weapon != _activeWeapon) &&
                 (Action == CombatAction.Blocking || Action == CombatAction.Charging))
             {
                 Begin(default);
@@ -169,11 +185,15 @@ namespace SurvivalGame.Combat
 
             if (_controller.IsSprinting)
             {
-                request.AttackId = (byte)_weapon.RunningChargeId;
+                request.AttackId = (byte)Weapon.RunningChargeId;
+            }
+            else if (Weapon.CanChop && IsTreeInFront())
+            {
+                request.AttackId = (byte)Weapon.ChopId;
             }
             else
             {
-                bool continuesCombo = Time.time - _lastLightEndTime <= _weapon.ComboWindow;
+                bool continuesCombo = Time.time - _lastLightEndTime <= Weapon.ComboWindow;
                 request.AttackId = (byte)(continuesCombo ? _nextLight : 0);
                 request.Lunge = _controller.MoveInput.y > 0.5f;
             }
@@ -181,10 +201,34 @@ namespace SurvivalGame.Combat
             return TryStart(request);
         }
 
+        // Client side: is there a standing tree right in front, so the swing should be a chop?
+        private bool IsTreeInFront()
+        {
+            Vector3 feet = transform.position;
+            float range = Weapon.ChopRange;
+            foreach (HitTarget target in HitTarget.All)
+            {
+                if (!(target is IChoppable tree) || !tree.CanBeChopped)
+                {
+                    continue;
+                }
+
+                Vector3 offset = target.LatestPosition - feet;
+                offset.y = 0f;
+                if (offset.magnitude - target.Radius <= range &&
+                    Vector3.Angle(transform.forward, offset) <= 70f)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         public bool TryStartCharging()
         {
             // Charging itself is free, but there is no point if the swing can't be paid for.
-            return _stamina.CanAfford(_weapon.GetAttack(_weapon.HeavyId).StaminaCost) &&
+            return _stamina.CanAfford(Weapon.GetAttack(Weapon.HeavyId).StaminaCost) &&
                 TryStart(new CombatActionData { Action = CombatAction.Charging });
         }
 
@@ -193,7 +237,7 @@ namespace SurvivalGame.Combat
             return TryStart(new CombatActionData
             {
                 Action = CombatAction.Attacking,
-                AttackId = (byte)_weapon.HeavyId,
+                AttackId = (byte)Weapon.HeavyId,
             });
         }
 
@@ -390,13 +434,18 @@ namespace SurvivalGame.Combat
             switch (request.Action)
             {
                 case CombatAction.Attacking:
-                    if (request.AttackId == _weapon.RunningChargeId)
+                    if (request.AttackId == Weapon.ChopId)
+                    {
+                        return Weapon.CanChop;
+                    }
+
+                    if (request.AttackId == Weapon.RunningChargeId)
                     {
                         return _stamina.WasSprintingWithin(_sprintGrace);
                     }
 
-                    return request.AttackId == _weapon.HeavyId || request.AttackId == 0 ||
-                        request.AttackId == _nextLight;
+                    return request.AttackId == Weapon.HeavyId || request.AttackId == 0 ||
+                        (request.AttackId == _nextLight && request.AttackId < Weapon.LightCount);
                 case CombatAction.Dodging:
                     return float.IsFinite(request.Angle);
                 case CombatAction.Idle:
@@ -417,13 +466,13 @@ namespace SurvivalGame.Combat
             }
 
             // Swinging and blocking need the sword in hand. Dodging works with any weapon.
-            if (request.Action != CombatAction.Dodging && _hotbar.Current != WeaponType.Sword)
+            if (request.Action != CombatAction.Dodging && !HoldsMelee)
             {
                 return false;
             }
 
             // A heavy attack has to be charged first.
-            if (request.Action == CombatAction.Attacking && request.AttackId == _weapon.HeavyId)
+            if (request.Action == CombatAction.Attacking && request.AttackId == Weapon.HeavyId)
             {
                 return Action == CombatAction.Charging;
             }
@@ -450,7 +499,7 @@ namespace SurvivalGame.Combat
             switch (request.Action)
             {
                 case CombatAction.Attacking:
-                    return _weapon.GetAttack(request.AttackId).StaminaCost;
+                    return Weapon.GetAttack(request.AttackId).StaminaCost;
                 case CombatAction.Blocking:
                     return _blockStartCost;
                 case CombatAction.Dodging:
@@ -468,6 +517,7 @@ namespace SurvivalGame.Combat
         private void Begin(CombatActionData data)
         {
             _current = data;
+            _activeWeapon = Weapon;
             _elapsed = 0f;
             _hitThisSwing.Clear();
             if (data.Action == CombatAction.Attacking)
@@ -475,9 +525,9 @@ namespace SurvivalGame.Combat
                 _guessedHits.Clear();
             }
 
-            if (data.Action == CombatAction.Attacking && data.AttackId < _weapon.LightCount)
+            if (data.Action == CombatAction.Attacking && data.AttackId < Weapon.LightCount)
             {
-                _nextLight = (data.AttackId + 1) % _weapon.LightCount;
+                _nextLight = (data.AttackId + 1) % Weapon.LightCount;
                 _lastLightEndTime = Time.time + CurrentAttack.Duration;
             }
             else if (data.Action != CombatAction.Idle && data.Action != CombatAction.Blocking)
@@ -507,7 +557,7 @@ namespace SurvivalGame.Combat
             }
             else if (data.Action == CombatAction.Attacking && data.Lunge)
             {
-                _controller.Dash(transform.forward * _weapon.LungeSpeed, _weapon.LungeDuration);
+                _controller.Dash(transform.forward * Weapon.LungeSpeed, Weapon.LungeDuration);
             }
         }
 
@@ -554,7 +604,7 @@ namespace SurvivalGame.Combat
             float from = Mathf.Clamp01((previous - attack.Windup) / attack.Active);
             float to = Mathf.Clamp01((current - attack.Windup) / attack.Active);
             _newHits.Clear();
-            _sweep.Sweep(_weapon, attack, from, to, _hitThisSwing, _newHits);
+            _sweep.Sweep(Weapon, attack, from, to, _hitThisSwing, _newHits);
 
             if (IsServer)
             {
@@ -610,8 +660,9 @@ namespace SurvivalGame.Combat
             direction.y = 0f;
             direction = direction.sqrMagnitude > 0.001f ? direction.normalized : transform.forward;
 
-            float damage = _weapon.GetDamage(_current.AttackId, _current.Charge);
-            return new HitInfo(damage, direction, CurrentAttack.Knockback, CurrentAttack.BreaksBlock);
+            float damage = Weapon.GetDamage(_current.AttackId, _current.Charge);
+            bool chops = Weapon.CanChop && _current.AttackId == Weapon.ChopId;
+            return new HitInfo(damage, direction, CurrentAttack.Knockback, CurrentAttack.BreaksBlock, chops);
         }
 
         private void LimitMovement()
@@ -621,7 +672,7 @@ namespace SurvivalGame.Combat
             _controller.SpeedMultiplier = Action switch
             {
                 CombatAction.Attacking => CurrentAttack.MoveMultiplier,
-                CombatAction.Charging => _weapon.ChargingMoveMultiplier,
+                CombatAction.Charging => Weapon.ChargingMoveMultiplier,
                 CombatAction.Blocking => _blockMoveMultiplier,
                 _ => 1f,
             };

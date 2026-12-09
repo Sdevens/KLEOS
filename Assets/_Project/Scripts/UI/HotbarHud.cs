@@ -16,6 +16,8 @@ namespace SurvivalGame.UI
         [SerializeField] private GameObject _panel;
         [Tooltip("One square per hotbar slot, left to right.")]
         [SerializeField] private InventorySlotView[] _slots;
+        [Tooltip("The small square for the wood axe, switched to with Q.")]
+        [SerializeField] private InventorySlotView _axeSlot;
         [SerializeField] private Text _arrowText;
         [SerializeField] private Text _hintText;
         [SerializeField] private Color _arrowColor = Color.white;
@@ -86,6 +88,11 @@ namespace SurvivalGame.UI
             for (int i = 0; i < _slots.Length; i++)
             {
                 _slots[i].Show(_inventory.GetItem(i), _inventory.GetSlot(i).Count, i == _hotbar.SelectedSlot);
+            }
+
+            if (_axeSlot != null)
+            {
+                _axeSlot.Show(_inventory.AxeItem, 1, _hotbar.IsAxeSelected);
             }
 
             _arrowText.text = _quiver.IsInfinite ? "Arrows: \u221e" : $"Arrows: {_quiver.Count}";

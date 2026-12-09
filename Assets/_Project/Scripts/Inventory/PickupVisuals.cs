@@ -36,8 +36,6 @@ namespace SurvivalGame.Inventory
         [SerializeField, Min(1f)] private float _highlightScale = 1.35f;
         [SerializeField, Min(1f)] private float _highlightGlow = 2f;
 
-        [Tooltip("Name colour for a weapon you already carry.")]
-        [SerializeField] private Color _ownedColor = new Color(0.55f, 0.55f, 0.55f);
         [Tooltip("The name is hidden beyond this distance from the camera, in meters.")]
         [SerializeField, Min(1f)] private float _labelRange = 14f;
 
@@ -144,26 +142,13 @@ namespace SurvivalGame.Inventory
 
             string text = _pickup.Count > 1 ? $"{_shown.DisplayName} x{_pickup.Count}" : _shown.DisplayName;
 
-            // Tells you why walking over it does nothing.
-            PlayerInventory local = PlayerInventory.Local;
-            if (!_shown.UsesHotbar && local != null && !local.HasRoom(_shown))
-            {
-                text += "  (full)";
-            }
-
-            bool isOwned = local != null && !_pickup.IsAvailableTo(local);
-            if (isOwned)
-            {
-                text += "  (owned)";
-            }
-
             if (_label.text != text)
             {
                 _label.text = text;
             }
 
             Color color = isHighlighted ? Color.white : Color.Lerp(_shown.Color, Color.white, 0.35f);
-            _label.color = isOwned ? _ownedColor : color;
+            _label.color = color;
         }
     }
 }

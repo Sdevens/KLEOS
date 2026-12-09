@@ -6,12 +6,14 @@ using UnityEngine.InputSystem;
 namespace SurvivalGame.Inventory
 {
     /// <summary>
-    /// Number keys and the scroll wheel pick the local player's hotbar slot.
+    /// Number keys and the scroll wheel pick the local player's loadout slot; Q takes out the axe
+    /// and G drops what is in hand.
     /// </summary>
     [RequireComponent(typeof(PlayerInventory))]
     [RequireComponent(typeof(PlayerHotbar))]
     [RequireComponent(typeof(PlayerLook))]
     [RequireComponent(typeof(PlayerIdentity))]
+    [RequireComponent(typeof(PlayerControls))]
     [DefaultExecutionOrder(-8)] // Switch first, so combat sees the new item this frame.
     public class PlayerHotbarInput : NetworkBehaviour
     {
@@ -32,10 +34,12 @@ namespace SurvivalGame.Inventory
         private PlayerHotbar _hotbar;
         private PlayerLook _look;
         private PlayerIdentity _identity;
+        private PlayerControls _controls;
         private InputAction[] _slotActions;
         private InputAction _previousAction;
         private InputAction _nextAction;
         private InputAction _scrollAction;
+        private InputAction _axeAction;
         private float _scrolled;
         private float _lastScrollTime;
         private float _nextScrollTime;
@@ -46,6 +50,7 @@ namespace SurvivalGame.Inventory
             _hotbar = GetComponent<PlayerHotbar>();
             _look = GetComponent<PlayerLook>();
             _identity = GetComponent<PlayerIdentity>();
+            _controls = GetComponent<PlayerControls>();
 
             // One action per number key: Hotbar1, Hotbar2, and so on.
             _slotActions = new InputAction[_inventory.HotbarSize];
@@ -56,7 +61,9 @@ namespace SurvivalGame.Inventory
 
             _previousAction = _inputActions.FindAction("Player/HotbarPrevious", true);
             _nextAction = _inputActions.FindAction("Player/HotbarNext", true);
-            _scrollAction = _inputActions.FindAction("Player/HotbarScroll", true);        }
+            _scrollAction = _inputActions.FindAction("Player/HotbarScroll", true);
+            _axeAction = _inputActions.FindAction("Player/AxeToggle", true);
+        }
 
         public override void OnNetworkSpawn()
         {
@@ -82,7 +89,9 @@ namespace SurvivalGame.Inventory
 
             Toggle(_previousAction, isEnabled);
             Toggle(_nextAction, isEnabled);
-            Toggle(_scrollAction, isEnabled);        }
+            Toggle(_scrollAction, isEnabled);
+            Toggle(_axeAction, isEnabled);
+        }
 
         private static void Toggle(InputAction action, bool isEnabled)
         {
@@ -109,6 +118,17 @@ namespace SurvivalGame.Inventory
                 {
                     _hotbar.Select(i);
                 }
+            }
+
+            // G drops what is in hand. The axe can't be dropped.
+            if (_controls.DropItem.WasPressedThisFrame && !_hotbar.IsAxeSelected)
+            {
+                _inventory.Drop(_hotbar.SelectedSlot, _inventory.GetSlot(_hotbar.SelectedSlot).Count);
+            }
+
+            if (_axeAction.WasPressedThisFrame())
+            {
+                _hotbar.ToggleAxe();
             }
 
             if (_previousAction.WasPressedThisFrame())

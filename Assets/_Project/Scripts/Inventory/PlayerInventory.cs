@@ -8,9 +8,11 @@ using UnityEngine;
 namespace SurvivalGame.Inventory
 {
     /// <summary>
-    /// Everything a player carries: the hotbar slots for weapons and consumables, and the pouch
-    /// that counts materials and ammo. Only the host can change it. The owner receives a copy;
-    /// other players can't see inside it.
+    /// Everything a player carries. Picked-up items go into the pouch, which has no limit.
+    /// The quick loadout (keys 1 to 5) holds only what the player chose to equip: two melee
+    /// weapons, one long-range weapon and two heals. The wood axe is separate: every player
+    /// always has it and it takes no slot. Only the host can change anything. The owner
+    /// receives a copy; other players can't see inside.
     /// </summary>
     [RequireComponent(typeof(LatestNetworkTransform))]
     public class PlayerInventory : NetworkBehaviour
@@ -19,9 +21,12 @@ namespace SurvivalGame.Inventory
 
         [SerializeField] private ItemDatabase _database;
         [SerializeField] private ItemPickup _pickupPrefab;
-        [Tooltip("The hotbar and inventory screens have 5 squares; add more there if you raise this.")]
-        [SerializeField, Range(1, 9)] private int _hotbarSize = 5;
-        [Tooltip("What a player has after spawning or respawning.")]
+        [Tooltip("Every player always has this and it takes no loadout slot.")]
+        [SerializeField] private ItemDefinition _axeItem;
+        [Tooltip("The loadout has 5 slots: melee, melee, long range, heal, heal.")]
+        [SerializeField, Range(1, 9)] private int _hotbarSize = LoadoutSlots.Count;
+        [Tooltip("What a player has in the pouch after spawning or respawning. Leave empty: " +
+            "players start with only the axe.")]
         [SerializeField] private ItemAmount[] _startingItems;
         [Tooltip("How far in front of the player a dropped item lands, in meters.")]
         [SerializeField, Min(0f)] private float _dropDistance = 1.5f;
@@ -47,9 +52,19 @@ namespace SurvivalGame.Inventory
         public static IReadOnlyList<PlayerInventory> All => ActivePlayers;
 
         public ItemDatabase Database => _database;
+
+        /// <summary>How many quick loadout slots there are.</summary>
         public int HotbarSize => _hotbarSize;
+
+        /// <summary>The number that stands for "the axe is in hand" in place of a slot.</summary>
+        public int AxeSlot => _hotbarSize;
+
+        public ItemDefinition AxeItem => _axeItem;
         public ItemPickup PickupPrefab => _pickupPrefab;
         public Vector3 Position => _networkTransform.LatestPosition;
+
+        /// <summary>How many separate entries are in the pouch.</summary>
+        public int PouchCount => _pouch.Count;
 
         /// <summary>Host only: true while the player can't pick up, drop or move items (dead).</summary>
         public bool IsLocked { get; set; }
@@ -96,8 +111,14 @@ namespace SurvivalGame.Inventory
 
         // ---------- Reading (host and owner) ----------
 
+        /// <summary>A loadout slot. The axe slot number gives the axe.</summary>
         public ItemStack GetSlot(int slot)
         {
+            if (slot == AxeSlot && _axeItem != null)
+            {
+                return new ItemStack(_database.GetId(_axeItem), 1);
+            }
+
             return slot >= 0 && slot < _hotbar.Count ? _hotbar[slot] : default;
         }
 
@@ -106,23 +127,32 @@ namespace SurvivalGame.Inventory
             return _database.Get(GetSlot(slot).ItemId);
         }
 
-        /// <summary>How many of a material or ammo are in the pouch.</summary>
-        public int GetCount(ItemDefinition item)
+        public ItemStack GetPouchStack(int index)
         {
-            int index = FindInPouch(_database.GetId(item));
-            return index >= 0 ? _pouch[index].Count : 0;
+            return index >= 0 && index < _pouch.Count ? _pouch[index] : default;
         }
 
-        /// <summary>How many of an item are carried, in the hotbar and pouch together.</summary>
-        public int GetTotal(ItemDefinition item)
+        /// <summary>How many of an item are in the pouch, all stacks together.</summary>
+        public int GetCount(ItemDefinition item)
         {
-            if (!item.UsesHotbar)
-            {
-                return GetCount(item);
-            }
-
             ushort id = _database.GetId(item);
             int total = 0;
+            for (int i = 0; i < _pouch.Count; i++)
+            {
+                if (_pouch[i].ItemId == id)
+                {
+                    total += _pouch[i].Count;
+                }
+            }
+
+            return total;
+        }
+
+        /// <summary>How many of an item are carried, in the loadout and pouch together.</summary>
+        public int GetTotal(ItemDefinition item)
+        {
+            ushort id = _database.GetId(item);
+            int total = GetCount(item);
             for (int i = 0; i < _hotbar.Count; i++)
             {
                 if (_hotbar[i].ItemId == id)
@@ -134,70 +164,68 @@ namespace SurvivalGame.Inventory
             return total;
         }
 
-        /// <summary>Whether at least one more of this item fits.</summary>
-        public bool HasRoom(ItemDefinition item)
+        // ---------- Changing (host only) ----------
+
+        /// <summary>Host only: puts items in the pouch and returns how many went in (all of them).</summary>
+        public int Add(ItemDefinition item, int count)
         {
-            if (!item.UsesHotbar)
+            if (!IsServer || item == null || count <= 0 || item == _axeItem)
             {
-                return GetCount(item) < item.MaxStack;
+                return 0;
             }
 
             ushort id = _database.GetId(item);
-            for (int i = 0; i < _hotbar.Count; i++)
+            return id == 0 ? 0 : AddToPouch(id, count);
+        }
+
+        /// <summary>Host only: tells every screen to show an item swooshing into this player's pouch.</summary>
+        public void ShowPickup(ItemDefinition item, Vector3 from)
+        {
+            if (IsServer && item != null)
             {
-                if (_hotbar[i].IsEmpty || (_hotbar[i].ItemId == id && _hotbar[i].Count < item.MaxStack))
+                ShowPickupRpc(_database.GetId(item), from);
+            }
+        }
+
+        /// <summary>Host only: takes materials or ammo out of the pouch, all or nothing.</summary>
+        public bool TryRemove(ItemDefinition item, int count)
+        {
+            if (!IsServer || count <= 0 || GetCount(item) < count)
+            {
+                return false;
+            }
+
+            ushort id = _database.GetId(item);
+            int left = count;
+            for (int i = _pouch.Count - 1; i >= 0 && left > 0; i--)
+            {
+                if (_pouch[i].ItemId != id)
                 {
-                    return true;
+                    continue;
+                }
+
+                ItemStack stack = _pouch[i];
+                int taken = Mathf.Min(left, stack.Count);
+                left -= taken;
+                if (taken == stack.Count)
+                {
+                    _pouch.RemoveAt(i);
+                }
+                else
+                {
+                    stack.Count -= (ushort)taken;
+                    _pouch[i] = stack;
                 }
             }
 
-            return false;
-        }
-
-        // ---------- Changing (host only) ----------
-
-        /// <summary>Host only: puts items in and returns how many fitted.</summary>
-        public int Add(ItemDefinition item, int count)
-        {
-            if (!IsServer || item == null || count <= 0)
-            {
-                return 0;
-            }
-
-            ushort id = _database.GetId(item);
-            if (id == 0)
-            {
-                return 0;
-            }
-
-            return item.UsesHotbar ? AddToHotbar(id, item.MaxStack, count) : AddToPouch(id, item.MaxStack, count);
-        }
-
-        /// <summary>Host only: takes materials or ammo out, all or nothing.</summary>
-        public bool TryRemove(ItemDefinition item, int count)
-        {
-            if (!IsServer)
-            {
-                return false;
-            }
-
-            int index = FindInPouch(_database.GetId(item));
-            if (index < 0 || _pouch[index].Count < count)
-            {
-                return false;
-            }
-
-            ItemStack stack = _pouch[index];
-            stack.Count -= (ushort)count;
-            _pouch[index] = stack;
             return true;
         }
 
-        /// <summary>Host only: takes items out of one hotbar slot.</summary>
+        /// <summary>Host only: takes items out of one loadout slot.</summary>
         public bool TryRemoveFromSlot(int slot, int count)
         {
             ItemStack stack = GetSlot(slot);
-            if (!IsServer || stack.IsEmpty || stack.Count < count)
+            if (!IsServer || slot >= _hotbar.Count || stack.IsEmpty || stack.Count < count)
             {
                 return false;
             }
@@ -222,7 +250,7 @@ namespace SurvivalGame.Inventory
             }
         }
 
-        /// <summary>Host only: empties the inventory and returns what was in it.</summary>
+        /// <summary>Host only: empties the inventory and returns what was in it. The axe stays.</summary>
         public List<ItemStack> TakeEverything()
         {
             List<ItemStack> taken = new List<ItemStack>();
@@ -251,57 +279,63 @@ namespace SurvivalGame.Inventory
             return taken;
         }
 
-        /// <summary>
-        /// Host only: puts a stack into a hotbar slot, throwing out whatever was there. Used to
-        /// swap items when the hotbar is full. Returns how many went in.
-        /// </summary>
-        public int SwapIntoSlot(int slot, ItemDefinition item, int count)
-        {
-            if (!IsServer || IsLocked || IsBusy() || !item.UsesHotbar || slot < 0 || slot >= _hotbar.Count)
-            {
-                return 0;
-            }
-
-            ItemStack old = _hotbar[slot];
-            int taken = Mathf.Min(count, item.MaxStack);
-            _hotbar[slot] = new ItemStack(_database.GetId(item), taken);
-            if (!old.IsEmpty)
-            {
-                Throw(old);
-            }
-
-            return taken;
-        }
-
         // ---------- Requests from the owner ----------
 
-        /// <summary>Owner only: drops some or all of a hotbar slot into the world.</summary>
+        /// <summary>Owner only: drops some or all of a loadout slot into the world.</summary>
         public void Drop(int slot, int count)
         {
-            if (IsOwner && count > 0 && !GetSlot(slot).IsEmpty)
+            if (IsOwner && count > 0 && slot >= 0 && slot < _hotbarSize && !GetSlot(slot).IsEmpty)
             {
                 DropRpc((byte)slot, (ushort)count);
             }
         }
 
-        /// <summary>Owner only: drops some or all of a material or ammo.</summary>
-        public void DropFromPouch(ItemDefinition item, int count)
+        /// <summary>Owner only: drops some or all of one pouch entry.</summary>
+        public void DropFromPouch(int index, int count)
         {
-            if (IsOwner && count > 0 && GetCount(item) > 0)
+            ItemStack stack = GetPouchStack(index);
+            if (IsOwner && count > 0 && !stack.IsEmpty)
             {
-                DropFromPouchRpc(_database.GetId(item), (ushort)count);
+                DropFromPouchRpc((ushort)index, stack.ItemId, (ushort)count);
             }
         }
 
-        /// <summary>
-        /// Owner only: drags some or all of one hotbar slot onto another. Moving only part of a
-        /// stack splits it.
-        /// </summary>
+        /// <summary>Owner only: equips some of a pouch entry into a loadout slot.</summary>
+        public void Equip(int pouchIndex, int slot, int count)
+        {
+            ItemStack stack = GetPouchStack(pouchIndex);
+            if (IsOwner && !stack.IsEmpty && slot >= 0 && slot < _hotbarSize && count > 0 &&
+                _database.Get(stack.ItemId).FitsLoadoutSlot(slot))
+            {
+                EquipRpc((ushort)pouchIndex, stack.ItemId, (byte)slot, (ushort)count);
+            }
+        }
+
+        /// <summary>Owner only: puts a loadout slot's contents back in the pouch.</summary>
+        public void Unequip(int slot)
+        {
+            if (IsOwner && slot >= 0 && slot < _hotbarSize && !GetSlot(slot).IsEmpty)
+            {
+                UnequipRpc((byte)slot);
+            }
+        }
+
+        /// <summary>Owner only: moves or swaps two loadout slots, when both items fit their new places.</summary>
         public void Move(int from, int to, int count)
         {
-            if (IsOwner && count > 0 && from != to && !GetSlot(from).IsEmpty)
+            if (IsOwner && from != to && !GetSlot(from).IsEmpty && count > 0)
             {
-                MoveRpc((byte)from, (byte)to, (ushort)count);
+                MoveRpc((byte)from, (byte)to);
+            }
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        private void ShowPickupRpc(ushort itemId, Vector3 from)
+        {
+            ItemDefinition item = _database.Get(itemId);
+            if (item != null)
+            {
+                PouchSwoosh.Play(item, from, transform);
             }
         }
 
@@ -309,7 +343,7 @@ namespace SurvivalGame.Inventory
         private void DropRpc(byte slot, ushort count)
         {
             ItemStack stack = GetSlot(slot);
-            if (IsLocked || IsBusy() || stack.IsEmpty || count == 0)
+            if (IsLocked || IsBusy() || slot >= _hotbarSize || stack.IsEmpty || count == 0)
             {
                 return;
             }
@@ -322,51 +356,95 @@ namespace SurvivalGame.Inventory
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
-        private void DropFromPouchRpc(ushort id, ushort count)
+        private void DropFromPouchRpc(ushort index, ushort id, ushort count)
         {
-            ItemDefinition item = _database.Get(id);
-            if (IsLocked || IsBusy() || item == null || item.UsesHotbar)
+            // The list may have changed since the owner clicked, so check it is the same item.
+            if (IsLocked || IsBusy() || index >= _pouch.Count || _pouch[index].ItemId != id || count == 0)
             {
                 return;
             }
 
-            int dropped = Mathf.Min(count, GetCount(item));
-            if (dropped > 0 && TryRemove(item, dropped))
+            ItemStack stack = _pouch[index];
+            int dropped = Mathf.Min(count, stack.Count);
+            TakeFromPouch(index, dropped);
+            Throw(new ItemStack(id, dropped));
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        private void EquipRpc(ushort index, ushort id, byte slot, ushort count)
+        {
+            if (IsLocked || IsBusy() || slot >= _hotbarSize || index >= _pouch.Count ||
+                _pouch[index].ItemId != id || count == 0)
             {
-                Throw(new ItemStack(id, dropped));
+                return;
+            }
+
+            ItemDefinition item = _database.Get(id);
+            if (item == null || !item.FitsLoadoutSlot(slot))
+            {
+                return;
+            }
+
+            ItemStack source = _pouch[index];
+            ItemStack target = _hotbar[slot];
+            int moving = Mathf.Min(count, source.Count, item.Type == ItemType.Weapon ? 1 : item.MaxStack);
+
+            if (!target.IsEmpty && target.ItemId == id && item.Type == ItemType.Consumable)
+            {
+                // More of the same heal: top the stack up.
+                moving = Mathf.Min(moving, item.MaxStack - target.Count);
+                if (moving <= 0)
+                {
+                    return;
+                }
+
+                TakeFromPouch(index, moving);
+                _hotbar[slot] = new ItemStack(id, target.Count + moving);
+                return;
+            }
+
+            TakeFromPouch(index, moving);
+            _hotbar[slot] = new ItemStack(id, moving);
+
+            // Whatever was in the slot goes back to the pouch.
+            if (!target.IsEmpty)
+            {
+                AddToPouch(target.ItemId, target.Count);
             }
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
-        private void MoveRpc(byte from, byte to, ushort count)
+        private void UnequipRpc(byte slot)
         {
-            ItemStack source = GetSlot(from);
-            if (IsLocked || IsBusy() || from == to || to >= _hotbar.Count || source.IsEmpty || count == 0)
+            if (IsLocked || IsBusy() || slot >= _hotbarSize || _hotbar[slot].IsEmpty)
             {
                 return;
             }
 
-            ItemStack target = GetSlot(to);
-            int moving = Mathf.Min(count, source.Count);
-            int maxStack = _database.Get(source.ItemId).MaxStack;
+            ItemStack stack = _hotbar[slot];
+            _hotbar[slot] = default;
+            AddToPouch(stack.ItemId, stack.Count);
+        }
 
-            // Into an empty slot, or onto more of the same item.
-            if (target.IsEmpty || (target.ItemId == source.ItemId && target.Count < maxStack))
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        private void MoveRpc(byte from, byte to)
+        {
+            if (IsLocked || IsBusy() || from == to || from >= _hotbarSize || to >= _hotbarSize ||
+                _hotbar[from].IsEmpty)
             {
-                int held = target.IsEmpty ? 0 : target.Count;
-                int moved = Mathf.Min(moving, maxStack - held);
-                source.Count -= (ushort)moved;
-                _hotbar[to] = new ItemStack(source.ItemId, held + moved);
-                _hotbar[from] = source.Count > 0 ? source : default;
                 return;
             }
 
-            // Otherwise the two slots trade places, which only a whole stack can do.
-            if (moving == source.Count)
+            ItemStack source = _hotbar[from];
+            ItemStack target = _hotbar[to];
+            if (!_database.Get(source.ItemId).FitsLoadoutSlot(to) ||
+                (!target.IsEmpty && !_database.Get(target.ItemId).FitsLoadoutSlot(from)))
             {
-                _hotbar[to] = source;
-                _hotbar[from] = target;
+                return;
             }
+
+            _hotbar[to] = source;
+            _hotbar[from] = target;
         }
 
         // ---------- Helpers ----------
@@ -405,70 +483,60 @@ namespace SurvivalGame.Inventory
             _pouch.Clear();
         }
 
-        private int AddToHotbar(ushort id, int maxStack, int count)
+        // Host only: removes some of one pouch entry, and the entry itself when it runs out.
+        private void TakeFromPouch(int index, int count)
         {
-            int left = count;
-
-            // Top up stacks of the same item first, then use empty slots.
-            for (int i = 0; i < _hotbar.Count && left > 0; i++)
+            ItemStack stack = _pouch[index];
+            if (count >= stack.Count)
             {
-                ItemStack stack = _hotbar[i];
-                if (stack.ItemId == id && stack.Count < maxStack)
-                {
-                    int added = Mathf.Min(left, maxStack - stack.Count);
-                    stack.Count += (ushort)added;
-                    _hotbar[i] = stack;
-                    left -= added;
-                }
+                _pouch.RemoveAt(index);
+                return;
             }
 
-            for (int i = 0; i < _hotbar.Count && left > 0; i++)
-            {
-                if (_hotbar[i].IsEmpty)
-                {
-                    int added = Mathf.Min(left, maxStack);
-                    _hotbar[i] = new ItemStack(id, added);
-                    left -= added;
-                }
-            }
-
-            return count - left;
+            stack.Count -= (ushort)count;
+            _pouch[index] = stack;
         }
 
-        private int AddToPouch(ushort id, int maxStack, int count)
+        // Weapons are always one entry each, so duplicates are fine. Everything else stacks.
+        private int AddToPouch(ushort id, int count)
         {
-            int index = FindInPouch(id);
-            int held = index >= 0 ? _pouch[index].Count : 0;
-            int added = Mathf.Min(count, maxStack - held);
-            if (added <= 0)
+            ItemDefinition item = _database.Get(id);
+            if (item == null || count <= 0)
             {
                 return 0;
             }
 
-            ItemStack stack = new ItemStack(id, held + added);
-            if (index >= 0)
+            if (item.Type == ItemType.Weapon)
             {
-                _pouch[index] = stack;
-            }
-            else
-            {
-                _pouch.Add(stack);
-            }
-
-            return added;
-        }
-
-        private int FindInPouch(ushort id)
-        {
-            for (int i = 0; i < _pouch.Count; i++)
-            {
-                if (_pouch[i].ItemId == id)
+                for (int i = 0; i < count; i++)
                 {
-                    return i;
+                    _pouch.Add(new ItemStack(id, 1));
+                }
+
+                return count;
+            }
+
+            int left = count;
+            for (int i = 0; i < _pouch.Count && left > 0; i++)
+            {
+                ItemStack stack = _pouch[i];
+                if (stack.ItemId == id && stack.Count < ushort.MaxValue)
+                {
+                    int added = Mathf.Min(left, ushort.MaxValue - stack.Count);
+                    stack.Count += (ushort)added;
+                    _pouch[i] = stack;
+                    left -= added;
                 }
             }
 
-            return -1;
+            while (left > 0)
+            {
+                int added = Mathf.Min(left, ushort.MaxValue);
+                _pouch.Add(new ItemStack(id, added));
+                left -= added;
+            }
+
+            return count;
         }
 
         private void HandleListChanged(NetworkListEvent<ItemStack> change)

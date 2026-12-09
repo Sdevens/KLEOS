@@ -175,6 +175,33 @@
                     "processors": "",
                     "interactions": "",
                     "initialStateCheck": false
+                },
+                {
+                    "name": "DropItem",
+                    "type": "Button",
+                    "id": "32a9b184-3224-44e4-a85a-7e0e8b6e7786",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "AxeToggle",
+                    "type": "Button",
+                    "id": "dcbbf71e-4da0-44e2-8de6-5b221345cff7",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "InventoryToggle",
+                    "type": "Button",
+                    "id": "e68e8df4-ce0d-4117-a4f2-4425cc513128",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
                 }
             ],
             "bindings": [
@@ -521,17 +548,6 @@
                 },
                 {
                     "name": "",
-                    "id": "7d0f4c52-91be-4c0e-8a35-2f6be1c9d418",
-                    "path": "<Keyboard>/leftCtrl",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "Keyboard&Mouse",
-                    "action": "Crouch",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
                     "id": "8a4d20d1-2157-4d03-a210-7890532d4a5b",
                     "path": "<Mouse>/rightButton",
                     "interactions": "",
@@ -555,7 +571,7 @@
                 {
                     "name": "",
                     "id": "64594347-0bfd-4e7c-ab81-f988bbf0b129",
-                    "path": "<Keyboard>/leftAlt",
+                    "path": "<Keyboard>/leftCtrl",
                     "interactions": "",
                     "processors": "",
                     "groups": "Keyboard&Mouse",
@@ -682,6 +698,39 @@
                     "groups": "Keyboard&Mouse",
                     "action": "Inventory",
                     "isCompositeBinding": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "861e56e1-e59b-4c10-b6fd-75e7379c6e13",
+                    "path": "<Keyboard>/g",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "DropItem",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "a9175408-1212-4ed0-9c3f-2ed7dd42cc92",
+                    "path": "<Keyboard>/q",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "AxeToggle",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "7bb8ee2e-e534-438a-9d36-c7ab8a47037c",
+                    "path": "<Keyboard>/i",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "InventoryToggle",
+                    "isComposite": false,
                     "isPartOfComposite": false
                 }
             ]

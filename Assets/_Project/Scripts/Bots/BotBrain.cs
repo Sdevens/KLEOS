@@ -172,6 +172,8 @@ namespace SurvivalGame.Bots
 
         private void Think()
         {
+            EquipFromPouch();
+
             HitTarget rival = FindRival(_sightRange, true);
             HitTarget mob = FindMob();
 
@@ -295,6 +297,12 @@ namespace SurvivalGame.Bots
             bool wantsBow = bow >= 0 && _quiver.HasArrows &&
                 (sword < 0 || Distance(_enemy) > switchAt && CanSee(_enemy));
 
+            // With no sword the bot fights with the wood axe it started with.
+            if (sword < 0)
+            {
+                sword = _inventory.AxeSlot;
+            }
+
             if (wantsBow != _isUsingBow)
             {
                 _melee.Stop();
@@ -392,7 +400,8 @@ namespace SurvivalGame.Bots
             Vector3 target = _loot.Transform.position;
             Vector3 offset = target - transform.position;
             float reach = _interactor.Range * 0.8f;
-            bool isWalkOver = _loot is ItemPickup pickup && !pickup.Item.UsesHotbar;
+            // Everything on the ground is picked up just by walking over it; chests need a press.
+            bool isWalkOver = _loot is ItemPickup;
             offset.y = 0f;
 
             if (isWalkOver || offset.magnitude > reach)
@@ -521,11 +530,11 @@ namespace SurvivalGame.Bots
             switch (item.Type)
             {
                 case ItemType.Weapon:
-                    return FindWeaponSlot(item.WeaponType) < 0 && _inventory.HasRoom(item);
+                    return _inventory.GetTotal(item) == 0;
                 case ItemType.Consumable:
-                    return _inventory.HasRoom(item);
+                    return _inventory.GetTotal(item) < item.MaxStack;
                 case ItemType.Ammo:
-                    return FindWeaponSlot(WeaponType.Bow) >= 0 && _quiver.Count < 15 && _inventory.HasRoom(item);
+                    return FindWeaponSlot(WeaponType.Bow) >= 0 && _quiver.Count < 15;
                 default:
                     return false;
             }
@@ -539,6 +548,33 @@ namespace SurvivalGame.Bots
             }
 
             return loot is ItemPickup pickup ? pickup.Item != null && pickup.Count > 0 : loot.CanInteract;
+        }
+
+        // Bots can't drag items, so they put what they picked up into empty loadout slots.
+        private void EquipFromPouch()
+        {
+            for (int i = 0; i < _inventory.PouchCount; i++)
+            {
+                ItemStack stack = _inventory.GetPouchStack(i);
+                ItemDefinition item = _inventory.Database.Get(stack.ItemId);
+                if (item == null || !item.CanBeEquipped)
+                {
+                    continue;
+                }
+
+                for (int slot = 0; slot < _inventory.HotbarSize; slot++)
+                {
+                    // Only empty slots, or more of the same heal. Never swaps out what it already uses.
+                    ItemStack held = _inventory.GetSlot(slot);
+                    bool fits = item.FitsLoadoutSlot(slot) && (held.IsEmpty || (held.ItemId == stack.ItemId &&
+                        item.Type == ItemType.Consumable && held.Count < item.MaxStack));
+                    if (fits)
+                    {
+                        _inventory.Equip(i, slot, stack.Count);
+                        return;
+                    }
+                }
+            }
         }
 
         private int FindWeaponSlot(WeaponType type)

@@ -15,7 +15,10 @@ namespace SurvivalGame.Combat
     [RequireComponent(typeof(WeaponMotion))]
     public class WeaponVisuals : MonoBehaviour
     {
+        [Tooltip("The held melee weapon. The sword and axe models are both under it.")]
         [SerializeField] private GameObject _sword;
+        [SerializeField] private GameObject _swordModel;
+        [SerializeField] private GameObject _axeModel;
         [SerializeField] private Transform _bow;
         [Tooltip("Pivot at the grip holding the top half of the bow.")]
         [SerializeField] private Transform _upperArm;
@@ -86,7 +89,10 @@ namespace SurvivalGame.Combat
         private void LateUpdate()
         {
             bool holdsBow = _hotbar.Current == WeaponType.Bow;
-            _sword.SetActive(_hotbar.Current == WeaponType.Sword);
+            bool holdsAxe = _hotbar.Current == WeaponType.Axe;
+            _sword.SetActive(_hotbar.Current == WeaponType.Sword || holdsAxe);
+            _swordModel.SetActive(!holdsAxe);
+            _axeModel.SetActive(holdsAxe);
             _bow.gameObject.SetActive(holdsBow);
             if (!holdsBow)
             {

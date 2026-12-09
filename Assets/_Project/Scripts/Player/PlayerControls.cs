@@ -25,7 +25,8 @@ namespace SurvivalGame.Player
 
         public ControlButton Sprint { get; } = new ControlButton();
         public ControlButton AutoSprint { get; } = new ControlButton();
-        public ControlButton Crouch { get; } = new ControlButton();
+        /// <summary>C. A toggle: press once to crouch, again to stand.</summary>
+        public ControlButton Crouch { get; } = new ControlButton(true);
         public ControlButton Jump { get; } = new ControlButton();
 
         /// <summary>Swing, draw the bow, or use the item in hand.</summary>
@@ -36,6 +37,9 @@ namespace SurvivalGame.Player
 
         public ControlButton Dodge { get; } = new ControlButton();
         public ControlButton Interact { get; } = new ControlButton();
+
+        /// <summary>G: drops the item in hand.</summary>
+        public ControlButton DropItem { get; } = new ControlButton();
 
         /// <summary>The movement keys: x is left/right, y is back/forward.</summary>
         public Vector2 Move
@@ -80,6 +84,7 @@ namespace SurvivalGame.Player
             Block.Bind(_inputActions.FindAction("Player/Block", true));
             Dodge.Bind(_inputActions.FindAction("Player/Dodge", true));
             Interact.Bind(_inputActions.FindAction("Player/Interact", true));
+            DropItem.Bind(_inputActions.FindAction("Player/DropItem", true));
         }
 
         public override void OnNetworkDespawn()
@@ -100,6 +105,7 @@ namespace SurvivalGame.Player
             Block.Unbind();
             Dodge.Unbind();
             Interact.Unbind();
+            DropItem.Unbind();
         }
 
         /// <summary>Bots only: which way to walk, relative to the way the body faces.</summary>

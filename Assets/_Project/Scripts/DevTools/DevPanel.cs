@@ -209,7 +209,7 @@ namespace SurvivalGame.DevTools
             GUILayout.Label("Give item:");
             foreach (ItemDefinition item in _player.Inventory.Database.Items)
             {
-                int count = item.UsesHotbar ? 1 : 10;
+                int count = item.CanBeEquipped ? 1 : 10;
                 if (GUILayout.Button(count > 1 ? $"{item.DisplayName} x{count}" : item.DisplayName))
                 {
                     _player.Inventory.Add(item, count);

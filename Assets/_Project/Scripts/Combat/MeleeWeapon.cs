@@ -17,6 +17,14 @@ namespace SurvivalGame.Combat
         [Tooltip("Replaces the light attack while sprinting.")]
         [SerializeField] private AttackDefinition _runningCharge;
 
+        [Header("Chopping (the axe only)")]
+        [Tooltip("Lets this weapon chop trees, with its own swing below. Swords leave this off.")]
+        [SerializeField] private bool _canChop;
+        [Tooltip("Used instead of the light attack when a tree is in front of the player.")]
+        [SerializeField] private AttackDefinition _chop;
+        [Tooltip("A tree this close in front of the player is chopped instead of swung at, in meters.")]
+        [SerializeField, Min(0.5f)] private float _chopRange = 2.2f;
+
         [Header("Combo")]
         [Tooltip("Time after a light attack ends in which the next click continues the combo, in seconds.")]
         [SerializeField, Min(0f)] private float _comboWindow = 0.6f;
@@ -45,7 +53,10 @@ namespace SurvivalGame.Combat
         public int LightCount => _lightCombo.Length;
         public int HeavyId => _lightCombo.Length;
         public int RunningChargeId => _lightCombo.Length + 1;
-        public int AttackCount => _lightCombo.Length + 2;
+        public int ChopId => _lightCombo.Length + 2;
+        public int AttackCount => _lightCombo.Length + 3;
+        public bool CanChop => _canChop;
+        public float ChopRange => _chopRange;
         public float ComboWindow => _comboWindow;
         public float FullChargeTime => _fullChargeTime;
         public float ChargingMoveMultiplier => _chargingMoveMultiplier;
@@ -62,6 +73,11 @@ namespace SurvivalGame.Combat
             if (attackId == HeavyId)
             {
                 return _heavy;
+            }
+
+            if (attackId == ChopId)
+            {
+                return _chop;
             }
 
             return attackId == RunningChargeId ? _runningCharge : _lightCombo[attackId];

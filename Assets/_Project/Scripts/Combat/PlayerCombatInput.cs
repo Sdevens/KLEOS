@@ -67,7 +67,7 @@ namespace SurvivalGame.Combat
             UpdateDodge();
 
             // With the bow out, the mouse buttons belong to PlayerBowInput.
-            if (_hotbar.Current != WeaponType.Sword)
+            if (_hotbar.Current != WeaponType.Sword && _hotbar.Current != WeaponType.Axe)
             {
                 _isHoldingAttack = false;
                 _lightBufferedUntil = float.NegativeInfinity;

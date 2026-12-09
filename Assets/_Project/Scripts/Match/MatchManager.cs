@@ -6,6 +6,7 @@ using SurvivalGame.Combat;
 using SurvivalGame.Inventory;
 using SurvivalGame.Loot;
 using SurvivalGame.Player;
+using SurvivalGame.World;
 using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
@@ -302,7 +303,7 @@ namespace SurvivalGame.Match
             player.GetComponent<PlayerHitTarget>().Protect(float.PositiveInfinity);
         }
 
-        // Removes loot and mobs and shuts the chests, so every round starts the same.
+        // Removes loot and mobs, stands the trees back up and shuts the chests, so every round starts the same.
         private void ClearArena()
         {
             List<ItemPickup> pickups = new List<ItemPickup>();
@@ -322,6 +323,11 @@ namespace SurvivalGame.Match
             foreach (LootChest chest in LootChest.All)
             {
                 chest.Close();
+            }
+
+            foreach (ChoppableTree tree in ChoppableTree.All)
+            {
+                tree.Regrow();
             }
 
             DespawnMobs();
