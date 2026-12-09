@@ -1609,7 +1609,7 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _inputActions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   _cameraTarget: {fileID: 7501742727994462080}
-  _mouseSensitivity: 0.06
+  _mouseSensitivity: 0.03
   _maxLookUp: 60
   _maxLookDown: 70
 --- !u!114 &4504327510364625636
@@ -2234,6 +2234,7 @@ MonoBehaviour:
   _hearingRange: 5
   _mobRange: 5
   _lootRange: 40
+  _lootFirstDistance: 14
   _sightMask:
     serializedVersion: 2
     m_Bits: 1

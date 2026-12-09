@@ -36,6 +36,8 @@ namespace SurvivalGame.Inventory
         [SerializeField, Min(1f)] private float _highlightScale = 1.35f;
         [SerializeField, Min(1f)] private float _highlightGlow = 2f;
 
+        [Tooltip("Name colour for a weapon you already carry.")]
+        [SerializeField] private Color _ownedColor = new Color(0.55f, 0.55f, 0.55f);
         [Tooltip("The name is hidden beyond this distance from the camera, in meters.")]
         [SerializeField, Min(1f)] private float _labelRange = 14f;
 
@@ -149,12 +151,19 @@ namespace SurvivalGame.Inventory
                 text += "  (full)";
             }
 
+            bool isOwned = local != null && !_pickup.IsAvailableTo(local);
+            if (isOwned)
+            {
+                text += "  (owned)";
+            }
+
             if (_label.text != text)
             {
                 _label.text = text;
             }
 
-            _label.color = isHighlighted ? Color.white : Color.Lerp(_shown.Color, Color.white, 0.35f);
+            Color color = isHighlighted ? Color.white : Color.Lerp(_shown.Color, Color.white, 0.35f);
+            _label.color = isOwned ? _ownedColor : color;
         }
     }
 }

@@ -16,6 +16,12 @@ namespace SurvivalGame.Inventory
         /// <summary>False when there is nothing to do, such as an opened chest.</summary>
         bool CanInteract { get; }
 
+        /// <summary>
+        /// False when it is there but this player can't use it, such as a weapon they already
+        /// carry. The prompt is shown greyed out.
+        /// </summary>
+        bool IsAvailableTo(PlayerInventory player);
+
         /// <summary>The words shown on screen when this player is close enough.</summary>
         string GetPrompt(PlayerInventory player);
 

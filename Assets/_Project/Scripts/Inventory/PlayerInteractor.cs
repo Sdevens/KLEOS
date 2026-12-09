@@ -71,7 +71,7 @@ namespace SurvivalGame.Inventory
             }
 
             SetTarget(_look.HasControl ? FindBest() : null);
-            if (Target != null && _controls.Interact.WasPressedThisFrame)
+            if (Target != null && _controls.Interact.WasPressedThisFrame && Target.IsAvailableTo(_inventory))
             {
                 Use(Target);
             }
@@ -119,6 +119,12 @@ namespace SurvivalGame.Inventory
 
                 Vector3 flat = new Vector3(offset.x, 0f, offset.z);
                 float score = flat.magnitude + (1f - Vector3.Dot(transform.forward, flat.normalized)) * _facingWeight;
+                // Something unusable never hides something usable beside it.
+                if (!candidate.IsAvailableTo(_inventory))
+                {
+                    score += _range + _facingWeight * 2f;
+                }
+
                 if (score < bestScore && CanReach(candidate.Transform, transform.position))
                 {
                     best = candidate;

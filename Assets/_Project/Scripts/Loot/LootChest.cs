@@ -73,6 +73,11 @@ namespace SurvivalGame.Loot
             base.OnDestroy();
         }
 
+        public bool IsAvailableTo(PlayerInventory player)
+        {
+            return true;
+        }
+
         public string GetPrompt(PlayerInventory player)
         {
             return "Open chest";

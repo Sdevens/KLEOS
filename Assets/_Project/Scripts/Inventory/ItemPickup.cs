@@ -111,8 +111,19 @@ namespace SurvivalGame.Inventory
             base.OnDestroy();
         }
 
+        /// <summary>Nobody can carry two of the same weapon.</summary>
+        public bool IsAvailableTo(PlayerInventory player)
+        {
+            return Item == null || Item.Type != ItemType.Weapon || player.GetTotal(Item) == 0;
+        }
+
         public string GetPrompt(PlayerInventory player)
         {
+            if (!IsAvailableTo(player))
+            {
+                return $"Pick up {Item.DisplayName}";
+            }
+
             if (player.HasRoom(Item))
             {
                 return $"Pick up {Item.DisplayName}";
@@ -124,6 +135,11 @@ namespace SurvivalGame.Inventory
 
         public string GetDetails(PlayerInventory player)
         {
+            if (!IsAvailableTo(player))
+            {
+                return "You already have this weapon.";
+            }
+
             return player.HasRoom(Item) ? Item.Description : "Hotbar full. The item in your hand is dropped.";
         }
 
@@ -135,7 +151,7 @@ namespace SurvivalGame.Inventory
         /// <summary>Host only: someone pressed E on this.</summary>
         public void Interact(PlayerInventory player)
         {
-            if (!CanInteract)
+            if (!CanInteract || !IsAvailableTo(player))
             {
                 return;
             }

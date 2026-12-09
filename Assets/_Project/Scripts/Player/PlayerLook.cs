@@ -15,7 +15,7 @@ namespace SurvivalGame.Player
     {
         [SerializeField] private InputActionAsset _inputActions;
         [SerializeField] private Transform _cameraTarget;
-        [SerializeField, Min(0f)] private float _mouseSensitivity = 0.06f;
+        [SerializeField, Min(0f)] private float _mouseSensitivity = 0.03f;
         [Tooltip("How far up the player can look, in degrees.")]
         [SerializeField, Range(0f, 89f)] private float _maxLookUp = 60f;
         [Tooltip("How far down the player can look, in degrees.")]

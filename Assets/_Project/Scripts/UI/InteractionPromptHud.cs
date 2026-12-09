@@ -16,10 +16,26 @@ namespace SurvivalGame.UI
         [SerializeField] private GameObject _box;
         [SerializeField] private Text _title;
         [SerializeField] private Text _details;
+        [Tooltip("The square with the E in it.")]
+        [SerializeField] private Image _key;
+
+        [Header("Greyed out, for something you can't take")]
+        [SerializeField] private Color _unavailableText = new Color(0.5f, 0.5f, 0.52f);
+        [SerializeField] private Color _unavailableKey = new Color(0.38f, 0.38f, 0.4f);
 
         private PlayerInteractor _interactor;
         private PlayerInventory _inventory;
         private Health _health;
+        private Color _titleColor;
+        private Color _detailsColor;
+        private Color _keyColor;
+
+        private void Awake()
+        {
+            _titleColor = _title.color;
+            _detailsColor = _details.color;
+            _keyColor = _key.color;
+        }
 
         private void OnEnable()
         {
@@ -65,6 +81,11 @@ namespace SurvivalGame.UI
 
             _title.text = target.GetPrompt(_inventory);
             _details.text = target.GetDetails(_inventory);
+
+            bool isAvailable = target.IsAvailableTo(_inventory);
+            _title.color = isAvailable ? _titleColor : _unavailableText;
+            _details.color = isAvailable ? _detailsColor : _unavailableText;
+            _key.color = isAvailable ? _keyColor : _unavailableKey;
         }
     }
 }
