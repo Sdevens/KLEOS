@@ -60,7 +60,7 @@ Up to 8 per room for v1 (friends via join code). Do not hard-code limits that bl
 - Every new feature must work networked from the start.
 
 ## Controls
-- WASD move, Shift sprint, Space jump, **C crouch (a toggle: press to crouch, press again to stand)**, **Left Ctrl dodge**.
+- WASD move, **hold Shift to run (free, no stamina), double-tap Shift and hold to sprint (faster, uses stamina)**, Space jump, **C crouch (a toggle: press to crouch, press again to stand)**, **Left Ctrl dodge**.
 - Left click attack/draw/use, right click block/aim, E interact and pick up, **G drop the item in hand**, **Q wood axe (press again to go back)**.
 - 1-5 loadout slots and scroll wheel; **Tab toggles the inventory (press to open, again to close; Escape also closes)**. I is unbound but stays reserved.
 - Reserved, not built yet: **T cycles and R casts the spell hotbar** (3 slots). Keep T and R free.
