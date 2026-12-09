@@ -33,6 +33,12 @@ namespace SurvivalGame.AI
         [Tooltip("What stops a swipe, such as walls.")]
         [SerializeField] private LayerMask _wallMask = 1;
 
+        /// <summary>
+        /// The body radius the reach number was tuned against (the old 0.5 m collider). Reach is measured
+        /// to the surface of whoever is hit, so a slimmer or fatter body does not change how far a mob hits.
+        /// </summary>
+        private const float ReferenceBodyRadius = 0.5f;
+
         private readonly HashSet<HitTarget> _touched = new HashSet<HitTarget>();
         private float _damageScale = 1f;
 
@@ -120,7 +126,7 @@ namespace SurvivalGame.AI
             }
 
             offset.y = 0f;
-            if (offset.magnitude > _reach || Vector3.Angle(transform.forward, offset) > _arc * 0.5f)
+            if (offset.magnitude > _reach - ReferenceBodyRadius + target.Radius || Vector3.Angle(transform.forward, offset) > _arc * 0.5f)
             {
                 return false;
             }

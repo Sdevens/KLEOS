@@ -35,6 +35,11 @@ namespace SurvivalGame.Trials
         [SerializeField, Min(5f)] private float _trial2Seconds = 180f;
         [Tooltip("How long the entrances stay open after a trial ends.")]
         [SerializeField, Min(5f)] private float _windowSeconds = 60f;
+        [Tooltip("The window is stretched so the farthest living contestant can reach a tunnel: straight distance x detour / run speed + spare time. Not shortened by the timer scale.")]
+        [SerializeField, Min(1f)] private float _windowDetour = 1.4f;
+        [SerializeField, Min(1f)] private float _windowRunSpeed = 6.5f;
+        [SerializeField, Min(0f)] private float _windowSpareSeconds = 15f;
+        [SerializeField, Min(5f)] private float _windowMaxSeconds = 150f;
         [Tooltip("The far exits open no sooner than this after the entrances are sealed.")]
         [SerializeField, Min(0f)] private float _minTunnelSeconds = 0f;
         [Tooltip("Starts when the far exits open. Anyone still in a tunnel after this long is put out of the far exit.")]
@@ -531,7 +536,28 @@ namespace SurvivalGame.Trials
         {
             _endedEarly.Value = endedEarly;
             SetGroupMode(group, TunnelMode.Open);
-            SetPhase(phase, _windowSeconds);
+            SetPhase(phase, FairWindowSeconds(group));
+        }
+
+        // The normal window, or longer if someone is too far from every entrance to make it at a run.
+        private float FairWindowSeconds(TunnelGroup group)
+        {
+            float farthest = 0f;
+            foreach (PlayerIdentity player in _match.LivingContestants())
+            {
+                Tunnel nearest = Tunnel.Nearest(group, player.transform.position);
+                if (nearest != null)
+                {
+                    farthest = Mathf.Max(farthest, (nearest.MouthPoint - player.transform.position).magnitude);
+                }
+            }
+
+            float needed = farthest * _windowDetour / _windowRunSpeed + _windowSpareSeconds;
+            float normal = _windowSeconds * _durationScale;
+            float seconds = Mathf.Min(Mathf.Max(normal, needed), _windowMaxSeconds);
+
+            // SetPhase multiplies by the timer scale again, so undo it.
+            return seconds / Mathf.Max(0.01f, _durationScale);
         }
 
         private void CloseWindow(TunnelGroup group)

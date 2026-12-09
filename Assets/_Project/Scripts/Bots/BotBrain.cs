@@ -9,6 +9,7 @@ using SurvivalGame.SurvivalStats;
 using SurvivalGame.Trials;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace SurvivalGame.Bots
 {
@@ -108,6 +109,7 @@ namespace SurvivalGame.Bots
         private float _giveUpLootAt;
         private float _nextRoam;
         private int _routeIndex;
+        private Tunnel _chosenTunnel;
         private IInteractable _ignoredLoot;
         private bool _isUsingBow;
         private Vector3 _heading;
@@ -203,8 +205,8 @@ namespace SurvivalGame.Bots
             }
 
             // While the labyrinth is open, getting into a tunnel matters more than anything but a brawl at arm's length.
-            if (TrialManager.Instance != null && TrialManager.Instance.WantsTunnel &&
-                (threat == null || Distance(threat) > 3f))
+            // Damage is off while the gates are open, so nothing is worth stopping for.
+            if (TrialManager.Instance != null && TrialManager.Instance.WantsTunnel)
             {
                 SetGoal(Goal.Tunnel, null);
             }
@@ -261,6 +263,7 @@ namespace SurvivalGame.Bots
                 _controls.ReleaseAll();
                 _goal = goal;
                 _routeIndex = 0;
+                _chosenTunnel = null;
             }
 
             _enemy = enemy;
@@ -346,7 +349,14 @@ namespace SurvivalGame.Bots
 
             if (tunnel == null)
             {
-                tunnel = Tunnel.Nearest(trials.CurrentGroup, position);
+                // Pick by walking distance, not straight-line: the nearest mouth as the crow flies can be
+                // behind a wall of houses. Chosen once per trip so the bot does not dither.
+                if (_chosenTunnel == null || _chosenTunnel.Group != trials.CurrentGroup)
+                {
+                    _chosenTunnel = ChooseTunnel(trials.CurrentGroup, position);
+                }
+
+                tunnel = _chosenTunnel;
             }
 
             if (tunnel == null || (tunnel.Mode == TunnelMode.Locked && !tunnel.IsInside(position)))
@@ -388,6 +398,41 @@ namespace SurvivalGame.Bots
 
             _body.Move(toTarget, false);
             _body.Face(toTarget, Skill.TurnSpeed);
+        }
+
+        private static Tunnel ChooseTunnel(TunnelGroup group, Vector3 from)
+        {
+            Tunnel best = null;
+            float bestLength = float.MaxValue;
+            NavMeshPath path = new NavMeshPath();
+            BotBody.TryFindGround(from, 2f, out Vector3 start);
+            foreach (Tunnel candidate in Tunnel.All)
+            {
+                if (candidate.Group != group || candidate.Mode == TunnelMode.Locked)
+                {
+                    continue;
+                }
+
+                BotBody.TryFindGround(candidate.MouthPoint, 3f, out Vector3 end);
+                float length = (candidate.MouthPoint - from).magnitude * 3f; // fallback: straight line, penalised
+                if (NavMesh.CalculatePath(start, end, BotBody.AreaMask, path) &&
+                    path.status == NavMeshPathStatus.PathComplete)
+                {
+                    length = 0f;
+                    for (int i = 1; i < path.corners.Length; i++)
+                    {
+                        length += Vector3.Distance(path.corners[i - 1], path.corners[i]);
+                    }
+                }
+
+                if (length < bestLength)
+                {
+                    bestLength = length;
+                    best = candidate;
+                }
+            }
+
+            return best != null ? best : Tunnel.Nearest(group, from);
         }
 
         private void Fight()
