@@ -36,6 +36,9 @@ namespace SurvivalGame.Combat
         [Tooltip("An enemy (player, bot or mob) closer than this stops the bow being drawn and turns left click " +
             "into a blunt strike with the bow, in meters.")]
         [SerializeField, Min(0f)] private float _closeRange = 1.5f;
+        [Tooltip("The enemy only counts when you are facing it, within this angle either side of where you " +
+            "look, in degrees. Someone beside or behind you doesn't stop you drawing at something else.")]
+        [SerializeField, Range(10f, 180f)] private float _closeAimAngle = 55f;
 
         [Header("Aiming")]
         [Tooltip("What the crosshair can land on.")]
@@ -134,8 +137,9 @@ namespace SurvivalGame.Combat
             _combat.Action == CombatAction.Idle && !IsEnemyTooClose;
 
         /// <summary>
-        /// A living enemy is within the close range, so the bow can't be drawn. Looked up at most
-        /// once a frame, from where this computer last saw everyone.
+        /// A living enemy is within the close range and in front of you, so the bow can't be drawn.
+        /// Enemies beside or behind you don't count. Looked up at most once a frame, from where
+        /// this computer last saw everyone.
         /// </summary>
         public bool IsEnemyTooClose
         {
@@ -168,7 +172,9 @@ namespace SurvivalGame.Combat
                 }
 
                 Vector3 offset = target.LatestPosition - feet;
-                if (Mathf.Abs(offset.y) < 2f && new Vector2(offset.x, offset.z).magnitude <= range)
+                Vector3 flat = new Vector3(offset.x, 0f, offset.z);
+                if (Mathf.Abs(offset.y) < 2f && flat.magnitude <= range &&
+                    (flat.magnitude < 0.2f || Vector3.Angle(transform.forward, flat) <= _closeAimAngle))
                 {
                     return true;
                 }
