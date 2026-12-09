@@ -43,11 +43,11 @@ namespace SurvivalGame.Trials
         [SerializeField, Min(5f)] private float _soloWinSeconds = 120f;
 
         [Header("Bots")]
-        [SerializeField, Min(1f)] private float _outskirtsRoam = 285f;
-        [SerializeField, Min(1f)] private float _cityRoam = 84f;
-        [SerializeField, Min(1f)] private float _colosseumRoam = 10f;
+        [SerializeField, Min(1f)] private float _outskirtsRoam = 600f;
+        [SerializeField, Min(1f)] private float _cityRoam = 365f;
+        [SerializeField, Min(1f)] private float _colosseumRoam = 60f;
         [Tooltip("Bots roaming in Trial 1 stay outside this radius (the walled city).")]
-        [SerializeField, Min(1f)] private float _cityRadius = 106f;
+        [SerializeField, Min(1f)] private float _cityRadius = 410f;
 
         private readonly NetworkVariable<byte> _phase = new NetworkVariable<byte>();
         private readonly NetworkVariable<double> _phaseEnd = new NetworkVariable<double>();
@@ -526,7 +526,7 @@ namespace SurvivalGame.Trials
             {
                 Vector2 random = UnityEngine.Random.insideUnitCircle * radius;
                 bool inCity = random.magnitude < _cityRadius;
-                if (stage == TrialStage.Outskirts && inCity)
+                if ((stage == TrialStage.Outskirts && inCity) || (stage == TrialStage.City && random.magnitude < 135f))
                 {
                     continue;
                 }

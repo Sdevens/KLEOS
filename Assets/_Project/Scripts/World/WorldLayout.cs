@@ -9,7 +9,7 @@ namespace SurvivalGame.World
     public class WorldLayout : MonoBehaviour
     {
         [Tooltip("Players start on a circle of this radius around the middle, in meters.")]
-        [SerializeField, Min(10f)] private float _spawnRadius = 268f;
+        [SerializeField, Min(10f)] private float _spawnRadius = 580f;
 
         private static WorldLayout _instance;
 

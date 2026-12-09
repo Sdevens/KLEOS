@@ -16,17 +16,21 @@ namespace SurvivalGame.EditorTools
     /// </summary>
     public static class IslandBuilder
     {
-        public const float CityRadius = 100f;
-        public const float WallThickness = 14f;
-        public const float WallHeight = 26f;
-        // The tunnel prefab puts its mouth 2 m past its origin, so gates sit 2 m inside the outer face.
-        public const float GateOffset = 2f;
+        // Layout, from the middle outward (all in meters).
+        public const float ArenaRadius = 75f;          // the colosseum floor
+        public const float ColosseumOuter = 125f;      // outer face of the colosseum wall (50 m thick)
+        public const float ColosseumHeight = 50f;
+        public const float CityWallInner = 376f;       // streets run from the colosseum to here (250 m)
+        public const float WallThickness = 24f;
+        public const float CityRadius = 400f;          // outer face of the city wall
+        public const float WallHeight = 34f;
+        public const float GateReach = 100f;           // how far a gatehouse sticks out past its exit
         public const float SeaY = -75f;
-        public const float TerrainSize = 720f;
+        public const float TerrainSize = 1400f;
         public const float TerrainHeight = 260f;
         public const float TerrainY = -95f;
-        private const int Resolution = 513;
-        private const float EdgeWallRadius = 291f;
+        private const int Resolution = 1025;
+        private const float EdgeWallRadius = 603f;
         private const string TerrainDataPath = "Assets/_Project/Data/IslandTerrain.asset";
         private const string LayerFolder = "Assets/_Project/Materials/Terrain";
 
@@ -59,7 +63,7 @@ namespace SurvivalGame.EditorTools
 
         public static float EdgeRadius(float theta)
         {
-            return 296f + 6f * AroundCircle(theta, 55f, 1.3f);
+            return 612f + 8f * AroundCircle(theta, 55f, 1.3f);
         }
 
         // How tall the cliff is at this angle: mostly 25 to 70 m, with a few towering stretches.
@@ -79,30 +83,47 @@ namespace SurvivalGame.EditorTools
             return height * Mathf.Exp(-(dx * dx + dz * dz) / (2f * sigma * sigma));
         }
 
-        // Height above the city plateau (which is 0) before the cliffs cut in.
+        // 1 along the four main avenues (where the gatehouses are), 0 away from them: the ground is
+        // levelled there so every tunnel starts and ends on flat ground.
+        private static float AvenueMask(float x, float z, float from, float to, float fadeFrom, float fadeTo)
+        {
+            float r = Mathf.Sqrt(x * x + z * z);
+            float lateral = Mathf.Min(Mathf.Abs(x), Mathf.Abs(z));
+            return (1f - Smooth(46f, 76f, lateral)) * Smooth(from, to, r) * (1f - Smooth(fadeFrom, fadeTo, r));
+        }
+
+        // Height above the colosseum floor (which is 0) before the cliffs cut in.
         private static float Land(float x, float z)
         {
             float r = Mathf.Sqrt(x * x + z * z);
             float theta = Mathf.Atan2(x, z);
-            float outside = Smooth(104f, 135f, r);
+            float outside = Smooth(404f, 450f, r);
 
-            float height = (Fbm(x * 0.006f, z * 0.006f, 31f) - 0.5f) * 2f * 8f * Smooth(112f, 170f, r);
+            // The city: gently rolling, a few meters up and down, flat around the colosseum.
+            float height = (Fbm(x * 0.011f, z * 0.011f, 19f) - 0.5f) * 2f * 4f * Smooth(135f, 210f, r) * (1f - outside);
+            height += (Fbm(x * 0.05f, z * 0.05f, 5f) - 0.5f) * 1.2f * Smooth(135f, 210f, r) * (1f - outside);
+
+            // The outskirts: broad swells, small bumps, a mountain, knolls and hollows.
+            height += (Fbm(x * 0.0045f, z * 0.0045f, 31f) - 0.5f) * 2f * 11f * outside;
             height += (Fbm(x * 0.03f, z * 0.03f, 8f) - 0.5f) * 3f * outside;
-
-            // A small mountain, a few knolls and a few hollows.
-            height += Bump(x, z, 205f, 205f, 62f, 55f) * (0.8f + 0.4f * Fbm(x * 0.02f, z * 0.02f, 3f)) * outside;
-            height += Bump(x, z, 40f, 190f, 35f, 24f) * outside;
-            height += Bump(x, z, 120f, 215f, 38f, 30f) * outside;
-            height += Bump(x, z, 282f, 180f, 32f, 18f) * outside;
-            height += Bump(x, z, 335f, 225f, 40f, 27f) * outside;
-            height += Bump(x, z, 80f, 190f, 40f, -7f) * outside;
-            height += Bump(x, z, 160f, 170f, 35f, -6f) * outside;
-            height += Bump(x, z, 250f, 200f, 38f, -8f) * outside;
+            height += Bump(x, z, 205f, 520f, 105f, 62f) * (0.8f + 0.4f * Fbm(x * 0.02f, z * 0.02f, 3f)) * outside;
+            height += Bump(x, z, 40f, 480f, 70f, 24f) * outside;
+            height += Bump(x, z, 120f, 505f, 75f, 30f) * outside;
+            height += Bump(x, z, 282f, 470f, 60f, 18f) * outside;
+            height += Bump(x, z, 335f, 520f, 80f, 27f) * outside;
+            height += Bump(x, z, 5f, 545f, 55f, 20f) * outside;
+            height += Bump(x, z, 235f, 560f, 60f, 22f) * outside;
+            height += Bump(x, z, 80f, 470f, 70f, -7f) * outside;
+            height += Bump(x, z, 160f, 450f, 65f, -6f) * outside;
+            height += Bump(x, z, 250f, 490f, 70f, -8f) * outside;
 
             // The land climbs toward tall cliffs and dips toward low ones.
             float rim = CliffHeight(theta) - (0f - SeaY);
-            height += rim * Smooth(115f, 290f, r);
-            return height;
+            height += rim * Smooth(455f, 608f, r);
+
+            // Level ground along the four avenues, at the colosseum gates and the city gates.
+            float mask = Mathf.Max(AvenueMask(x, z, 90f, 118f, 215f, 245f), AvenueMask(x, z, 340f, 372f, 520f, 570f));
+            return height * (1f - mask);
         }
 
         public static float WorldHeight(float x, float z)
@@ -183,7 +204,7 @@ namespace SurvivalGame.EditorTools
                 MakeLayer("Sand", new Color(0.80f, 0.72f, 0.52f), new Color(0.88f, 0.80f, 0.60f)),
             };
 
-            int res = 512;
+            int res = 1024;
             data.alphamapResolution = res;
             float[,,] map = new float[res, res, 3];
             for (int z = 0; z < res; z++)
@@ -273,7 +294,7 @@ namespace SurvivalGame.EditorTools
         {
             GameObject wall = new GameObject("Island Edge");
             wall.transform.SetParent(parent);
-            const int count = 256;
+            const int count = 480;
             for (int i = 0; i < count; i++)
             {
                 float angle = i * 360f / count;
@@ -286,45 +307,47 @@ namespace SurvivalGame.EditorTools
             }
         }
 
+        // The tall outer wall of the city: pieces that follow the ground, with the four gatehouses.
         private static void BuildCityWall()
         {
             Material stone = TrialWorldBuilder.GetStone();
             GameObject wall = new GameObject("City Wall");
             float middle = CityRadius - WallThickness * 0.5f;
-            const int segments = 96;
+            const int segments = 192;
+            float chord = 2f * Mathf.PI * middle / segments + 0.8f;
             for (int i = 0; i < segments; i++)
             {
                 float angle = i * 360f / segments;
                 float nearest = Mathf.Abs(Mathf.DeltaAngle(angle, Mathf.Round(angle / 90f) * 90f));
-                if (nearest < 7.4f)
+                if (Mathf.Sin(nearest * Mathf.Deg2Rad) * middle < TrialWorldBuilder.TunnelBlockHalfWidth - 4f)
                 {
                     continue;
                 }
 
                 float rad = angle * Mathf.Deg2Rad;
-                GameObject piece = TrialWorldBuilder.Cube(wall.transform, "Wall", new Vector3(Mathf.Sin(rad) * middle, WallHeight * 0.5f, Mathf.Cos(rad) * middle),
-                    new Vector3(7.6f, WallHeight, WallThickness + 0.5f), stone);
+                Vector3 center = new Vector3(Mathf.Sin(rad) * middle, 0f, Mathf.Cos(rad) * middle);
+                Vector3 along = new Vector3(Mathf.Cos(rad), 0f, -Mathf.Sin(rad)) * (chord * 0.5f);
+                Vector3 across = new Vector3(Mathf.Sin(rad), 0f, Mathf.Cos(rad)) * (WallThickness * 0.5f);
+                float low = float.MaxValue, high = float.MinValue;
+                foreach (Vector3 offset in new[] { Vector3.zero, along, -along, across, -across, along + across, -along - across })
+                {
+                    float h = WorldHeight(center.x + offset.x, center.z + offset.z);
+                    low = Mathf.Min(low, h);
+                    high = Mathf.Max(high, h);
+                }
+
+                float bottom = low - 3f, topY = high + WallHeight;
+                GameObject piece = TrialWorldBuilder.Cube(wall.transform, "Wall", new Vector3(center.x, (bottom + topY) * 0.5f, center.z),
+                    new Vector3(chord, topY - bottom, WallThickness + 0.5f), stone);
                 piece.transform.rotation = Quaternion.Euler(0f, angle, 0f);
             }
 
-            float gate = CityRadius - GateOffset;
+            // Each gatehouse starts at the wall's inner face and sticks out into the outskirts.
+            float gate = CityWallInner + GateReach;
             TrialWorldBuilder.PlaceGate(wall.transform, "Tunnel N", new Vector3(0f, 0f, gate), 180f, TunnelGroup.CityWall);
             TrialWorldBuilder.PlaceGate(wall.transform, "Tunnel S", new Vector3(0f, 0f, -gate), 0f, TunnelGroup.CityWall);
             TrialWorldBuilder.PlaceGate(wall.transform, "Tunnel E", new Vector3(gate, 0f, 0f), 270f, TunnelGroup.CityWall);
             TrialWorldBuilder.PlaceGate(wall.transform, "Tunnel W", new Vector3(-gate, 0f, 0f), 90f, TunnelGroup.CityWall);
-
-            // A tower block above each gate, so the wall is as tall there as everywhere else.
-            for (int i = 0; i < 4; i++)
-            {
-                Quaternion turn = Quaternion.Euler(0f, i * 90f, 0f);
-                float depth = WallThickness + 0.5f;
-                float top = WallHeight - 6f;
-                GameObject tower = TrialWorldBuilder.Cube(wall.transform, "Gate Tower",
-                    turn * new Vector3(0f, 6f + top * 0.5f, CityRadius - WallThickness * 0.5f), new Vector3(25f, top, depth), stone);
-                tower.transform.rotation = turn;
-                Object.DestroyImmediate(tower.GetComponent<Collider>());
-                tower.AddComponent<BoxCollider>();
-            }
         }
 
         // Network objects made by script have no unique id until their scene is checked; do it before saving.

@@ -38,16 +38,24 @@ namespace SurvivalGame.Trials
         [SerializeField] private Variant _right;
         [Tooltip("Walls the mouth up.")]
         [SerializeField] private GameObject _outerDoor;
-        [Tooltip("Sideways shift of the hall and far exit, in meters.")]
-        [SerializeField, Min(1f)] private float _jog = 6f;
-        [SerializeField, Min(1f)] private float _depth = 12f;
-        [Tooltip("Where the corner is, along the tunnel (z) and how far across (x, toward the turn).")]
-        [SerializeField] private Vector2 _loopSpot = new Vector2(2.8f, 10.25f);
-        [SerializeField] private Vector2 _loopHalfSize = new Vector2(1f, 1.75f);
+        [Header("Shape (set by the tunnel builder)")]
+        [Tooltip("Length of the straight corridor from the mouth to the corner, in meters.")]
+        [SerializeField, Min(5f)] private float _corridorLength = 56f;
+        [Tooltip("How wide the hall is along the tunnel (z), in meters.")]
+        [SerializeField, Min(2f)] private float _hallWidth = 12f;
+        [Tooltip("How far the hall runs sideways from the corridor, in meters.")]
+        [SerializeField, Min(5f)] private float _hallLength = 34f;
+        [Tooltip("Total length from the mouth to the far exit, in meters.")]
+        [SerializeField, Min(20f)] private float _depth = 100f;
+        [Tooltip("Where the corner trigger sits across the corridor (x, toward the turn).")]
+        [SerializeField, Min(0.5f)] private float _loopX = 2.8f;
         [Tooltip("The black dip when a person is sent back out, in seconds.")]
         [SerializeField, Min(0.05f)] private float _fadeSeconds = 0.2f;
         [Tooltip("Where someone is put when sent back: this far in along the corridor, facing out.")]
-        [SerializeField, Min(1f)] private float _returnDepth = 7.5f;
+        [SerializeField, Min(1f)] private float _returnDepth = 8f;
+
+        private Vector2 LoopSpot => new Vector2(_loopX, _corridorLength + _hallWidth * 0.5f);
+        private Vector2 LoopHalfSize => new Vector2(1f, _hallWidth * 0.5f);
 
         private readonly NetworkVariable<bool> _turnRight = new NetworkVariable<bool>();
         private readonly NetworkVariable<byte> _mode = new NetworkVariable<byte>();
@@ -108,10 +116,10 @@ namespace SurvivalGame.Trials
             switch (index)
             {
                 case 0: return transform.TransformPoint(0f, 0f, 1.5f);
-                case 1: return transform.TransformPoint(0f, 0f, _loopSpot.y);
-                case 2: return transform.TransformPoint(side * _loopSpot.x, 0f, _loopSpot.y);
-                case 3: return transform.TransformPoint(side * _jog, 0f, _loopSpot.y);
-                default: return transform.TransformPoint(side * _jog, 0f, _depth + 1.5f);
+                case 1: return transform.TransformPoint(0f, 0f, LoopSpot.y);
+                case 2: return transform.TransformPoint(side * LoopSpot.x, 0f, LoopSpot.y);
+                case 3: return transform.TransformPoint(side * (_hallLength - 1.75f), 0f, LoopSpot.y);
+                default: return transform.TransformPoint(side * (_hallLength - 1.75f), 0f, _depth + 1.5f);
             }
         }
 
@@ -119,8 +127,8 @@ namespace SurvivalGame.Trials
         public bool IsInside(Vector3 point)
         {
             Vector3 local = transform.InverseTransformPoint(point);
-            return local.z >= 1f && local.z <= _depth + 0.2f && Mathf.Abs(local.x) <= _jog + 4.5f &&
-                Mathf.Abs(local.y) < 6f;
+            return local.z >= 1f && local.z <= _depth + 0.2f && Mathf.Abs(local.x) <= _hallLength + 2f &&
+                Mathf.Abs(local.y) < 12f;
         }
 
         /// <summary>Host only.</summary>
@@ -209,8 +217,8 @@ namespace SurvivalGame.Trials
         {
             float side = _turnRight.Value ? 1f : -1f;
             Vector3 local = transform.InverseTransformPoint(point);
-            return Mathf.Abs(local.x - side * _loopSpot.x) <= _loopHalfSize.x &&
-                Mathf.Abs(local.z - _loopSpot.y) <= _loopHalfSize.y && Mathf.Abs(local.y) < 6f;
+            return Mathf.Abs(local.x - side * LoopSpot.x) <= LoopHalfSize.x &&
+                Mathf.Abs(local.z - LoopSpot.y) <= LoopHalfSize.y && Mathf.Abs(local.y) < 6f;
         }
 
         // Each computer moves the characters it owns: people on their own screen, bots on the host's.

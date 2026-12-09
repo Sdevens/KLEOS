@@ -20,8 +20,8 @@ namespace SurvivalGame.EditorTools
         private const string Items = "Assets/_Project/Data/Items/";
         private const string Prefabs = "Assets/_Project/Prefabs/";
 
-        private static readonly List<Vector4> Taken = new List<Vector4>();
-        private static Terrain _terrain;
+        internal static readonly List<Vector4> Taken = new List<Vector4>();
+        internal static Terrain _terrain;
 
         // ---------- Outskirts ----------
 
@@ -63,12 +63,22 @@ namespace SurvivalGame.EditorTools
             List<SpawnZone> farmZones = new List<SpawnZone>(), townZones = new List<SpawnZone>(),
                 armoryZones = new List<SpawnZone>(), forestZones = new List<SpawnZone>(), plainsZones = new List<SpawnZone>();
 
+            // Keep the four gatehouse approaches clear.
+            for (int axis = 0; axis < 4; axis++)
+            {
+                Vector3 dir = Quaternion.Euler(0f, axis * 90f, 0f) * Vector3.forward;
+                for (float r = 400f; r < 560f; r += 25f)
+                {
+                    Taken.Add(new Vector4(dir.x * r, dir.z * r, 60f, 0f));
+                }
+            }
+
             // Armories first, so they get good flat spots.
             GameObject armoryPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "Armory.prefab");
             GameObject chestPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "ArmoryChest.prefab");
-            for (int i = 0; i < 9; i++)
+            for (int i = 0; i < 18; i++)
             {
-                if (!TrySpot(115f, 270f, 5f, 16f, out Vector3 p))
+                if (!TrySpot(415f, 592f, 5f, 16f, out Vector3 p))
                 {
                     continue;
                 }
@@ -88,18 +98,18 @@ namespace SurvivalGame.EditorTools
                 armoryZones.Add(Patch(patches.transform, "Armory Patch " + (i + 1), p, 14f));
             }
 
-            for (int i = 0; i < 9; i++)
+            for (int i = 0; i < 18; i++)
             {
-                if (TrySpot(120f, 275f, 8f, 28f, out Vector3 p))
+                if (TrySpot(420f, 592f, 8f, 28f, out Vector3 p))
                 {
                     BuildFarm(props.transform, p, Random.Range(0f, 360f), fieldWall, crop, mudbrick, thatch);
                     farmZones.Add(Patch(patches.transform, "Farm Patch " + (i + 1), p, 24f));
                 }
             }
 
-            for (int i = 0; i < 7; i++)
+            for (int i = 0; i < 14; i++)
             {
-                if (TrySpot(120f, 275f, 12f, 24f, out Vector3 p))
+                if (TrySpot(420f, 592f, 12f, 24f, out Vector3 p))
                 {
                     BuildRuinedTown(props.transform, p, limestone, marbleRuin);
                     townZones.Add(Patch(patches.transform, "Ruined Town Patch " + (i + 1), p, 26f));
@@ -110,12 +120,12 @@ namespace SurvivalGame.EditorTools
             GameObject treePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "Tree.prefab");
             HashSet<Vector2Int> cells = new HashSet<Vector2Int>();
             int forestTrees = 0, loneTrees = 0;
-            for (int attempt = 0; attempt < 40000 && (forestTrees < 540 || loneTrees < 70); attempt++)
+            for (int attempt = 0; attempt < 160000 && (forestTrees < 1100 || loneTrees < 180); attempt++)
             {
-                Vector3 p = RandomLand(112f, 288f);
+                Vector3 p = RandomLand(412f, 596f);
                 float n = IslandBuilder.Fbm(p.x * 0.012f, p.z * 0.012f, 77f);
                 bool forest = n > 0.56f;
-                if ((forest && forestTrees >= 540) || (!forest && (loneTrees >= 70 || n > 0.45f || Random.value > 0.03f)))
+                if ((forest && forestTrees >= 1100) || (!forest && (loneTrees >= 180 || n > 0.45f || Random.value > 0.03f)))
                 {
                     continue;
                 }
@@ -139,15 +149,15 @@ namespace SurvivalGame.EditorTools
                 }
             }
 
-            for (int i = 0; i < 7; i++)
+            for (int i = 0; i < 16; i++)
             {
-                Vector3 p = FindWhere(112f, 285f, 30f, n => n > 0.62f);
+                Vector3 p = FindWhere(412f, 592f, 30f, n => n > 0.62f);
                 if (p != Vector3.zero)
                 {
                     forestZones.Add(Patch(patches.transform, "Forest Patch " + (i + 1), p, 40f));
                 }
 
-                p = FindWhere(112f, 285f, 10f, n => n < 0.42f);
+                p = FindWhere(412f, 592f, 10f, n => n < 0.42f);
                 if (p != Vector3.zero)
                 {
                     plainsZones.Add(Patch(patches.transform, "Plains Patch " + (i + 1), p, 45f));
@@ -155,9 +165,9 @@ namespace SurvivalGame.EditorTools
             }
 
             // Boulders everywhere, more on the high ground.
-            for (int i = 0; i < 170; i++)
+            for (int i = 0; i < 480; i++)
             {
-                Vector3 p = RandomLand(110f, 288f);
+                Vector3 p = RandomLand(410f, 596f);
                 if (!Usable(p, 40f) || !Free(p.x, p.z, 0f))
                 {
                     continue;
@@ -170,7 +180,7 @@ namespace SurvivalGame.EditorTools
             // Zones: one big land zone for mobs and the satyr, small patches for what lies on the ground.
             GameObject zones = new GameObject("Spawn Zones");
             MobBrain spartoi = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "Spartoi.prefab").GetComponent<MobBrain>();
-            RingZone(zones.transform, "Land", 110f, 288f, TrialStage.Outskirts, 1f, spartoi, true);
+            RingZone(zones.transform, "Land", 405f, 600f, TrialStage.Outskirts, 1f, spartoi, true);
 
             MaterialSpawner spawner = new GameObject("Material Pickups").AddComponent<MaterialSpawner>();
             List<(string, SpawnZone)> spots = new List<(string, SpawnZone)>();
@@ -223,7 +233,7 @@ namespace SurvivalGame.EditorTools
         }
 
         // A drystone-walled field with crop rows and a mudbrick barn, every piece following the ground.
-        private static void BuildFarm(Transform parent, Vector3 p, float yaw, Material stoneWall, Material crop, Material mudbrick, Material thatch)
+        internal static void BuildFarm(Transform parent, Vector3 p, float yaw, Material stoneWall, Material crop, Material mudbrick, Material thatch)
         {
             GameObject farm = new GameObject("Farm");
             farm.transform.SetParent(parent);
@@ -265,7 +275,7 @@ namespace SurvivalGame.EditorTools
         }
 
         // A ruined Greek town: broken limestone walls, fluted-style columns and rubble, set into the slope.
-        private static void BuildRuinedTown(Transform parent, Vector3 p, Material limestone, Material marble)
+        internal static void BuildRuinedTown(Transform parent, Vector3 p, Material limestone, Material marble)
         {
             GameObject town = new GameObject("Ruined Town");
             town.transform.SetParent(parent);
@@ -324,200 +334,7 @@ namespace SurvivalGame.EditorTools
 
         public static void BuildCity()
         {
-            Scene core = EditorSceneManager.OpenScene(Scenes + "TestMap.unity", OpenSceneMode.Single);
-            Scene scene = EditorSceneManager.OpenScene(Scenes + "City.unity", OpenSceneMode.Additive);
-            SceneManager.SetActiveScene(scene);
-            _terrain = Terrain.activeTerrain;
-            Taken.Clear();
-            Random.InitState(4242);
-
-            GameObject navigation = null;
-            foreach (GameObject root in scene.GetRootGameObjects())
-            {
-                if (root.name == "Navigation")
-                {
-                    navigation = root;
-                }
-                else
-                {
-                    Object.DestroyImmediate(root);
-                }
-            }
-
-            Material stone = TrialWorldBuilder.GetStone();
-            Material marble = Mat("Marble", new Color(0.86f, 0.83f, 0.76f));
-            Material plaster = Mat("Plaster", new Color(0.9f, 0.88f, 0.82f));
-            Material terracotta = Mat("Terracotta", new Color(0.62f, 0.32f, 0.2f));
-
-            BuildColosseum(stone);
-            Taken.Add(new Vector4(0f, 0f, 32f, 0f));
-
-            // Temples first, then the stoa, then houses fill the gaps.
-            GameObject temples = new GameObject("Temples");
-            foreach (float angle in new[] { 45f, 165f, 285f })
-            {
-                float rad = angle * Mathf.Deg2Rad;
-                Vector3 p = new Vector3(Mathf.Sin(rad) * 62f, 0f, Mathf.Cos(rad) * 62f);
-                BuildTemple(temples.transform, p, angle + 180f, marble);
-                Taken.Add(new Vector4(p.x, p.z, 17f, 0f));
-            }
-
-            GameObject stoa = new GameObject("Stoa");
-            Vector3 stoaPos = new Vector3(-58f, 0f, 0f);
-            stoa.transform.position = stoaPos;
-            TrialWorldBuilder.Cube(stoa.transform, "Back Wall", new Vector3(-3f, 3f, 0f), new Vector3(1f, 6f, 30f), plaster);
-            for (int i = 0; i < 12; i++)
-            {
-                Column(stoa.transform, new Vector3(2f, 0f, -16.5f + i * 3f), 6f, marble);
-            }
-
-            TrialWorldBuilder.Cube(stoa.transform, "Roof", new Vector3(-0.5f, 6.4f, 0f), new Vector3(9f, 0.8f, 34f), terracotta);
-            Taken.Add(new Vector4(stoaPos.x, stoaPos.z, 20f, 0f));
-
-            GameObject houses = new GameObject("Houses");
-            int made = 0;
-            for (int attempt = 0; attempt < 3000 && made < 70; attempt++)
-            {
-                float angle = Random.Range(0f, 360f), r = Random.Range(34f, 76f);
-                Vector3 p = new Vector3(Mathf.Sin(angle * Mathf.Deg2Rad) * r, 0f, Mathf.Cos(angle * Mathf.Deg2Rad) * r);
-                Vector3 size = new Vector3(Random.Range(5f, 9f), Random.Range(3.2f, 4.6f), Random.Range(5f, 9f));
-                float reach = Mathf.Max(size.x, size.z) * 0.75f + 1f;
-                if (Mathf.Abs(p.x) < 9f + reach || Mathf.Abs(p.z) < 9f + reach || !Free(p.x, p.z, reach))
-                {
-                    continue;
-                }
-
-                Taken.Add(new Vector4(p.x, p.z, reach + 1.5f, 0f));
-                Quaternion yaw = Quaternion.Euler(0f, angle + Random.Range(-15f, 15f), 0f);
-                GameObject house = TrialWorldBuilder.Cube(houses.transform, "House", p + Vector3.up * size.y * 0.5f, size, plaster);
-                house.transform.rotation = yaw;
-                GameObject roof = TrialWorldBuilder.Cube(houses.transform, "Roof", p + Vector3.up * (size.y + 0.2f),
-                    new Vector3(size.x + 0.6f, 0.4f, size.z + 0.6f), terracotta);
-                roof.transform.rotation = yaw;
-                made++;
-            }
-
-            // Columns line the four roads.
-            GameObject roads = new GameObject("Road Columns");
-            for (int axis = 0; axis < 4; axis++)
-            {
-                Quaternion turn = Quaternion.Euler(0f, axis * 90f, 0f);
-                for (float d = 32f; d <= 78f; d += 9f)
-                {
-                    foreach (float side in new[] { -9f, 9f })
-                    {
-                        Column(roads.transform, turn * new Vector3(side, 0f, d), Random.value < 0.3f ? Random.Range(2f, 4f) : 6f, marble);
-                    }
-                }
-            }
-
-            // Chests in the streets.
-            GameObject chests = new GameObject("Chests");
-            GameObject chestPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "LootChest.prefab");
-            int chestCount = 0;
-            for (int attempt = 0; attempt < 400 && chestCount < 14; attempt++)
-            {
-                float angle = Random.Range(0f, 360f), r = Random.Range(34f, 76f);
-                Vector3 p = new Vector3(Mathf.Sin(angle * Mathf.Deg2Rad) * r, 0f, Mathf.Cos(angle * Mathf.Deg2Rad) * r);
-                if (!Free(p.x, p.z, 2f))
-                {
-                    continue;
-                }
-
-                Taken.Add(new Vector4(p.x, p.z, 3f, 0f));
-                GameObject chest = (GameObject)PrefabUtility.InstantiatePrefab(chestPrefab, scene);
-                chest.transform.SetParent(chests.transform);
-                chest.transform.SetPositionAndRotation(p, Quaternion.LookRotation(-new Vector3(p.x, 0f, p.z)));
-                chestCount++;
-            }
-
-            // Zones and materials.
-            GameObject zones = new GameObject("Spawn Zones");
-            MobBrain spartoi = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "Spartoi.prefab").GetComponent<MobBrain>();
-            RingZone(zones.transform, "City Streets", 30f, 78f, TrialStage.City, 1.25f, spartoi, false);
-            RingZone(zones.transform, "Colosseum Arena", 0f, 11f, TrialStage.Colosseum, 1.3f, spartoi, false);
-
-            GameObject patches = new GameObject("Material Patches");
-            List<(string, SpawnZone)> spots = new List<(string, SpawnZone)>();
-            for (int i = 0; i < 4; i++)
-            {
-                float angle = 20f + i * 90f + Random.Range(-15f, 15f);
-                Vector3 p = new Vector3(Mathf.Sin(angle * Mathf.Deg2Rad) * 56f, 0f, Mathf.Cos(angle * Mathf.Deg2Rad) * 56f);
-                SpawnZone patch = Patch(patches.transform, "City Patch " + (i + 1), p, 16f);
-                spots.Add(("MetalScrap", patch));
-                spots.Add(("String", patch));
-                spots.Add(("Herb", patch));
-            }
-
-            MaterialSpawner spawner = new GameObject("Material Pickups").AddComponent<MaterialSpawner>();
-            FillSpawner(spawner, spots);
-
-            if (navigation == null)
-            {
-                navigation = new GameObject("Navigation");
-                navigation.AddComponent<NavMeshSurface>();
-            }
-
-            NavMeshSurface surface = navigation.GetComponent<NavMeshSurface>();
-            surface.navMeshData = null;
-            surface.collectObjects = CollectObjects.Volume;
-            surface.center = new Vector3(0f, 0f, 0f);
-            surface.size = new Vector3(IslandBuilder.CityRadius * 2f + 10f, 40f, IslandBuilder.CityRadius * 2f + 10f);
-
-            SceneManager.SetActiveScene(core);
-            IslandBuilder.Save(scene);
-            Debug.Log($"City: {made} houses, {chestCount} chests.");
-        }
-
-        private static void BuildColosseum(Material stone)
-        {
-            const float outer = 24.5f, thickness = 14f, height = 6f;
-            GameObject colosseum = new GameObject("Colosseum");
-            float corner = outer - thickness;
-            float blockCenter = (outer + corner) * 0.5f;
-            foreach (float sx in new[] { 1f, -1f })
-            {
-                foreach (float sz in new[] { 1f, -1f })
-                {
-                    TrialWorldBuilder.Cube(colosseum.transform, "Corner Block", new Vector3(sx * blockCenter, height * 0.5f, sz * blockCenter),
-                        new Vector3(thickness, height, thickness), stone);
-                    GameObject wedge = TrialWorldBuilder.Cube(colosseum.transform, "Arena Wedge", new Vector3(sx * 9.8f, height * 0.5f, sz * 9.8f),
-                        new Vector3(8f, height, 2f), stone);
-                    wedge.transform.rotation = Quaternion.Euler(0f, sx * sz > 0f ? 45f : -45f, 0f);
-                }
-            }
-
-            TrialWorldBuilder.PlaceGate(colosseum.transform, "Colosseum Tunnel N", new Vector3(0f, 0f, outer - 2f), 180f, TunnelGroup.Colosseum);
-            TrialWorldBuilder.PlaceGate(colosseum.transform, "Colosseum Tunnel S", new Vector3(0f, 0f, -(outer - 2f)), 0f, TunnelGroup.Colosseum);
-            TrialWorldBuilder.PlaceGate(colosseum.transform, "Colosseum Tunnel E", new Vector3(outer - 2f, 0f, 0f), 270f, TunnelGroup.Colosseum);
-            TrialWorldBuilder.PlaceGate(colosseum.transform, "Colosseum Tunnel W", new Vector3(-(outer - 2f), 0f, 0f), 90f, TunnelGroup.Colosseum);
-        }
-
-        private static void BuildTemple(Transform parent, Vector3 p, float yaw, Material marble)
-        {
-            GameObject temple = new GameObject("Temple");
-            temple.transform.SetParent(parent);
-            temple.transform.SetPositionAndRotation(p, Quaternion.Euler(0f, yaw, 0f));
-            TrialWorldBuilder.Cube(temple.transform, "Platform", new Vector3(0f, 0.6f, 0f), new Vector3(15f, 1.2f, 26f), marble);
-            TrialWorldBuilder.Cube(temple.transform, "Step", new Vector3(0f, 0.3f, 0f), new Vector3(17f, 0.6f, 28f), marble);
-            for (int i = 0; i < 8; i++)
-            {
-                Column(temple.transform, new Vector3(-5.5f, 1.2f, -9.5f + i * 2.7f), 6.4f, marble);
-                Column(temple.transform, new Vector3(5.5f, 1.2f, -9.5f + i * 2.7f), 6.4f, marble);
-            }
-
-            TrialWorldBuilder.Cube(temple.transform, "Roof", new Vector3(0f, 8.2f, 0f), new Vector3(14f, 1.2f, 24f), marble);
-        }
-
-        // A column standing with its foot at the given point.
-        private static void Column(Transform parent, Vector3 foot, float height, Material marble)
-        {
-            GameObject column = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            column.name = "Column";
-            column.transform.SetParent(parent, false);
-            column.transform.localPosition = foot + Vector3.up * height * 0.5f;
-            column.transform.localScale = new Vector3(1.2f, height * 0.5f, 1.2f);
-            column.GetComponent<Renderer>().sharedMaterial = marble;
+            CityBuilder.Build();
         }
 
         // ---------- Navigation ----------
@@ -559,17 +376,17 @@ namespace SurvivalGame.EditorTools
         // ---------- Helpers ----------
 
         // Highest and lowest ground under a footprint (a small grid of samples, turned by yaw).
-        private static float GroundTop(Vector3 center, float yaw, Vector2 half)
+        internal static float GroundTop(Vector3 center, float yaw, Vector2 half)
         {
             return FootprintRange(center, yaw, half).y;
         }
 
-        private static float GroundBottom(Vector3 center, float yaw, Vector2 half)
+        internal static float GroundBottom(Vector3 center, float yaw, Vector2 half)
         {
             return FootprintRange(center, yaw, half).x;
         }
 
-        private static Vector2 FootprintRange(Vector3 center, float yaw, Vector2 half)
+        internal static Vector2 FootprintRange(Vector3 center, float yaw, Vector2 half)
         {
             Quaternion turn = Quaternion.Euler(0f, yaw, 0f);
             float low = float.MaxValue, high = float.MinValue;
@@ -589,7 +406,7 @@ namespace SurvivalGame.EditorTools
 
         // A block that stands on the ground wherever it is: it reaches down to the lowest ground under it
         // (so no gap on a slope) and its top is "height" above the highest ground.
-        private static GameObject Grounded(Transform parent, string name, Vector3 center, float yaw, Vector3 size, Material material, float sink = 0.4f)
+        internal static GameObject Grounded(Transform parent, string name, Vector3 center, float yaw, Vector3 size, Material material, float sink = 0.4f)
         {
             Vector2 range = FootprintRange(center, yaw, new Vector2(size.x, size.z));
             float bottom = range.x - sink;
@@ -600,19 +417,19 @@ namespace SurvivalGame.EditorTools
             return block;
         }
 
-        private static float Ground(Vector3 p)
+        internal static float Ground(Vector3 p)
         {
             return _terrain.SampleHeight(p) + _terrain.transform.position.y;
         }
 
-        private static float Slope(Vector3 p)
+        internal static float Slope(Vector3 p)
         {
             Vector3 local = p - _terrain.transform.position;
             Vector3 size = _terrain.terrainData.size;
             return _terrain.terrainData.GetSteepness(local.x / size.x, local.z / size.z);
         }
 
-        private static Vector3 RandomLand(float min, float max)
+        internal static Vector3 RandomLand(float min, float max)
         {
             float angle = Random.value * Mathf.PI * 2f;
             float r = Mathf.Sqrt(Mathf.Lerp(min * min, max * max, Random.value));
@@ -621,12 +438,12 @@ namespace SurvivalGame.EditorTools
             return p;
         }
 
-        private static bool Usable(Vector3 p, float maxSlope)
+        internal static bool Usable(Vector3 p, float maxSlope)
         {
             return p.y > -35f && p.y < 70f && Slope(p) <= maxSlope;
         }
 
-        private static bool Free(float x, float z, float radius)
+        internal static bool Free(float x, float z, float radius)
         {
             foreach (Vector4 t in Taken)
             {
@@ -640,7 +457,7 @@ namespace SurvivalGame.EditorTools
             return true;
         }
 
-        private static bool TrySpot(float min, float max, float maxSlope, float radius, out Vector3 spot)
+        internal static bool TrySpot(float min, float max, float maxSlope, float radius, out Vector3 spot)
         {
             for (int i = 0; i < 200; i++)
             {
@@ -657,7 +474,7 @@ namespace SurvivalGame.EditorTools
             return false;
         }
 
-        private static Vector3 FindWhere(float min, float max, float maxSlope, System.Predicate<float> forestNoise)
+        internal static Vector3 FindWhere(float min, float max, float maxSlope, System.Predicate<float> forestNoise)
         {
             for (int i = 0; i < 400; i++)
             {
@@ -671,7 +488,7 @@ namespace SurvivalGame.EditorTools
             return Vector3.zero;
         }
 
-        private static Material Mat(string name, Color color)
+        internal static Material Mat(string name, Color color)
         {
             string path = $"Assets/_Project/Materials/{name}.mat";
             Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -687,7 +504,7 @@ namespace SurvivalGame.EditorTools
             return material;
         }
 
-        private static SpawnZone Patch(Transform parent, string name, Vector3 position, float radius)
+        internal static SpawnZone Patch(Transform parent, string name, Vector3 position, float radius)
         {
             GameObject go = new GameObject(name);
             go.transform.SetParent(parent);
@@ -700,7 +517,7 @@ namespace SurvivalGame.EditorTools
             return zone;
         }
 
-        private static void RingZone(Transform parent, string name, float inner, float outer, TrialStage stage,
+        internal static void RingZone(Transform parent, string name, float inner, float outer, TrialStage stage,
             float toughness, MobBrain mob, bool satyrs)
         {
             GameObject go = new GameObject(name);
@@ -720,7 +537,7 @@ namespace SurvivalGame.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static void FillSpawner(MaterialSpawner spawner, List<(string, SpawnZone)> spots)
+        internal static void FillSpawner(MaterialSpawner spawner, List<(string, SpawnZone)> spots)
         {
             SerializedObject so = new SerializedObject(spawner);
             so.FindProperty("_database").objectReferenceValue = AssetDatabase.LoadAssetAtPath<ItemDatabase>(Items + "ItemDatabase.asset");

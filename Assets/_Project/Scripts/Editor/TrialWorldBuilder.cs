@@ -30,6 +30,16 @@ namespace SurvivalGame.EditorTools
 
         // ---------- Tunnel prefab ----------
 
+        // The long tunnel: a straight corridor, one turn (left or right) into a wide hall, then a straight passage
+        // to the far exit. It is a big solid stone block with the passages cut into it. Local +z runs from the
+        // mouth (z = 0) to the far exit (z = TunnelDepth).
+        public const float TunnelDepth = 100f;
+        public const float TunnelCorridor = 56f;
+        public const float TunnelHallWidth = 12f;
+        public const float TunnelHallLength = 34f;
+        public const float TunnelBlockHalfWidth = 44f;
+        public const float TunnelBlockHeight = 30f;
+
         public static void BuildTunnelPrefab()
         {
             Material stone = GetStone();
@@ -37,16 +47,38 @@ namespace SurvivalGame.EditorTools
             root.AddComponent<NetworkObject>();
             Tunnel tunnel = root.AddComponent<Tunnel>();
 
-            GameObject outer = Cube(root.transform, "Outer Door", new Vector3(0f, 2f, 0.4f), new Vector3(3.5f, 4f, 0.8f), stone);
+            GameObject outer = Cube(root.transform, "Outer Door", new Vector3(0f, 2.5f, 0.4f), new Vector3(3.5f, 5f, 0.8f), stone);
             outer.SetActive(false);
             IgnoreForNav(outer);
+
+            // Floor under everything, so the passages never show a gap on uneven ground.
+            Cube(root.transform, "Floor", new Vector3(0f, -1.5f, TunnelDepth * 0.5f),
+                new Vector3(TunnelBlockHalfWidth * 2f, 3f, TunnelDepth), stone);
 
             GameObject volume = new GameObject("No Walk");
             volume.transform.SetParent(root.transform, false);
             NavMeshModifierVolume nav = volume.AddComponent<NavMeshModifierVolume>();
-            nav.center = new Vector3(0f, 3f, 6f);
-            nav.size = new Vector3(24f, 6f, 12f);
+            nav.center = new Vector3(0f, 15f, TunnelDepth * 0.5f);
+            nav.size = new Vector3(TunnelBlockHalfWidth * 2f + 4f, 34f, TunnelDepth + 4f);
             nav.area = 1;
+
+            // A stone porch in front of the mouth: columns and a lintel.
+            for (int i = -2; i <= 2; i++)
+            {
+                if (i == 0)
+                {
+                    continue;
+                }
+
+                GameObject column = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                column.name = "Porch Column";
+                column.transform.SetParent(root.transform, false);
+                column.transform.localPosition = new Vector3(i * 5f, 7f, -1.5f);
+                column.transform.localScale = new Vector3(2f, 7f, 2f);
+                column.GetComponent<Renderer>().sharedMaterial = stone;
+            }
+
+            Cube(root.transform, "Porch Lintel", new Vector3(0f, 15f, -1.5f), new Vector3(26f, 2f, 4f), stone);
 
             GameObject left = BuildVariant(root.transform, "Left", -1f, stone, out GameObject leftPlug, out GameObject leftDoor);
             GameObject right = BuildVariant(root.transform, "Right", 1f, stone, out GameObject rightPlug, out GameObject rightDoor);
@@ -60,6 +92,10 @@ namespace SurvivalGame.EditorTools
             so.FindProperty("_right._plug").objectReferenceValue = rightPlug;
             so.FindProperty("_right._innerDoor").objectReferenceValue = rightDoor;
             so.FindProperty("_outerDoor").objectReferenceValue = outer;
+            so.FindProperty("_corridorLength").floatValue = TunnelCorridor;
+            so.FindProperty("_hallWidth").floatValue = TunnelHallWidth;
+            so.FindProperty("_hallLength").floatValue = TunnelHallLength;
+            so.FindProperty("_depth").floatValue = TunnelDepth;
             so.ApplyModifiedPropertiesWithoutUndo();
 
             PrefabUtility.SaveAsPrefabAsset(root, TunnelPath);
@@ -67,35 +103,37 @@ namespace SurvivalGame.EditorTools
             AssetDatabase.SaveAssets();
         }
 
-        // Solid walls and roof around a corridor that turns toward `side` (+1 right, -1 left).
+        // Solid stone with the passages cut out, for a tunnel that turns toward `side` (+1 right, -1 left).
         private static GameObject BuildVariant(Transform parent, string name, float side, Material stone,
             out GameObject plug, out GameObject innerDoor)
         {
-            const float width = 1.75f;
+            const float half = 1.75f;
+            float b = TunnelBlockHalfWidth, top = TunnelBlockHeight;
+            float hallEnd = TunnelHallLength;
             GameObject variant = new GameObject(name);
             variant.transform.SetParent(parent, false);
 
-            // Straight in, one turn into a hall that runs along the inside face. z from, z to, open from x, open to x.
+            float z1 = TunnelCorridor, z2 = TunnelCorridor + TunnelHallWidth;
+            // z from, z to, open from x, open to x, open height.
             float[][] bands =
             {
-                new[] { 0f, 8.5f, -width, width },
-                new[] { 8.5f, 12f, side > 0f ? -width : -9f, side > 0f ? 9f : width },
+                new[] { 0f, z1, -half, half, 5f },
+                new[] { z1, z2, side > 0f ? -half : -hallEnd, side > 0f ? hallEnd : half, 8f },
+                new[] { z2, TunnelDepth, side * (hallEnd - 3.5f), side * hallEnd, 5f },
             };
 
             foreach (float[] band in bands)
             {
-                float z0 = band[0], z1 = band[1];
-                float a = Mathf.Min(band[2], band[3]), b = Mathf.Max(band[2], band[3]);
-                float zc = (z0 + z1) * 0.5f, zl = z1 - z0;
-                Cube(variant.transform, "Wall", new Vector3((-GateHalf + a) * 0.5f, WallHeight * 0.5f, zc),
-                    new Vector3(a + GateHalf, WallHeight, zl), stone);
-                Cube(variant.transform, "Wall", new Vector3((b + GateHalf) * 0.5f, WallHeight * 0.5f, zc),
-                    new Vector3(GateHalf - b, WallHeight, zl), stone);
-                Cube(variant.transform, "Roof", new Vector3((a + b) * 0.5f, 5f, zc), new Vector3(b - a, 2f, zl), stone);
+                float zFrom = band[0], zTo = band[1], height = band[4];
+                float a = Mathf.Min(band[2], band[3]), c = Mathf.Max(band[2], band[3]);
+                float zc = (zFrom + zTo) * 0.5f, zl = zTo - zFrom;
+                Cube(variant.transform, "Wall", new Vector3((-b + a) * 0.5f, top * 0.5f, zc), new Vector3(a + b, top, zl), stone);
+                Cube(variant.transform, "Wall", new Vector3((c + b) * 0.5f, top * 0.5f, zc), new Vector3(b - c, top, zl), stone);
+                Cube(variant.transform, "Roof", new Vector3((a + c) * 0.5f, (height + top) * 0.5f, zc), new Vector3(c - a, top - height, zl), stone);
             }
 
-            plug = Cube(variant.transform, "Plug", new Vector3(side * 3.6f, 2f, 10.25f), new Vector3(0.5f, 4f, 3.5f), stone);
-            innerDoor = Cube(variant.transform, "Inner Door", new Vector3(side * 6.4f, 2f, 11.75f), new Vector3(5.2f, 4f, 0.5f), stone);
+            plug = Cube(variant.transform, "Plug", new Vector3(side * 3.6f, 2.5f, (z1 + z2) * 0.5f), new Vector3(0.5f, 5f, TunnelHallWidth - 0.2f), stone);
+            innerDoor = Cube(variant.transform, "Inner Door", new Vector3(side * (hallEnd - 1.75f), 2.5f, TunnelDepth - 0.25f), new Vector3(3.5f, 5f, 0.5f), stone);
             IgnoreForNav(plug);
             IgnoreForNav(innerDoor);
             return variant;
