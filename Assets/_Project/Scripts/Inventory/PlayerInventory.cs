@@ -42,6 +42,8 @@ namespace SurvivalGame.Inventory
         // Worn armor is seen by everyone, so other players can see the helmet and chest piece.
         private readonly NetworkVariable<ushort> _helmetId = new NetworkVariable<ushort>();
         private readonly NetworkVariable<ushort> _chestId = new NetworkVariable<ushort>();
+        private readonly NetworkVariable<ushort> _legsId = new NetworkVariable<ushort>();
+        private readonly NetworkVariable<ushort> _bootsId = new NetworkVariable<ushort>();
 
         private LatestNetworkTransform _networkTransform;
         private IWeaponSwitchBlocker[] _blockers;
@@ -71,13 +73,28 @@ namespace SurvivalGame.Inventory
         /// <summary>The chest piece being worn, or null.</summary>
         public ItemDefinition Chest => _database.Get(_chestId.Value);
 
+        /// <summary>The leg armor being worn, or null.</summary>
+        public ItemDefinition Legs => _database.Get(_legsId.Value);
+
+        /// <summary>The boots being worn, or null.</summary>
+        public ItemDefinition Boots => _database.Get(_bootsId.Value);
+
+        /// <summary>What is worn in a slot, or null.</summary>
+        public ItemDefinition GetWorn(ArmorSlot slot)
+        {
+            NetworkVariable<ushort> worn = GetWornVariable(slot);
+            return worn != null ? _database.Get(worn.Value) : null;
+        }
+
         /// <summary>Fraction of damage the worn armor removes, from 0 to 1.</summary>
         public float ArmorReduction
         {
             get
             {
                 float total = (Helmet != null ? Helmet.DamageReduction : 0f) +
-                    (Chest != null ? Chest.DamageReduction : 0f);
+                    (Chest != null ? Chest.DamageReduction : 0f) +
+                    (Legs != null ? Legs.DamageReduction : 0f) +
+                    (Boots != null ? Boots.DamageReduction : 0f);
                 return Mathf.Clamp(total, 0f, 0.9f);
             }
         }
@@ -108,6 +125,8 @@ namespace SurvivalGame.Inventory
             _pouch.OnListChanged += HandleListChanged;
             _helmetId.OnValueChanged += HandleArmorChanged;
             _chestId.OnValueChanged += HandleArmorChanged;
+            _legsId.OnValueChanged += HandleArmorChanged;
+            _bootsId.OnValueChanged += HandleArmorChanged;
             ActivePlayers.Add(this);
             if (GetComponent<PlayerIdentity>().IsLocalHuman)
             {
@@ -121,6 +140,8 @@ namespace SurvivalGame.Inventory
             _pouch.OnListChanged -= HandleListChanged;
             _helmetId.OnValueChanged -= HandleArmorChanged;
             _chestId.OnValueChanged -= HandleArmorChanged;
+            _legsId.OnValueChanged -= HandleArmorChanged;
+            _bootsId.OnValueChanged -= HandleArmorChanged;
             ActivePlayers.Remove(this);
             if (Local == this)
             {
@@ -331,6 +352,16 @@ namespace SurvivalGame.Inventory
                 taken.Add(new ItemStack(_chestId.Value, 1));
             }
 
+            if (_legsId.Value != 0)
+            {
+                taken.Add(new ItemStack(_legsId.Value, 1));
+            }
+
+            if (_bootsId.Value != 0)
+            {
+                taken.Add(new ItemStack(_bootsId.Value, 1));
+            }
+
             Clear();
             return taken;
         }
@@ -407,7 +438,7 @@ namespace SurvivalGame.Inventory
             }
 
             ushort id = _database.GetId(item);
-            NetworkVariable<ushort> worn = item.ArmorSlot == ArmorSlot.Helmet ? _helmetId : _chestId;
+            NetworkVariable<ushort> worn = GetWornVariable(item.ArmorSlot);
             if (worn.Value != 0)
             {
                 AddToPouch(worn.Value, 1);
@@ -493,8 +524,8 @@ namespace SurvivalGame.Inventory
                 return;
             }
 
-            NetworkVariable<ushort> worn = slot == ArmorSlot.Helmet ? _helmetId : _chestId;
-            if (slot != ArmorSlot.None && worn.Value != 0)
+            NetworkVariable<ushort> worn = GetWornVariable(slot);
+            if (worn != null && worn.Value != 0)
             {
                 AddToPouch(worn.Value, 1);
                 worn.Value = 0;
@@ -655,6 +686,25 @@ namespace SurvivalGame.Inventory
             _pouch.Clear();
             _helmetId.Value = 0;
             _chestId.Value = 0;
+            _legsId.Value = 0;
+            _bootsId.Value = 0;
+        }
+
+        private NetworkVariable<ushort> GetWornVariable(ArmorSlot slot)
+        {
+            switch (slot)
+            {
+                case ArmorSlot.Helmet:
+                    return _helmetId;
+                case ArmorSlot.Chest:
+                    return _chestId;
+                case ArmorSlot.Legs:
+                    return _legsId;
+                case ArmorSlot.Boots:
+                    return _bootsId;
+                default:
+                    return null;
+            }
         }
 
         // Host only: removes some of one pouch entry, and the entry itself when it runs out.

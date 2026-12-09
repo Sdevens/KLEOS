@@ -566,9 +566,7 @@ namespace SurvivalGame.Bots
                     return _inventory.GetTotal(item) == 0 ||
                         (item.WeaponType.CanDualWield() && _inventory.GetTotal(item) < 2 && HasLightWeapon());
                 case ItemType.Armor:
-                    return item.IsArmor && (item.ArmorSlot == ArmorSlot.Helmet
-                        ? _inventory.Helmet == null
-                        : _inventory.Chest == null);
+                    return item.IsArmor && _inventory.GetWorn(item.ArmorSlot) == null;
                 case ItemType.Consumable:
                     return _inventory.GetTotal(item) < item.MaxStack;
                 case ItemType.Ammo:
@@ -613,7 +611,7 @@ namespace SurvivalGame.Bots
                 // Armor is just put on, over nothing or over a worse piece.
                 if (item != null && item.IsArmor)
                 {
-                    bool isFree = item.ArmorSlot == ArmorSlot.Helmet ? _inventory.Helmet == null : _inventory.Chest == null;
+                    bool isFree = _inventory.GetWorn(item.ArmorSlot) == null;
                     if (isFree)
                     {
                         _inventory.EquipArmor(i);

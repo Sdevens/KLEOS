@@ -24,6 +24,8 @@ namespace SurvivalGame.Player
         [SerializeField] private Transform _body;
         [Tooltip("The point the camera follows.")]
         [SerializeField] private Transform _cameraTarget;
+        [Tooltip("How long the legs are when standing, in meters. The body capsule is the torso above them.")]
+        [SerializeField, Min(0f)] private float _legLength = 0.7f;
 
         [Header("Speeds (meters per second)")]
         [SerializeField, Min(0f)] private float _walkSpeed = 4f;
@@ -89,6 +91,9 @@ namespace SurvivalGame.Player
         public Vector3 Velocity => _controller.velocity;
 
         /// <summary>1 when standing, smaller when crouched.</summary>
+        /// <summary>Length of the legs when standing, in meters.</summary>
+        public float LegLength => _legLength;
+
         public float HeightFraction => _controller.height / _standingHeight;
 
         public float Height => _controller.height;
@@ -324,9 +329,12 @@ namespace SurvivalGame.Player
             _controller.height = height;
             _controller.center = Vector3.up * (height * 0.5f);
 
-            // Unity's built-in capsule is 2 meters tall at scale 1.
-            _body.localScale = new Vector3(1f, height * 0.5f, 1f);
-            _body.localPosition = Vector3.up * (height * 0.5f);
+            // Unity's built-in capsule is 2 meters tall at scale 1. It is only the torso: the legs
+            // (FightStance) stand under it and squash with the crouch.
+            float legs = _legLength * height / _standingHeight;
+            float torso = height - legs;
+            _body.localScale = new Vector3(1f, torso * 0.5f, 1f);
+            _body.localPosition = Vector3.up * (legs + torso * 0.5f);
             _cameraTarget.localPosition = Vector3.up * (height * _cameraHeightFraction);
         }
     }

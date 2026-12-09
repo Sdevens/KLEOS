@@ -25,7 +25,6 @@ namespace SurvivalGame.Inventory
 
         private PlayerInventory _inventory;
         private IWeaponSwitchBlocker[] _blockers;
-        private IWeaponSelectBlocker[] _selectBlockers;
         private bool _dualDirty = true;
         private MeleeWeapon _pairMoveset;
         private int _mainSlot;
@@ -144,7 +143,6 @@ namespace SurvivalGame.Inventory
         {
             _inventory = GetComponent<PlayerInventory>();
             _blockers = GetComponents<IWeaponSwitchBlocker>();
-            _selectBlockers = GetComponents<IWeaponSelectBlocker>();
         }
 
         public override void OnNetworkSpawn()
@@ -202,8 +200,7 @@ namespace SurvivalGame.Inventory
         /// <summary>Owner only: switches to a loadout slot, or to the axe.</summary>
         public void Select(int slot)
         {
-            if (!IsOwner || slot < 0 || slot > _inventory.AxeSlot || slot == SelectedSlot || IsBlocked(0f) ||
-                IsSelectBlocked(0f))
+            if (!IsOwner || slot < 0 || slot > _inventory.AxeSlot || slot == SelectedSlot || IsBlocked(0f))
             {
                 return;
             }
@@ -255,7 +252,7 @@ namespace SurvivalGame.Inventory
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
         private void RequestSelectRpc(byte slot, byte sequence)
         {
-            if (slot > _inventory.AxeSlot || IsBlocked(_timingTolerance) || IsSelectBlocked(_timingTolerance))
+            if (slot > _inventory.AxeSlot || IsBlocked(_timingTolerance))
             {
                 CorrectRpc(_selected.Value, sequence);
                 return;
@@ -284,19 +281,6 @@ namespace SurvivalGame.Inventory
                 _predicted = slot;
                 NotifyChanged();
             }
-        }
-
-        private bool IsSelectBlocked(float tolerance)
-        {
-            foreach (IWeaponSelectBlocker blocker in _selectBlockers)
-            {
-                if (blocker.BlocksWeaponSelect(tolerance))
-                {
-                    return true;
-                }
-            }
-
-            return false;
         }
 
         private void NotifyChanged()

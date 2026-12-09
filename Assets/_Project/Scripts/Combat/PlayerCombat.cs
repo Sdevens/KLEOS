@@ -649,7 +649,7 @@ namespace SurvivalGame.Combat
             }
 
             // A weapon being drawn or stowed can't swing or block yet. Dodging is always allowed.
-            if (request.Action != CombatAction.Dodging && _switcher.BlocksWeaponSelect(tolerance))
+            if (request.Action != CombatAction.Dodging && _switcher.BlocksUse(tolerance))
             {
                 return false;
             }

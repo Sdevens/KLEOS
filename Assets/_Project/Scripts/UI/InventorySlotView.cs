@@ -2,6 +2,7 @@ using System;
 using SurvivalGame.Inventory;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace SurvivalGame.UI
@@ -36,8 +37,72 @@ namespace SurvivalGame.UI
         public event Action<InventorySlotView> ReceivedDrop;
 
         public event Action<InventorySlotView> RightClicked;
+
+        /// <summary>Left click with Shift held: the quick "equip or take off" gesture.</summary>
+        public event Action<InventorySlotView> ShiftClicked;
         public event Action<InventorySlotView> HoverStarted;
         public event Action<InventorySlotView> HoverEnded;
+
+        /// <summary>
+        /// Builds a finished square in code: background, icon, name, count and a caption for empty
+        /// squares. The inventory screen makes all of its squares this way.
+        /// </summary>
+        public static InventorySlotView Create(Transform parent, string objectName, float size, Font font)
+        {
+            GameObject root = new GameObject(objectName, typeof(RectTransform), typeof(Image));
+            root.transform.SetParent(parent, false);
+            ((RectTransform)root.transform).sizeDelta = new Vector2(size, size);
+
+            InventorySlotView view = root.AddComponent<InventorySlotView>();
+            view._background = root.GetComponent<Image>();
+
+            Image icon = new GameObject("Icon", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            icon.transform.SetParent(root.transform, false);
+            icon.raycastTarget = false;
+            icon.preserveAspect = true;
+            RectTransform iconRect = icon.rectTransform;
+            iconRect.anchorMin = iconRect.anchorMax = new Vector2(0.5f, 0.5f);
+            iconRect.sizeDelta = Vector2.one * (size * 0.6f);
+            iconRect.anchoredPosition = new Vector2(0f, size * 0.1f);
+            view._icon = icon;
+
+            view._nameText = MakeText(root.transform, "Name", font, Mathf.RoundToInt(size * 0.15f), TextAnchor.LowerCenter,
+                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(size - 6f, size * 0.3f), Vector2.up * 2f);
+            view._nameText.resizeTextForBestFit = true;
+            view._nameText.resizeTextMinSize = 7;
+            view._nameText.resizeTextMaxSize = Mathf.Max(8, Mathf.RoundToInt(size * 0.15f));
+
+            view._countText = MakeText(root.transform, "Count", font, Mathf.RoundToInt(size * 0.2f), TextAnchor.UpperRight,
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(size - 8f, size * 0.28f), new Vector2(0f, -3f));
+            view._countText.fontStyle = FontStyle.Bold;
+
+            view._captionText = MakeText(root.transform, "Caption", font, Mathf.RoundToInt(size * 0.17f), TextAnchor.MiddleCenter,
+                Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            view._captionText.color = new Color(1f, 1f, 1f, 0.3f);
+            view.Paint();
+            return view;
+        }
+
+        private static Text MakeText(Transform parent, string objectName, Font font, int fontSize, TextAnchor anchor,
+            Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 size, Vector2 position)
+        {
+            Text text = new GameObject(objectName, typeof(RectTransform), typeof(Text)).GetComponent<Text>();
+            text.transform.SetParent(parent, false);
+            text.font = font;
+            text.fontSize = fontSize;
+            text.alignment = anchor;
+            text.color = Color.white;
+            text.raycastTarget = false;
+            text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            text.verticalOverflow = VerticalWrapMode.Truncate;
+            RectTransform rect = text.rectTransform;
+            rect.anchorMin = anchorMin;
+            rect.anchorMax = anchorMax;
+            rect.pivot = pivot;
+            rect.sizeDelta = size;
+            rect.anchoredPosition = position;
+            return text;
+        }
 
         /// <summary>The item shown here, or null.</summary>
         public ItemDefinition Item { get; private set; }
@@ -129,6 +194,11 @@ namespace SurvivalGame.UI
             if (eventData.button == PointerEventData.InputButton.Right)
             {
                 RightClicked?.Invoke(this);
+            }
+            else if (eventData.button == PointerEventData.InputButton.Left && Item != null &&
+                Keyboard.current != null && Keyboard.current.shiftKey.isPressed)
+            {
+                ShiftClicked?.Invoke(this);
             }
         }
 

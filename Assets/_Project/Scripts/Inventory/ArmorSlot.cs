@@ -6,5 +6,7 @@ namespace SurvivalGame.Inventory
         None,
         Helmet,
         Chest,
+        Legs,
+        Boots,
     }
 }

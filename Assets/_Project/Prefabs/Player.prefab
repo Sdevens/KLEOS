@@ -1313,8 +1313,8 @@ Transform:
   m_GameObject: {fileID: 6204090385310252469}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.5, z: 0.4}
-  m_LocalScale: {x: 0.6, y: 0.2, z: 0.3}
+  m_LocalPosition: {x: 0, y: 0.38, z: 0.4}
+  m_LocalScale: {x: 0.6, y: 0.31, z: 0.3}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5568292793326473931}
@@ -1584,6 +1584,7 @@ GameObject:
   - component: {fileID: 2519954179511402406}
   - component: {fileID: 1519629623752307962}
   - component: {fileID: 3367615695748124700}
+  - component: {fileID: 3434825300947479426}
   m_Layer: 6
   m_Name: Player
   m_TagString: Player
@@ -1741,6 +1742,7 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _body: {fileID: 5568292793326473931}
   _cameraTarget: {fileID: 7501742727994462080}
+  _legLength: 0.7
   _walkSpeed: 4
   _sprintSpeed: 7
   _crouchSpeed: 2
@@ -2110,7 +2112,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 1
   _aimRange: 150
-  _aimSensitivity: 0.7
+  _aimSensitivity: 0.75
   _arcTimeStep: 0.03
   _timingTolerance: 0.1
   _originTolerance: 1.5
@@ -2466,6 +2468,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Combat.PlayerAttire
   _cloakRunAngle: 35
   _cloakSmoothTime: 0.15
+  _fitTime: 0.5
+  _fitDistance: 0.7
+  _fitPop: 0.25
 --- !u!114 &1519629623752307962
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2504,6 +2509,32 @@ MonoBehaviour:
   _hatColor: {r: 0.45, g: 0.2, b: 0.7, a: 1}
   _labelColor: {r: 1, g: 0.85, b: 0.2, a: 1}
   _labelLift: 0.35
+--- !u!114 &3434825300947479426
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7349328444242265439}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 82b424adfa31f154ea3aeb135888d476, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Combat.FightStance
+  _enemyRange: 10
+  _holdTime: 2.5
+  _scanInterval: 0.25
+  _blendTime: 0.18
+  _bodyTurn: 38
+  _footStride: 0.3
+  _footSpread: 0.2
+  _stanceFootSpread: 0.12
+  _footTurn: 25
+  _stride: 38
+  _stepRate: 9
+  _skin: {r: 0.86, g: 0.68, b: 0.52, a: 1}
+  _legSize: {x: 0.2, y: 0.7, z: 0.2}
+  _footSize: {x: 0.2, y: 0.12, z: 0.36}
 --- !u!1 &7358893926971283764
 GameObject:
   m_ObjectHideFlags: 0

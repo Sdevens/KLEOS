@@ -6,11 +6,12 @@ namespace SurvivalGame.Combat
     /// <summary>
     /// Times a weapon switch on every computer: first the old weapon is stowed, then the new one
     /// is drawn. A switch takes about 0.4 to 0.6 seconds depending on the weapon's size (set on
-    /// each weapon). While it runs the player can't start another switch, swing or block. Being
-    /// hit does not interrupt it: nothing here listens to combat.
+    /// each weapon). A new weapon can be chosen at any moment, even mid-switch (the animation then
+    /// starts over from whatever is shown), but while it runs the player can't swing or block.
+    /// Being hit does not interrupt it: nothing here listens to combat.
     /// </summary>
     [RequireComponent(typeof(PlayerHotbar))]
-    public class WeaponSwitcher : MonoBehaviour, IWeaponSelectBlocker
+    public class WeaponSwitcher : MonoBehaviour
     {
         /// <summary>What was in the hands at one moment.</summary>
         public struct Loadout
@@ -90,7 +91,8 @@ namespace SurvivalGame.Combat
             _hotbar.Changed -= HandleChanged;
         }
 
-        public bool BlocksWeaponSelect(float tolerance)
+        /// <summary>True while a weapon is still being drawn, so it can't be used yet.</summary>
+        public bool BlocksUse(float tolerance)
         {
             return Time.time < _end - tolerance;
         }
@@ -114,7 +116,9 @@ namespace SurvivalGame.Combat
             }
 
             bool isSettling = Time.time - _enabledTime < _settleTime;
-            _from = _current;
+
+            // Choosing again mid-switch stows whatever is shown right now.
+            _from = IsSwitching ? Displayed : _current;
             _current = now;
             if (isSettling)
             {

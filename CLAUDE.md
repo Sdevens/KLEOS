@@ -48,7 +48,7 @@ Up to 8 per room for v1 (friends via join code). Do not hard-code limits that bl
 ## Controls
 - WASD move, Shift sprint, Space jump, **C crouch (a toggle: press to crouch, press again to stand)**, **Left Ctrl dodge**.
 - Left click attack/draw/use, right click block/aim, E interact and pick up, **G drop the item in hand**, **Q wood axe (press again to go back)**.
-- 1-5 loadout slots and scroll wheel; **hold Tab or press I for the inventory**.
+- 1-5 loadout slots and scroll wheel; **Tab toggles the inventory (press to open, again to close; Escape also closes)**. I is unbound but stays reserved.
 - Reserved, not built yet: **T cycles and R casts the spell hotbar** (3 slots). Keep T and R free.
 - Q, G, T, R and I must not be given to anything else.
 
@@ -58,6 +58,7 @@ Up to 8 per room for v1 (friends via join code). Do not hard-code limits that bl
 - The pickup "swoosh" effect is `PouchSwoosh`.
 - Bots can't drag, so `BotBrain.EquipFromPouch` fills their empty slots.
 - All inventory changes are host-run (`PlayerInventory` RPCs check the item is still where the owner thought).
+- **Inventory screen** (`UI/InventoryPanel`) is built in code at startup (no scene wiring): armor squares (helmet, chest, legs, boots) and total armor % on the left, loadout row and scrolling pouch grid in the middle, details on the right. **Shift+click** a pouch item equips it (armor is worn; weapons and heals go in the best fitting loadout square, `FindLoadoutTarget`); Shift+click an equipped item takes it off. Squares are made by `InventorySlotView.Create`.
 - Dropping on G is allowed (the earlier "no drop key" rule was replaced); dragging out of the window still works too.
 
 ## Wood axe and trees (built)
@@ -110,5 +111,8 @@ Two slots in, one result out. Recipes always visible.
 - Dual wield: `Data/Weapons/WeaponPairTable` lists the allowed pairs (dagger+dagger, short sword+dagger, short sword+short sword). If loadout slots 1 and 2 hold a valid pair, selecting either wields both with that pair's moveset. Two-handed weapons never pair. Bots pick pairs too (`BotBrain.FindMeleeSlot`).
 - Equip/stow: `WeaponSwitcher` plays stow then draw using each weapon's `_switchTime` (0.4-0.6 s). It is time-based, so taking a hit does not interrupt it. While switching, attacks are blocked (dodge is allowed).
 - `WeaponBelt` shows stowed weapons on the body for everyone (`PlayerHotbar` shares a `WeaponLoadoutView`); `PlayerAttire` builds the tunic, belt, pouch and cloak. Models are built from `WeaponShapePart` data by `WeaponModelBuilder`.
-- Armor (`ItemType.Armor`, `ArmorSlot` Helmet/Chest): Leather Helmet -10% and Leather Chestplate -20% damage taken (additive, host-applied in `PlayerHitTarget`). Drag from the pouch onto the Helmet/Chest square in the inventory; drag back to the pouch to remove. Shown on the character.
+- Armor (`ItemType.Armor`, `ArmorSlot` Helmet/Chest/Legs/Boots): Leather Helmet -10%, Chestplate -20%, Leggings -10%, Boots -5% damage taken (additive, capped 90%, host-applied in `PlayerHitTarget`). Shift+click or drag from the pouch onto its square; drag/Shift+click back to remove. Worn armor is shown on the body (`PlayerAttire`); legs and boots are built on each leg and swing with it. Putting a piece on plays a 0.5 s fitting animation (slides in, character bows, `FightStance.PlayDress`). Armories hold all four pieces.
+- **Weapon switching:** you may choose a weapon at any moment, even mid-switch (the stow/draw animation restarts from what is shown), but the new weapon can't swing or block until the draw animation ends (`WeaponSwitcher.BlocksUse`). Animation lengths are unchanged.
+- **Aim sensitivity:** while aiming the bow, mouse look is 0.75x normal (`PlayerBow._aimSensitivity`).
+- **Body, legs and fight stance** (`Combat/FightStance`): the player capsule is the torso only (`PlayerController._legLength`, 0.7 m); gray-box legs and feet stand under it. In a fight (swinging or blocking, or an enemy player/bot/mob within 10 m, held 2.5 s after) the left foot steps forward, right foot back, and the torso turns 38 degrees sideways. Only the body moves; weapon poses and swing paths are untouched, because the host checks hits along them. Same for bots.
 - Bots do not use plunge or low sweep yet.

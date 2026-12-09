@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using SurvivalGame.Inventory;
 using SurvivalGame.Player;
 using UnityEngine;
@@ -6,12 +7,14 @@ namespace SurvivalGame.Combat
 {
     /// <summary>
     /// What every character wears: a weapon belt with a pouch, a Greek-style tunic and a cloak that
-    /// streams out behind when running, plus any armor put on from the inventory (helmet and chest
-    /// piece). Everything is gray-box shapes. Looks only, and works for other players too.
+    /// streams out behind when running, plus any armor put on from the inventory (helmet, chest
+    /// piece, leg armor and boots). Putting a piece on plays a quick fitting animation. Everything is
+    /// gray-box shapes. Looks only, and works for other players too.
     /// </summary>
     [RequireComponent(typeof(PlayerInventory))]
     [RequireComponent(typeof(PlayerController))]
     [RequireComponent(typeof(WeaponMotion))]
+    [RequireComponent(typeof(FightStance))]
     public class PlayerAttire : MonoBehaviour
     {
         private static readonly Color Cream = new Color(0.92f, 0.87f, 0.72f);
@@ -20,30 +23,50 @@ namespace SurvivalGame.Combat
         private static readonly Color Gold = new Color(0.85f, 0.68f, 0.2f);
         private static readonly Color Crimson = new Color(0.55f, 0.1f, 0.14f);
 
+        private static readonly ArmorSlot[] Slots = { ArmorSlot.Helmet, ArmorSlot.Chest, ArmorSlot.Legs, ArmorSlot.Boots };
+
+        // One piece of armor on the body: what is shown, its model(s), and its fitting animation.
+        private class Worn
+        {
+            public ItemDefinition Item;
+            public readonly List<Transform> Models = new List<Transform>();
+            public float FitStart = float.NegativeInfinity;
+            public Vector3 From;
+        }
+
         [Header("Cloak")]
         [Tooltip("How far the cloak streams back at a full run, in degrees.")]
         [SerializeField, Range(0f, 80f)] private float _cloakRunAngle = 35f;
         [SerializeField, Min(0.01f)] private float _cloakSmoothTime = 0.15f;
 
+        [Header("Putting armor on")]
+        [Tooltip("How long the fitting animation takes, in seconds.")]
+        [SerializeField, Min(0.1f)] private float _fitTime = 0.5f;
+        [Tooltip("How far a piece starts away from its place, in meters.")]
+        [SerializeField, Min(0f)] private float _fitDistance = 0.7f;
+        [Tooltip("How much bigger it starts, so it seems to snap on.")]
+        [SerializeField, Min(0f)] private float _fitPop = 0.25f;
+
+        private readonly Worn[] _worn = new Worn[Slots.Length];
+
         private PlayerInventory _inventory;
         private PlayerController _controller;
         private WeaponMotion _motion;
+        private FightStance _stance;
         private Transform _model;
         private Transform _staticRoot;
         private Transform _armorRoot;
         private Transform _cloak;
-        private ItemDefinition _shownHelmet;
-        private ItemDefinition _shownChest;
-        private Transform _helmetModel;
-        private Transform _chestModel;
         private float _cloakAngle;
         private float _cloakVelocity;
+        private bool _hasSeenArmor;
 
         private void Awake()
         {
             _inventory = GetComponent<PlayerInventory>();
             _controller = GetComponent<PlayerController>();
             _motion = GetComponent<WeaponMotion>();
+            _stance = GetComponent<FightStance>();
             _model = transform.Find("Model");
             if (_model == null)
             {
@@ -51,11 +74,17 @@ namespace SurvivalGame.Combat
                 return;
             }
 
-            // Everything below squashes with the body when crouching.
+            for (int i = 0; i < _worn.Length; i++)
+            {
+                _worn[i] = new Worn();
+            }
+
+            // Everything below sits on the torso, so it turns with the stance and squashes when crouching.
+            Transform pivot = _stance.Pivot;
             _staticRoot = new GameObject("Attire").transform;
-            _staticRoot.SetParent(_model, false);
+            _staticRoot.SetParent(pivot, false);
             _armorRoot = new GameObject("Armor").transform;
-            _armorRoot.SetParent(_model, false);
+            _armorRoot.SetParent(pivot, false);
 
             BuildTunic();
             BuildBelt();
@@ -64,9 +93,9 @@ namespace SurvivalGame.Combat
 
         private void BuildTunic()
         {
-            // A short skirt from the belt to the knees, with a blue border.
-            Part(PrimitiveType.Cylinder, new Vector3(0f, 0.63f, 0f), new Vector3(1.1f, 0.3f, 1.1f), Cream);
-            Part(PrimitiveType.Cylinder, new Vector3(0f, 0.34f, 0f), new Vector3(1.12f, 0.025f, 1.12f), Trim);
+            // A short skirt from the belt down, with a blue border. The legs show below it.
+            Part(PrimitiveType.Cylinder, new Vector3(0f, 0.8f, 0f), new Vector3(1.1f, 0.12f, 1.1f), Cream);
+            Part(PrimitiveType.Cylinder, new Vector3(0f, 0.69f, 0f), new Vector3(1.12f, 0.02f, 1.12f), Trim);
         }
 
         private void BuildBelt()
@@ -121,25 +150,116 @@ namespace SurvivalGame.Combat
             _cloakAngle = Mathf.SmoothDamp(_cloakAngle, target, ref _cloakVelocity, _cloakSmoothTime);
             _cloak.localRotation = Quaternion.Euler(_cloakAngle, 0f, 0f);
 
-            ShowArmor(_inventory.Helmet, ref _shownHelmet, ref _helmetModel);
-            ShowArmor(_inventory.Chest, ref _shownChest, ref _chestModel);
+            bool dressed = false;
+            for (int i = 0; i < Slots.Length; i++)
+            {
+                dressed |= UpdateSlot(Slots[i], _worn[i]);
+            }
+
+            // Whatever was already worn when this character appeared just shows; only new pieces animate.
+            _hasSeenArmor = true;
+            if (dressed)
+            {
+                _stance.PlayDress(_fitTime);
+            }
         }
 
-        // Shows or removes a piece of armor when what is worn changes.
-        private void ShowArmor(ItemDefinition item, ref ItemDefinition shown, ref Transform model)
+        // Shows or removes a piece of armor when what is worn changes, and slides a new one into place.
+        // Returns true when a piece was just put on.
+        private bool UpdateSlot(ArmorSlot slot, Worn worn)
         {
-            if (item == shown)
+            ItemDefinition item = _inventory.GetWorn(slot);
+            bool justPutOn = false;
+            if (item != worn.Item)
             {
-                return;
+                worn.Item = item;
+                foreach (Transform model in worn.Models)
+                {
+                    Destroy(model.gameObject);
+                }
+
+                worn.Models.Clear();
+                if (item != null)
+                {
+                    BuildArmor(slot, item, worn);
+                    if (_hasSeenArmor)
+                    {
+                        worn.FitStart = Time.time;
+                        worn.From = GetFitDirection(slot) * _fitDistance;
+                        justPutOn = true;
+                    }
+                    else
+                    {
+                        worn.FitStart = float.NegativeInfinity;
+                    }
+                }
             }
 
-            shown = item;
-            if (model != null)
+            if (worn.Models.Count > 0)
             {
-                Destroy(model.gameObject);
+                ApplyFit(worn);
             }
 
-            model = item != null ? WeaponModelBuilder.BuildItem(item, _armorRoot) : null;
+            return justPutOn;
+        }
+
+        private void BuildArmor(ArmorSlot slot, ItemDefinition item, Worn worn)
+        {
+            if (slot == ArmorSlot.Legs || slot == ArmorSlot.Boots)
+            {
+                // One copy on each leg, so the armor swings and steps with it. Pieces are drawn for the right leg.
+                worn.Models.Add(BuildOnLeg(item, _stance.GetLeg(true), 1f));
+                worn.Models.Add(BuildOnLeg(item, _stance.GetLeg(false), -1f));
+            }
+            else
+            {
+                worn.Models.Add(WeaponModelBuilder.BuildItem(item, _armorRoot));
+            }
+        }
+
+        private static Transform BuildOnLeg(ItemDefinition item, Transform leg, float side)
+        {
+            Transform root = new GameObject(item.DisplayName + " Model").transform;
+            root.SetParent(leg, false);
+            foreach (WeaponShapePart part in item.WornShape)
+            {
+                Vector3 position = part.Position;
+                position.x *= side;
+                Vector3 euler = part.Euler;
+                euler.y *= side;
+                euler.z *= side;
+                WeaponModelBuilder.CreatePart(part.Shape, root, position, Quaternion.Euler(euler),
+                    part.Scale == Vector3.zero ? Vector3.one * 0.1f : part.Scale, part.Color);
+            }
+
+            return root;
+        }
+
+        // Helmets come down from above, chest pieces in from the front, leg pieces and boots up from below.
+        private static Vector3 GetFitDirection(ArmorSlot slot)
+        {
+            switch (slot)
+            {
+                case ArmorSlot.Helmet:
+                    return Vector3.up;
+                case ArmorSlot.Chest:
+                    return new Vector3(0f, 0.3f, 1f).normalized;
+                default:
+                    return Vector3.down;
+            }
+        }
+
+        private void ApplyFit(Worn worn)
+        {
+            float t = Mathf.Clamp01((Time.time - worn.FitStart) / _fitTime);
+            float eased = 1f - (1f - t) * (1f - t) * (1f - t);
+            Vector3 offset = worn.From * (1f - eased);
+            float scale = 1f + _fitPop * (1f - eased);
+            foreach (Transform model in worn.Models)
+            {
+                model.localPosition = offset;
+                model.localScale = Vector3.one * scale;
+            }
         }
     }
 }

@@ -195,15 +195,6 @@
                     "initialStateCheck": false
                 },
                 {
-                    "name": "InventoryToggle",
-                    "type": "Button",
-                    "id": "e68e8df4-ce0d-4117-a4f2-4425cc513128",
-                    "expectedControlType": "Button",
-                    "processors": "",
-                    "interactions": "",
-                    "initialStateCheck": false
-                },
-                {
                     "name": "Kick",
                     "type": "Button",
                     "id": "31def5ca-7411-a0aa-9787-e230a5149852",
@@ -746,17 +737,6 @@
                     "processors": "",
                     "groups": "Keyboard&Mouse",
                     "action": "AxeToggle",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
-                    "id": "7bb8ee2e-e534-438a-9d36-c7ab8a47037c",
-                    "path": "<Keyboard>/i",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "Keyboard&Mouse",
-                    "action": "InventoryToggle",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
