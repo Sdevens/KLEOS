@@ -175,15 +175,6 @@
                     "processors": "",
                     "interactions": "",
                     "initialStateCheck": false
-                },
-                {
-                    "name": "Drop",
-                    "type": "Button",
-                    "id": "4f3a9c37-5a95-49b0-ac1b-28b225a586e4",
-                    "expectedControlType": "Button",
-                    "processors": "",
-                    "interactions": "",
-                    "initialStateCheck": false
                 }
             ],
             "bindings": [
@@ -690,17 +681,6 @@
                     "processors": "",
                     "groups": "Keyboard&Mouse",
                     "action": "Inventory",
-                    "isCompositeBinding": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
-                    "id": "43aab9a5-772f-4390-ae7f-b0929025b1e8",
-                    "path": "<Keyboard>/q",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "Keyboard&Mouse",
-                    "action": "Drop",
                     "isCompositeBinding": false,
                     "isPartOfComposite": false
                 }

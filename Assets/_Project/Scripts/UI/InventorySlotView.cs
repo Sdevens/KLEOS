@@ -20,6 +20,8 @@ namespace SurvivalGame.UI
         [SerializeField] private Color _normalColor = new Color(0.08f, 0.09f, 0.12f, 0.7f);
         [SerializeField] private Color _hoverColor = new Color(0.28f, 0.31f, 0.4f, 0.9f);
         [SerializeField] private Color _selectedColor = new Color(0.85f, 0.65f, 0.15f, 0.9f);
+        [Tooltip("Colour of the count while this stack is being split.")]
+        [SerializeField] private Color _splitColor = new Color(1f, 0.85f, 0.3f);
         [Tooltip("How faded the icon is for a pouch item you have none of.")]
         [SerializeField, Range(0f, 1f)] private float _noneAlpha = 0.18f;
 
@@ -56,8 +58,16 @@ namespace SurvivalGame.UI
             _countText.text = item != null ? count.ToString() : string.Empty;
         }
 
+        /// <summary>Shows how much of this stack the next drag will take.</summary>
+        public void ShowSplit(int amount)
+        {
+            _countText.text = $"{amount}/{Count}";
+            _countText.color = _splitColor;
+        }
+
         private void Set(ItemDefinition item, int count, bool isSelected)
         {
+            _countText.color = Color.white;
             Item = item;
             Count = count;
             _isSelected = isSelected;
@@ -82,19 +92,29 @@ namespace SurvivalGame.UI
             }
         }
 
+        // Only the left button drags; the others must not finish a drag early.
         public void OnDrag(PointerEventData eventData)
         {
-            Dragged?.Invoke(eventData);
+            if (eventData.button == PointerEventData.InputButton.Left)
+            {
+                Dragged?.Invoke(eventData);
+            }
         }
 
         public void OnEndDrag(PointerEventData eventData)
         {
-            DragEnded?.Invoke(eventData);
+            if (eventData.button == PointerEventData.InputButton.Left)
+            {
+                DragEnded?.Invoke(eventData);
+            }
         }
 
         public void OnDrop(PointerEventData eventData)
         {
-            ReceivedDrop?.Invoke(this);
+            if (eventData.button == PointerEventData.InputButton.Left)
+            {
+                ReceivedDrop?.Invoke(this);
+            }
         }
 
         public void OnPointerClick(PointerEventData eventData)

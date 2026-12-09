@@ -274,51 +274,54 @@ namespace SurvivalGame.Inventory
 
         // ---------- Requests from the owner ----------
 
-        /// <summary>Owner only: drops one item, or the whole stack, from a hotbar slot.</summary>
-        public void Drop(int slot, bool wholeStack)
+        /// <summary>Owner only: drops some or all of a hotbar slot into the world.</summary>
+        public void Drop(int slot, int count)
         {
-            if (IsOwner && !GetSlot(slot).IsEmpty)
+            if (IsOwner && count > 0 && !GetSlot(slot).IsEmpty)
             {
-                DropRpc((byte)slot, wholeStack);
+                DropRpc((byte)slot, (ushort)count);
             }
         }
 
-        /// <summary>Owner only: drops one, or all, of a material or ammo.</summary>
-        public void DropFromPouch(ItemDefinition item, bool all)
+        /// <summary>Owner only: drops some or all of a material or ammo.</summary>
+        public void DropFromPouch(ItemDefinition item, int count)
         {
-            if (IsOwner && GetCount(item) > 0)
+            if (IsOwner && count > 0 && GetCount(item) > 0)
             {
-                DropFromPouchRpc(_database.GetId(item), all);
+                DropFromPouchRpc(_database.GetId(item), (ushort)count);
             }
         }
 
-        /// <summary>Owner only: drags one hotbar slot onto another.</summary>
-        public void Move(int from, int to)
+        /// <summary>
+        /// Owner only: drags some or all of one hotbar slot onto another. Moving only part of a
+        /// stack splits it.
+        /// </summary>
+        public void Move(int from, int to, int count)
         {
-            if (IsOwner && from != to && !GetSlot(from).IsEmpty)
+            if (IsOwner && count > 0 && from != to && !GetSlot(from).IsEmpty)
             {
-                MoveRpc((byte)from, (byte)to);
+                MoveRpc((byte)from, (byte)to, (ushort)count);
             }
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
-        private void DropRpc(byte slot, bool wholeStack)
+        private void DropRpc(byte slot, ushort count)
         {
             ItemStack stack = GetSlot(slot);
-            if (IsLocked || IsBusy() || stack.IsEmpty)
+            if (IsLocked || IsBusy() || stack.IsEmpty || count == 0)
             {
                 return;
             }
 
-            int count = wholeStack ? stack.Count : 1;
-            if (TryRemoveFromSlot(slot, count))
+            int dropped = Mathf.Min(count, stack.Count);
+            if (TryRemoveFromSlot(slot, dropped))
             {
-                Throw(new ItemStack(stack.ItemId, count));
+                Throw(new ItemStack(stack.ItemId, dropped));
             }
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
-        private void DropFromPouchRpc(ushort id, bool all)
+        private void DropFromPouchRpc(ushort id, ushort count)
         {
             ItemDefinition item = _database.Get(id);
             if (IsLocked || IsBusy() || item == null || item.UsesHotbar)
@@ -326,37 +329,43 @@ namespace SurvivalGame.Inventory
                 return;
             }
 
-            int count = all ? GetCount(item) : 1;
-            if (count > 0 && TryRemove(item, count))
+            int dropped = Mathf.Min(count, GetCount(item));
+            if (dropped > 0 && TryRemove(item, dropped))
             {
-                Throw(new ItemStack(id, count));
+                Throw(new ItemStack(id, dropped));
             }
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
-        private void MoveRpc(byte from, byte to)
+        private void MoveRpc(byte from, byte to, ushort count)
         {
-            ItemStack moving = GetSlot(from);
-            if (IsLocked || IsBusy() || from == to || to >= _hotbar.Count || moving.IsEmpty)
+            ItemStack source = GetSlot(from);
+            if (IsLocked || IsBusy() || from == to || to >= _hotbar.Count || source.IsEmpty || count == 0)
             {
                 return;
             }
 
             ItemStack target = GetSlot(to);
-            int maxStack = _database.Get(moving.ItemId).MaxStack;
-            if (target.ItemId == moving.ItemId && target.Count < maxStack)
+            int moving = Mathf.Min(count, source.Count);
+            int maxStack = _database.Get(source.ItemId).MaxStack;
+
+            // Into an empty slot, or onto more of the same item.
+            if (target.IsEmpty || (target.ItemId == source.ItemId && target.Count < maxStack))
             {
-                // Same item: pour one stack into the other.
-                int poured = Mathf.Min(moving.Count, maxStack - target.Count);
-                target.Count += (ushort)poured;
-                moving.Count -= (ushort)poured;
-                _hotbar[to] = target;
-                _hotbar[from] = moving.Count > 0 ? moving : default;
+                int held = target.IsEmpty ? 0 : target.Count;
+                int moved = Mathf.Min(moving, maxStack - held);
+                source.Count -= (ushort)moved;
+                _hotbar[to] = new ItemStack(source.ItemId, held + moved);
+                _hotbar[from] = source.Count > 0 ? source : default;
                 return;
             }
 
-            _hotbar[to] = moving;
-            _hotbar[from] = target;
+            // Otherwise the two slots trade places, which only a whole stack can do.
+            if (moving == source.Count)
+            {
+                _hotbar[to] = source;
+                _hotbar[from] = target;
+            }
         }
 
         // ---------- Helpers ----------

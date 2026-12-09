@@ -10,8 +10,9 @@ namespace SurvivalGame.UI
 {
     /// <summary>
     /// The Tab screen. Hotbar on top, pouch below, and details of whatever the mouse is over.
-    /// Drag to rearrange, drag outside the window to throw away a stack, right-click or Q to
-    /// drop one (with Shift, all). The game keeps running behind it.
+    /// Dragging is the only way to move or drop things: onto another slot to rearrange, outside
+    /// the window to drop. Right-click a stack to split it, so a drag takes only part.
+    /// The game keeps running behind it.
     /// </summary>
     public class InventoryPanel : MonoBehaviour
     {
@@ -22,30 +23,43 @@ namespace SurvivalGame.UI
         [SerializeField] private InventorySlotView[] _hotbarSlots;
         [Tooltip("One square per material and ammo type, in Item Database order.")]
         [SerializeField] private InventorySlotView[] _pouchSlots;
+
+        [Header("Details")]
         [SerializeField] private Text _detailTitle;
         [SerializeField] private Text _detailBody;
+
+        [Header("Splitting a stack")]
+        [Tooltip("The slider that picks how many to take. Hidden unless a stack is being split.")]
+        [SerializeField] private Slider _splitSlider;
+
+        [Header("Dragging")]
         [Tooltip("The icon that follows the mouse while dragging.")]
         [SerializeField] private Image _dragIcon;
+        [SerializeField] private Text _dragCount;
 
         private PlayerInventory _inventory;
         private PlayerHotbar _hotbar;
         private PlayerLook _look;
         private Health _health;
         private InputAction _openAction;
-        private InputAction _dropAction;
         private InventorySlotView _hovered;
         private InventorySlotView _dragged;
+        private InventorySlotView _split;
+        private ItemDefinition _splitItem;
+        private int _dragAmount;
+
+        private int SplitAmount => (int)_splitSlider.value;
 
         private void Awake()
         {
             _openAction = _inputActions.FindAction("Player/Inventory", true);
-            _dropAction = _inputActions.FindAction("Player/Drop", true);
         }
 
         private void OnEnable()
         {
             LocalPlayer.Spawned += Attach;
             LocalPlayer.Despawned += Detach;
+            _splitSlider.onValueChanged.AddListener(HandleSplitAmount);
             _openAction.Enable();
 
             foreach (InventorySlotView slot in _hotbarSlots)
@@ -68,6 +82,7 @@ namespace SurvivalGame.UI
         {
             LocalPlayer.Spawned -= Attach;
             LocalPlayer.Despawned -= Detach;
+            _splitSlider.onValueChanged.RemoveListener(HandleSplitAmount);
             _openAction.Disable();
             Unsubscribe();
 
@@ -102,9 +117,9 @@ namespace SurvivalGame.UI
             {
                 SetOpen(false);
             }
-            else if (isOpen && _hovered != null && _dropAction.WasPressedThisFrame())
+            else if (isOpen)
             {
-                DropFrom(_hovered, IsShiftHeld());
+                LetGoOfSlider();
             }
         }
 
@@ -118,29 +133,11 @@ namespace SurvivalGame.UI
             _panel.SetActive(isOpen);
             _look.SetMenuOpen(isOpen);
             _hovered = null;
+            _split = null;
             StopDragging();
             if (isOpen)
             {
                 Refresh();
-            }
-        }
-
-        /// <summary>Drops one item, or the whole stack, from a square.</summary>
-        public void DropFrom(InventorySlotView slot, bool all)
-        {
-            if (_inventory == null || slot.Item == null)
-            {
-                return;
-            }
-
-            int index = System.Array.IndexOf(_hotbarSlots, slot);
-            if (index >= 0)
-            {
-                _inventory.Drop(index, all);
-            }
-            else
-            {
-                _inventory.DropFromPouch(slot.Item, all);
             }
         }
 
@@ -181,7 +178,7 @@ namespace SurvivalGame.UI
                 slot.Dragged += MoveDrag;
                 slot.DragEnded += EndDrag;
                 slot.ReceivedDrop += DropOn;
-                slot.RightClicked += HandleRightClick;
+                slot.RightClicked += ToggleSplit;
                 slot.HoverStarted += HandleHover;
                 slot.HoverEnded += HandleHoverEnd;
             }
@@ -191,7 +188,7 @@ namespace SurvivalGame.UI
                 slot.Dragged -= MoveDrag;
                 slot.DragEnded -= EndDrag;
                 slot.ReceivedDrop -= DropOn;
-                slot.RightClicked -= HandleRightClick;
+                slot.RightClicked -= ToggleSplit;
                 slot.HoverStarted -= HandleHover;
                 slot.HoverEnded -= HandleHoverEnd;
             }
@@ -218,11 +215,83 @@ namespace SurvivalGame.UI
                 }
             }
 
+            RefreshSplit();
             ShowDetails();
         }
 
+        // ---------- Splitting ----------
+
+        // Right-click starts a split at half the stack; right-click again calls it off.
+        private void ToggleSplit(InventorySlotView slot)
+        {
+            if (_dragged != null)
+            {
+                return;
+            }
+
+            if (_split == slot || slot.Item == null || slot.Count < 2)
+            {
+                _split = null;
+            }
+            else
+            {
+                _split = slot;
+                _splitItem = slot.Item;
+                _splitSlider.maxValue = slot.Count - 1;
+                _splitSlider.SetValueWithoutNotify(slot.Count / 2);
+            }
+
+            Refresh();
+        }
+
+        // The stack may have changed under the split, for example by picking up more arrows.
+        private void RefreshSplit()
+        {
+            if (_split != null && (_split.Item != _splitItem || _split.Count < 2))
+            {
+                _split = null;
+            }
+
+            _splitSlider.gameObject.SetActive(_split != null);
+            if (_split != null)
+            {
+                _splitSlider.maxValue = _split.Count - 1;
+                _split.ShowSplit(SplitAmount);
+            }
+        }
+
+        private void HandleSplitAmount(float amount)
+        {
+            if (_split != null)
+            {
+                _split.ShowSplit(SplitAmount);
+                ShowDetails();
+            }
+        }
+
+        // A clicked slider stays selected, and the walking keys would then slide it.
+        private void LetGoOfSlider()
+        {
+            EventSystem events = EventSystem.current;
+            if (events != null && events.currentSelectedGameObject == _splitSlider.gameObject &&
+                (Mouse.current == null || !Mouse.current.leftButton.isPressed))
+            {
+                events.SetSelectedGameObject(null);
+            }
+        }
+
+        // ---------- Details ----------
+
         private void ShowDetails()
         {
+            if (_split != null)
+            {
+                string target = _splitItem.UsesHotbar ? " or onto an empty slot" : string.Empty;
+                SetDetails(_splitItem, $"Taking {SplitAmount} of {_split.Count}. " +
+                    $"Drag the square out of the window to drop them{target}.");
+                return;
+            }
+
             ItemDefinition item = _hovered != null ? _hovered.Item : null;
             if (item == null)
             {
@@ -231,10 +300,15 @@ namespace SurvivalGame.UI
                 return;
             }
 
+            SetDetails(item, $"{item.Type}   {_inventory.GetTotal(item)} carried, {item.MaxStack} per " +
+                $"{(item.UsesHotbar ? "slot" : "pouch")}\n{item.Description}");
+        }
+
+        private void SetDetails(ItemDefinition item, string body)
+        {
             _detailTitle.text = item.DisplayName;
             _detailTitle.color = Color.Lerp(item.Color, Color.white, 0.3f);
-            _detailBody.text = $"{item.Type}   {_inventory.GetTotal(item)} carried, {item.MaxStack} per " +
-                $"{(item.UsesHotbar ? "slot" : "pouch")}\n{item.Description}";
+            _detailBody.text = body;
         }
 
         private void HandleHover(InventorySlotView slot)
@@ -252,15 +326,21 @@ namespace SurvivalGame.UI
             }
         }
 
-        private void HandleRightClick(InventorySlotView slot)
-        {
-            DropFrom(slot, IsShiftHeld());
-        }
+        // ---------- Dragging ----------
 
         private void BeginDrag(InventorySlotView slot, PointerEventData eventData)
         {
+            // Dragging some other square calls off the split.
+            if (_split != null && _split != slot)
+            {
+                _split = null;
+                Refresh();
+            }
+
             _dragged = slot;
+            _dragAmount = _split == slot ? SplitAmount : slot.Count;
             _dragIcon.sprite = slot.Item.Icon;
+            _dragCount.text = _dragAmount > 1 ? _dragAmount.ToString() : string.Empty;
             _dragIcon.gameObject.SetActive(true);
             MoveDrag(eventData);
         }
@@ -278,33 +358,48 @@ namespace SurvivalGame.UI
         {
             int from = System.Array.IndexOf(_hotbarSlots, _dragged);
             int to = System.Array.IndexOf(_hotbarSlots, slot);
-            if (from >= 0 && to >= 0)
+            if (from >= 0 && to >= 0 && from != to)
             {
-                _inventory.Move(from, to);
+                _inventory.Move(from, to, _dragAmount);
+                FinishSplit();
             }
         }
 
-        // Letting go outside the window throws the stack on the ground.
+        // Letting go outside the window drops it on the ground.
         private void EndDrag(PointerEventData eventData)
         {
             if (_dragged != null && !RectTransformUtility.RectangleContainsScreenPoint(
                     (RectTransform)_panel.transform, eventData.position))
             {
-                DropFrom(_dragged, true);
+                int index = System.Array.IndexOf(_hotbarSlots, _dragged);
+                if (index >= 0)
+                {
+                    _inventory.Drop(index, _dragAmount);
+                }
+                else
+                {
+                    _inventory.DropFromPouch(_dragged.Item, _dragAmount);
+                }
+
+                FinishSplit();
             }
 
             StopDragging();
+        }
+
+        private void FinishSplit()
+        {
+            if (_split != null)
+            {
+                _split = null;
+                Refresh();
+            }
         }
 
         private void StopDragging()
         {
             _dragged = null;
             _dragIcon.gameObject.SetActive(false);
-        }
-
-        private static bool IsShiftHeld()
-        {
-            return Keyboard.current != null && Keyboard.current.shiftKey.isPressed;
         }
     }
 }
