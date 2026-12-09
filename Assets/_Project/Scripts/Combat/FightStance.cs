@@ -49,9 +49,9 @@ namespace SurvivalGame.Combat
 
         [Header("Looks")]
         [SerializeField] private Color _skin = new Color(0.86f, 0.68f, 0.52f);
-        [Tooltip("Stubby legs: thick and short. The height should match Leg Length on the Player Controller.")]
-        [SerializeField] private Vector3 _legSize = new Vector3(0.3f, 0.45f, 0.3f);
-        [SerializeField] private Vector3 _footSize = new Vector3(0.32f, 0.14f, 0.44f);
+        [Tooltip("Human legs. The height should match Leg Length on the Player Controller.")]
+        [SerializeField] private Vector3 _legSize = new Vector3(0.2f, 0.82f, 0.2f);
+        [SerializeField] private Vector3 _footSize = new Vector3(0.2f, 0.1f, 0.32f);
 
         private readonly Transform[] _legs = new Transform[2];
 

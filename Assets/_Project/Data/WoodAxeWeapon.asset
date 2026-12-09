@@ -232,7 +232,7 @@ MonoBehaviour:
   _blockAngle: 170
   _switchTime: 0.5
   _holsterPose:
-    HandPosition: {x: 0.45, y: 0.95, z: -0.32}
+    HandPosition: {x: 0.26, y: 0.95, z: -0.2}
     BladeAngles: {x: 80, y: 15, z: 0}
   _shape:
   - Shape: 3

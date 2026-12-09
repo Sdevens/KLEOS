@@ -24,14 +24,14 @@ namespace SurvivalGame.Player
         [SerializeField] private Transform _body;
         [Tooltip("The point the camera follows.")]
         [SerializeField] private Transform _cameraTarget;
-        [Tooltip("How long the stubby legs are when standing, in meters. The torso sits on top of them.")]
-        [SerializeField, Min(0f)] private float _legLength = 0.45f;
-        [Tooltip("Width of the big round head, in meters. The head is never squashed, so a crouch keeps it round.")]
-        [SerializeField, Min(0.1f)] private float _headSize = 0.72f;
-        [Tooltip("How far the torso reaches up into the head, in meters (there is no neck).")]
-        [SerializeField, Min(0f)] private float _neckOverlap = 0.24f;
-        [Tooltip("Width of the barrel-shaped torso, in meters. Keep it a little under twice the collider radius.")]
-        [SerializeField, Min(0.1f)] private float _torsoWidth = 0.95f;
+        [Tooltip("How long the legs are when standing, in meters. The torso sits on top of them.")]
+        [SerializeField, Min(0f)] private float _legLength = 0.82f;
+        [Tooltip("Width of the slightly oversized head, in meters. The head is never squashed, so a crouch keeps it round.")]
+        [SerializeField, Min(0.1f)] private float _headSize = 0.42f;
+        [Tooltip("Where the top of the torso (the neck) is when standing, in meters above the feet. It reaches a little into the head.")]
+        [SerializeField, Min(0.5f)] private float _neckHeight = 1.4f;
+        [Tooltip("Width of the torso across the chest and shoulders, in meters. It is about 0.62 as deep.")]
+        [SerializeField, Min(0.1f)] private float _torsoWidth = 0.46f;
 
         [Header("Speeds (meters per second)")]
         [SerializeField, Min(0f)] private float _walkSpeed = 4f;
@@ -137,6 +137,12 @@ namespace SurvivalGame.Player
 
         public float HeadSize => _headSize;
 
+        /// <summary>Width of the chest in meters.</summary>
+        public float TorsoWidth => _torsoWidth;
+
+        /// <summary>Where the neck meets the head (the top of the torso), in meters above the feet, following crouches.</summary>
+        public float NeckHeight => _neckHeight * StandingFraction;
+
         /// <summary>Where the middle of the head is, in meters above the feet.</summary>
         public float HeadCenterHeight => _controller.height - _headSize * 0.5f;
 
@@ -147,6 +153,12 @@ namespace SurvivalGame.Player
         private void Awake()
         {
             _controller = GetComponent<CharacterController>();
+            MeshFilter bodyMesh = _body.GetComponent<MeshFilter>();
+            if (bodyMesh != null)
+            {
+                bodyMesh.sharedMesh = SurvivalGame.Combat.TorsoMesh.Get();
+            }
+
             _networkTransform = GetComponent<NetworkTransform>();
             _stamina = GetComponent<Stamina>();
             _look = GetComponent<PlayerLook>();
@@ -389,8 +401,9 @@ namespace SurvivalGame.Player
         }
 
         // Resizes the collider and the visible torso together, keeping the feet in place.
-        // From the ground up: stubby legs (FightStance), a wide barrel torso, then the big round head
-        // (CharacterRig), which is never squashed. Unity's capsule is 1 m wide and 2 m tall at scale 1.
+        // From the ground up: legs (FightStance), a human torso (hips, waist, chest, neck: TorsoMesh), then the
+        // slightly oversized round head (CharacterRig), which is never squashed. The torso mesh is 1 m wide and
+        // 2 m tall at scale 1, like the capsule it replaced.
         private void ApplyHeight(float height)
         {
             _controller.height = height;
@@ -398,7 +411,7 @@ namespace SurvivalGame.Player
 
             float fraction = height / _standingHeight;
             float legs = _legLength * fraction;
-            float torsoTop = height - _headSize * 0.5f - _neckOverlap * fraction;
+            float torsoTop = _neckHeight * fraction;
             float torso = Mathf.Max(0.2f, torsoTop - legs);
             _body.localScale = new Vector3(_torsoWidth, torso * 0.5f, _torsoWidth);
             _body.localPosition = Vector3.up * (legs + torso * 0.5f);

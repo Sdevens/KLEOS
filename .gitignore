@@ -44,3 +44,7 @@ Desktop.ini
 
 # Build intermediates
 /[Oo]bj/
+
+# Editor screenshots taken while testing
+/Assets/Screenshots/
+/Assets/Screenshots.meta

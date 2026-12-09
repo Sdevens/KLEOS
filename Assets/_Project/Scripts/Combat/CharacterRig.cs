@@ -4,8 +4,8 @@ using UnityEngine;
 namespace SurvivalGame.Combat
 {
     /// <summary>
-    /// The gray-box "Party Animals" proportions: a big round head with a simple face, and two stubby
-    /// arms. Together with the barrel torso (PlayerController) and the short legs (FightStance) this
+    /// The gray-box character: a slightly oversized round head with a simple face, and two human-length
+    /// arms. Together with the human torso (PlayerController, TorsoMesh) and the legs (FightStance) this
     /// is the whole proxy character, built from cubes, spheres and capsules so it can be swapped for
     /// a real model later. It also works out the placeholder body motion: a walk waddle (the torso
     /// rocks side to side and bounces with each step) and a lean with momentum (a springy tilt into
@@ -28,12 +28,12 @@ namespace SurvivalGame.Combat
         [SerializeField] private Color _hair = new Color(0.25f, 0.15f, 0.08f);
 
         [Header("Arms")]
-        [Tooltip("How thick the stubby arms are, in meters.")]
-        [SerializeField, Min(0.05f)] private float _armThickness = 0.22f;
+        [Tooltip("How thick the arms are, in meters.")]
+        [SerializeField, Min(0.05f)] private float _armThickness = 0.13f;
         [Tooltip("How long an arm is when it hangs free, in meters.")]
-        [SerializeField, Min(0.1f)] private float _armRest = 0.42f;
+        [SerializeField, Min(0.1f)] private float _armRest = 0.62f;
         [Tooltip("The longest an arm stretches to reach a weapon, in meters.")]
-        [SerializeField, Min(0.1f)] private float _armReach = 0.85f;
+        [SerializeField, Min(0.1f)] private float _armReach = 1.1f;
         [Tooltip("How far a free arm swings with the walk, in degrees.")]
         [SerializeField, Range(0f, 80f)] private float _armSwing = 40f;
         [Tooltip("How quickly an arm moves between holding something and hanging free, in seconds.")]
@@ -136,24 +136,25 @@ namespace SurvivalGame.Combat
             _head.localPosition = Vector3.up * _controller.HeadCenterHeight;
 
             float r = size * 0.5f;
+            float k = size / 0.72f;
             Part(PrimitiveType.Sphere, Vector3.zero, Vector3.one * size, skin);
 
             // A face: two big eyes with pupils, a little nose, and round ears.
             for (int side = -1; side <= 1; side += 2)
             {
                 Part(PrimitiveType.Sphere, new Vector3(side * r * 0.36f, r * 0.12f, r * 0.82f),
-                    new Vector3(0.15f, 0.17f, 0.08f), _eyeWhite);
+                    new Vector3(0.15f, 0.17f, 0.08f) * k, _eyeWhite);
                 Part(PrimitiveType.Sphere, new Vector3(side * r * 0.36f, r * 0.1f, r * 0.9f),
-                    new Vector3(0.075f, 0.09f, 0.05f), _pupil);
+                    new Vector3(0.075f, 0.09f, 0.05f) * k, _pupil);
                 Part(PrimitiveType.Sphere, new Vector3(side * r * 0.98f, 0f, 0f),
-                    new Vector3(0.1f, 0.2f, 0.2f), skin * 0.92f);
+                    new Vector3(0.1f, 0.2f, 0.2f) * k, skin * 0.92f);
             }
 
-            Part(PrimitiveType.Sphere, new Vector3(0f, -r * 0.1f, r * 0.97f), new Vector3(0.1f, 0.08f, 0.08f),
+            Part(PrimitiveType.Sphere, new Vector3(0f, -r * 0.1f, r * 0.97f), new Vector3(0.1f, 0.08f, 0.08f) * k,
                 skin * 0.85f);
 
             // A tuft of hair on top so you can tell the head from the front and the back.
-            Part(PrimitiveType.Sphere, new Vector3(0f, r * 0.82f, -r * 0.15f), new Vector3(0.5f, 0.2f, 0.5f), _hair);
+            Part(PrimitiveType.Sphere, new Vector3(0f, r * 0.82f, -r * 0.15f), new Vector3(0.5f, 0.2f, 0.5f) * k, _hair);
         }
 
         private void BuildArm(int side, Color skin)
@@ -233,15 +234,15 @@ namespace SurvivalGame.Combat
         {
             float frac = _controller.StandingFraction;
             float sign = side == Right ? 1f : -1f;
-            float shoulderX = _controller.HeadSize * 0.5f + 0.1f;
+            // The arm hangs from the edge of the shoulder, just under the top of the torso.
+            float shoulderX = _controller.TorsoWidth * 0.5f + _armThickness * 0.3f;
             Transform shoulder = _shoulders[side];
-            shoulder.localPosition = new Vector3(sign * Mathf.Min(shoulderX, 0.46f),
-                _controller.HeadCenterHeight - 0.36f * frac, 0f);
+            shoulder.localPosition = new Vector3(sign * shoulderX, _controller.NeckHeight - 0.1f * frac, 0f);
             Vector3 origin = shoulder.position;
 
             // Where the hand would be if nothing is held: hanging and swinging with the walk, or raised in a guard.
             float swing = -Mathf.Sin(_stance.StepPhase) * sign * _armSwing * _motion.Run;
-            Vector3 hang = Quaternion.Euler(swing, 0f, 0f) * new Vector3(sign * 0.25f, -1f, 0.1f).normalized;
+            Vector3 hang = Quaternion.Euler(swing, 0f, 0f) * new Vector3(sign * 0.12f, -1f, 0.08f).normalized;
             Vector3 freeTarget = origin + _pivot.TransformDirection(hang) * _armRest;
             if (_stance.IsInStance && side == Left)
             {

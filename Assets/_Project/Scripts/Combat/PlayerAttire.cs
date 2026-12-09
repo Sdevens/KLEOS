@@ -95,30 +95,31 @@ namespace SurvivalGame.Combat
             BuildCloak();
         }
 
-        // Everything below is drawn for the chunky body: legs 0 to 0.45 m, a barrel torso from 0.45 to 1.2 m
-        // (about 0.95 m wide, widest at 0.83 m) and a head above it. The player's color is the torso.
+        // Everything below is drawn for the human body: legs 0 to 0.82 m, a torso from 0.82 to 1.4 m (0.46 m wide
+        // and about 0.29 m deep at the chest, 0.29 m wide at the waist, about 1.07 m up) and the head above it.
+        // The player's color is the torso.
         private void BuildTunic()
         {
-            // A short skirt (the robe's hem) from the belt down with a blue border; the stubby legs show below it.
-            Part(PrimitiveType.Cylinder, new Vector3(0f, 0.66f, 0f), new Vector3(1.04f, 0.16f, 1.04f), Cream);
-            Part(PrimitiveType.Cylinder, new Vector3(0f, 0.51f, 0f), new Vector3(1.06f, 0.02f, 1.06f), Trim);
+            // A short skirt (the chiton's hem) from the hips down to mid-thigh with a blue border; the legs show below it.
+            Part(PrimitiveType.Cylinder, new Vector3(0f, 0.74f, 0f), new Vector3(0.46f, 0.15f, 0.34f), Cream);
+            Part(PrimitiveType.Cylinder, new Vector3(0f, 0.595f, 0f), new Vector3(0.475f, 0.012f, 0.355f), Trim);
 
             // A sash across the chest, like a draped chiton.
-            Part(PrimitiveType.Cube, new Vector3(0f, 1.0f, 0.4f), new Vector3(0.16f, 0.62f, 0.1f), Cream,
-                Quaternion.Euler(-12f, 0f, 38f));
+            Part(PrimitiveType.Cube, new Vector3(0f, 1.2f, 0.15f), new Vector3(0.07f, 0.4f, 0.035f), Cream,
+                Quaternion.Euler(-10f, 0f, 38f));
         }
 
         private void BuildBelt()
         {
-            Part(PrimitiveType.Cylinder, new Vector3(0f, 0.8f, 0f), new Vector3(1.0f, 0.04f, 1.0f), Leather);
-            Part(PrimitiveType.Cube, new Vector3(0f, 0.8f, 0.5f), new Vector3(0.14f, 0.11f, 0.04f), Gold);
+            Part(PrimitiveType.Cylinder, new Vector3(0f, 1.04f, 0f), new Vector3(0.31f, 0.025f, 0.23f), Leather);
+            Part(PrimitiveType.Cube, new Vector3(0f, 1.04f, 0.115f), new Vector3(0.07f, 0.06f, 0.025f), Gold);
 
             // The pouch hangs on the back left of the belt, facing outward.
-            Vector3 position = new Vector3(-0.3f, 0.7f, -0.38f);
+            Vector3 position = new Vector3(-0.16f, 0.98f, -0.1f);
             Quaternion facing = Quaternion.LookRotation(new Vector3(position.x, 0f, position.z));
-            Part(PrimitiveType.Cube, position, new Vector3(0.24f, 0.24f, 0.14f), Leather, facing);
-            Part(PrimitiveType.Cube, position + new Vector3(0f, 0.1f, 0f) + facing * Vector3.forward * 0.02f,
-                new Vector3(0.26f, 0.07f, 0.16f), Gold, facing);
+            Part(PrimitiveType.Cube, position, new Vector3(0.11f, 0.12f, 0.07f), Leather, facing);
+            Part(PrimitiveType.Cube, position + new Vector3(0f, 0.05f, 0f) + facing * Vector3.forward * 0.01f,
+                new Vector3(0.12f, 0.035f, 0.08f), Gold, facing);
         }
 
         private void BuildCloak()
@@ -126,12 +127,12 @@ namespace SurvivalGame.Combat
             // The cloak hangs from the shoulders and swings about its top edge.
             _cloak = new GameObject("Cloak").transform;
             _cloak.SetParent(_staticRoot, false);
-            _cloak.localPosition = new Vector3(0f, 1.14f, -0.3f);
-            WeaponModelBuilder.CreatePart(PrimitiveType.Cube, _cloak, new Vector3(0f, -0.38f, -0.03f), Quaternion.identity,
-                new Vector3(0.75f, 0.78f, 0.06f), Crimson);
+            _cloak.localPosition = new Vector3(0f, 1.34f, -0.15f);
+            WeaponModelBuilder.CreatePart(PrimitiveType.Cube, _cloak, new Vector3(0f, -0.25f, -0.02f), Quaternion.identity,
+                new Vector3(0.34f, 0.5f, 0.03f), Crimson);
 
             // A gold clasp at the shoulder.
-            Part(PrimitiveType.Sphere, new Vector3(0.3f, 1.08f, 0.26f), Vector3.one * 0.12f, Gold);
+            Part(PrimitiveType.Sphere, new Vector3(0.17f, 1.3f, 0.1f), Vector3.one * 0.065f, Gold);
         }
 
         private void Part(PrimitiveType shape, Vector3 position, Vector3 scale, Color color)
@@ -213,8 +214,8 @@ namespace SurvivalGame.Combat
             return justPutOn;
         }
 
-        // Armor pieces are authored for the old tall body. Each kind is shrunk and moved onto the chunky one:
-        // helmets onto the big round head, chest pieces onto the barrel torso, legs and boots onto the stubby legs.
+        // Armor pieces are authored for the old tall body. Each kind is resized and moved onto the human one:
+        // helmets onto the head, chest pieces onto the chest, legs and boots onto the legs.
         private void BuildArmor(ArmorSlot slot, ItemDefinition item, Worn worn)
         {
             worn.BasePosition = Vector3.zero;
@@ -225,22 +226,24 @@ namespace SurvivalGame.Combat
                 // One copy on each leg, so the armor swings and steps with it. Pieces are drawn for the right leg.
                 worn.Models.Add(BuildOnLeg(item, _stance.GetLeg(true), 1f));
                 worn.Models.Add(BuildOnLeg(item, _stance.GetLeg(false), -1f));
-                worn.BaseScale = new Vector3(1.4f, 0.64f, 1.4f);
+                worn.BaseScale = new Vector3(0.88f, 1.12f, 0.88f);
             }
             else if (slot == ArmorSlot.Helmet)
             {
-                // The cap was drawn around y = 1.85 for a head about 0.55 m wide; the new head is 0.72 m wide.
+                // The cap was drawn around y = 1.85 for a head about 0.55 m wide; the new head is 0.42 m wide.
                 Transform head = _stance.Rig.Head;
                 worn.Models.Add(WeaponModelBuilder.BuildItem(item, head != null ? head : _armorRoot));
                 float scale = _controller.HeadSize / 0.97f;
-                worn.BaseScale = Vector3.one * scale;
-                worn.BasePosition = new Vector3(0f, 0.04f - 1.85f * scale, 0f);
+                // Flatter and raised so it sits on top of the skull and clears the eyes.
+                worn.BaseScale = new Vector3(scale, scale * 0.85f, scale);
+                worn.BasePosition = new Vector3(0f, 0.14f - 1.85f * scale * 0.85f, 0f);
             }
             else
             {
                 worn.Models.Add(WeaponModelBuilder.BuildItem(item, _armorRoot));
-                worn.BaseScale = new Vector3(0.93f, 0.9f, 0.93f);
-                worn.BasePosition = new Vector3(0f, -0.32f, 0f);
+                // The chest piece was drawn around y 1.3 (1.07 m wide); the real chest is about 1.2 m up and 0.46 m wide.
+                worn.BaseScale = new Vector3(0.49f, 0.6f, 0.31f);
+                worn.BasePosition = new Vector3(0f, 0.42f, 0f);
             }
 
             foreach (Transform model in worn.Models)

@@ -25,7 +25,7 @@ namespace SurvivalGame.Combat
         private const int TrackedSlots = 6;
 
         [Tooltip("Where the bow rests when stowed, relative to the feet. It hangs on the back.")]
-        [SerializeField] private Vector3 _bowPosition = new Vector3(0f, 1.2f, -0.6f);
+        [SerializeField] private Vector3 _bowPosition = new Vector3(0f, 1.15f, -0.32f);
         [SerializeField] private Vector3 _bowAngles = new Vector3(0f, 0f, 22f);
 
         private readonly ItemDefinition[] _shownItems = new ItemDefinition[TrackedSlots];

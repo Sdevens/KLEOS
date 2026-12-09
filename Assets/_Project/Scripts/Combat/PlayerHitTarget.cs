@@ -25,7 +25,7 @@ namespace SurvivalGame.Combat
         [Tooltip("The headshot zone starts this far below the middle of the head, as a share of the head's radius. " +
                  "0 is the top half of the head, 1 is the whole head; 0.35 is the eyes and up. The head is big, so " +
                  "the zone is kept smaller than the whole head to stop headshots being too easy.")]
-        [SerializeField, Range(-1f, 1f)] private float _headZoneBelowCenter = 0.35f;
+        [SerializeField, Range(-1f, 1f)] private float _headZoneBelowCenter = 0.6f;
 
         [Header("Block (how good it is depends on the weapon, see its Block settings)")]
         [Tooltip("How long a player is stunned when their block is broken, in seconds.")]

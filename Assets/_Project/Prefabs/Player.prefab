@@ -1657,7 +1657,7 @@ CharacterController:
   m_Enabled: 1
   serializedVersion: 3
   m_Height: 1.8
-  m_Radius: 0.5
+  m_Radius: 0.38
   m_SlopeLimit: 45
   m_StepOffset: 0.3
   m_SkinWidth: 0.08
@@ -1743,7 +1743,7 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _body: {fileID: 5568292793326473931}
   _cameraTarget: {fileID: 7501742727994462080}
-  _legLength: 0.45
+  _legLength: 0.82
   _walkSpeed: 4
   _runSpeed: 6.5
   _sprintSpeed: 9
@@ -2458,7 +2458,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3dc5da8fe4eb9e945a251f0780b09fea, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Combat.WeaponBelt
-  _bowPosition: {x: 0, y: 1.2, z: -0.6}
+  _bowPosition: {x: 0, y: 1.15, z: -0.32}
   _bowAngles: {x: 0, y: 0, z: 22}
 --- !u!114 &2519954179511402406
 MonoBehaviour:
@@ -2532,15 +2532,15 @@ MonoBehaviour:
   _scanInterval: 0.25
   _blendTime: 0.18
   _bodyTurn: 38
-  _footStride: 0.26
-  _footSpread: 0.24
-  _stanceFootSpread: 0.16
+  _footStride: 0.3
+  _footSpread: 0.11
+  _stanceFootSpread: 0.09
   _footTurn: 25
-  _stride: 38
+  _stride: 30
   _stepRate: 9
   _skin: {r: 0.86, g: 0.68, b: 0.52, a: 1}
-  _legSize: {x: 0.3, y: 0.45, z: 0.3}
-  _footSize: {x: 0.32, y: 0.14, z: 0.44}
+  _legSize: {x: 0.2, y: 0.82, z: 0.2}
+  _footSize: {x: 0.2, y: 0.1, z: 0.32}
 --- !u!114 &1771272661746959218
 MonoBehaviour:
   m_ObjectHideFlags: 0
