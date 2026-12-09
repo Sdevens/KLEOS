@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SurvivalGame.World;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -57,6 +58,12 @@ namespace SurvivalGame.Networking
         /// <summary>The place on the spawn circle that belongs to a slot, facing the middle.</summary>
         public void GetSpawnPoint(int slot, out Vector3 position, out Quaternion rotation)
         {
+            // Maps with armories start everyone inside one.
+            if (Armory.TryGetSpawn(slot, out position, out rotation))
+            {
+                return;
+            }
+
             Vector3 offset = Quaternion.Euler(0f, slot * GoldenAngle, 0f) * Vector3.back * _spawnRadius;
             position = transform.position + offset;
             rotation = Quaternion.LookRotation(-offset);

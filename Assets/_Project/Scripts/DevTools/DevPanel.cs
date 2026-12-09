@@ -202,10 +202,23 @@ namespace SurvivalGame.DevTools
                 match.Bots.RemoveBot();
             }
 
-            if (GUILayout.Button("Spawn satyr in front of me") && MobSpawner.All.Count > 0)
+            if (GUILayout.Button("Spawn Spartoi (hostile) in front of me"))
             {
-                Vector3 point = FindSpotAhead(7f);
-                MobSpawner.All[0].SpawnMob(point, Quaternion.LookRotation(-_player.transform.forward));
+                MobBrain prefab = MobSpawnManager.Instance != null ? MobSpawnManager.Instance.AnyMobPrefab() : null;
+                if (prefab != null)
+                {
+                    MobSpawnManager.Instance.SpawnMob(prefab, FindSpotAhead(7f),
+                        Quaternion.LookRotation(-_player.transform.forward));
+                }
+                else if (MobSpawner.All.Count > 0)
+                {
+                    MobSpawner.All[0].SpawnMob(FindSpotAhead(7f), Quaternion.LookRotation(-_player.transform.forward));
+                }
+            }
+
+            if (GUILayout.Button("Spawn satyr + Magic Source far ahead") && SatyrSpawner.Instance != null)
+            {
+                SatyrSpawner.Instance.SpawnAt(FindSpotAhead(60f));
             }
 
             GUILayout.Space(8f);

@@ -1,0 +1,112 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.AI;
+
+namespace SurvivalGame.AI
+{
+    /// <summary>One kind of mob a zone may hold, and how likely it is to be picked.</summary>
+    [Serializable]
+    public class MobChoice
+    {
+        [SerializeField] private MobBrain _prefab;
+        [SerializeField, Min(0f)] private float _weight = 1f;
+
+        public MobBrain Prefab => _prefab;
+        public float Weight => _weight;
+    }
+
+    /// <summary>
+    /// A rectangular part of the map (Forest, Fields, Ruins) that hostile mobs may spawn in.
+    /// The spawn manager shares the mobs out between zones by their density.
+    /// </summary>
+    public class SpawnZone : MonoBehaviour
+    {
+        private const int Tries = 20;
+
+        private static readonly List<SpawnZone> ActiveZones = new List<SpawnZone>();
+
+        [Tooltip("Width (x) and depth (z) of the zone, in meters, around this object.")]
+        [SerializeField] private Vector2 _size = new Vector2(60f, 100f);
+        [Tooltip("Share of the hostile mobs that live here. 2 gets twice as many as 1; 0 gets none.")]
+        [SerializeField, Min(0f)] private float _density = 1f;
+        [Tooltip("The hostile mobs allowed here.")]
+        [SerializeField] private MobChoice[] _allowedMobs;
+
+        public static IReadOnlyList<SpawnZone> All => ActiveZones;
+
+        public float Density => _density;
+
+        public Vector2 Size => _size;
+
+        public bool HasMobs => _allowedMobs != null && _allowedMobs.Length > 0;
+
+        private void OnEnable()
+        {
+            ActiveZones.Add(this);
+        }
+
+        private void OnDisable()
+        {
+            ActiveZones.Remove(this);
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            ActiveZones.Clear();
+        }
+
+        /// <summary>A random walkable spot inside the zone. False if none was found.</summary>
+        public bool TryRandomPoint(out Vector3 point)
+        {
+            for (int i = 0; i < Tries; i++)
+            {
+                Vector3 guess = transform.position + new Vector3(
+                    UnityEngine.Random.Range(-_size.x * 0.5f, _size.x * 0.5f), 0f,
+                    UnityEngine.Random.Range(-_size.y * 0.5f, _size.y * 0.5f));
+                if (NavMesh.SamplePosition(guess, out NavMeshHit hit, 3f, NavMesh.AllAreas))
+                {
+                    point = hit.position;
+                    return true;
+                }
+            }
+
+            point = transform.position;
+            return false;
+        }
+
+        /// <summary>Picks one of the allowed mobs by weight, or null if there are none.</summary>
+        public MobBrain PickMob()
+        {
+            if (!HasMobs)
+            {
+                return null;
+            }
+
+            float total = 0f;
+            foreach (MobChoice choice in _allowedMobs)
+            {
+                total += choice.Weight;
+            }
+
+            float roll = UnityEngine.Random.value * total;
+            foreach (MobChoice choice in _allowedMobs)
+            {
+                roll -= choice.Weight;
+                if (roll <= 0f && choice.Weight > 0f && choice.Prefab != null)
+                {
+                    return choice.Prefab;
+                }
+            }
+
+            return _allowedMobs[0].Prefab;
+        }
+
+        private void OnDrawGizmos()
+        {
+            Gizmos.color = new Color(1f, 0.4f, 0.2f, 0.9f);
+            Gizmos.DrawWireCube(transform.position + Vector3.up * 0.5f, new Vector3(_size.x, 1f, _size.y));
+        }
+    }
+}

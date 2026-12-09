@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/_Project/Scenes/TestMap.unity
+    guid: 294ca576209acee4ca8bfbe3ec7dd1cd
+  - enabled: 1
     path: Assets/_Project/Scenes/Sandbox.unity
     guid: fe310c48012690f47a2bcc7066c6c13b
   m_configObjects:

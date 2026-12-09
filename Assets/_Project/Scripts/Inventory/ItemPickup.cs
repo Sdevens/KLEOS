@@ -29,6 +29,7 @@ namespace SurvivalGame.Inventory
         private ItemStack _startContents;
         private Vector3 _startTossedFrom;
         private PlayerInventory _dropper;
+        private bool _interactOnly;
         private float _readyTime;
 
         /// <summary>Raised on every computer when the contents are known or change.</summary>
@@ -71,6 +72,20 @@ namespace SurvivalGame.Inventory
             pickup._startTossedFrom = hand;
             pickup._dropper = dropper;
             pickup.NetworkObject.Spawn(true);
+        }
+
+        /// <summary>
+        /// Host only: puts a new pickup exactly at a point, such as on a shelf. If interactOnly is
+        /// true, walking over it does nothing and the item is only taken with E.
+        /// </summary>
+        public static ItemPickup Place(ItemPickup prefab, ItemStack stack, Vector3 position, bool interactOnly)
+        {
+            ItemPickup pickup = Instantiate(prefab, position, Quaternion.identity);
+            pickup._startContents = stack;
+            pickup._startTossedFrom = position;
+            pickup._interactOnly = interactOnly;
+            pickup.NetworkObject.Spawn(true);
+            return pickup;
         }
 
         /// <summary>Host only: spreads several stacks in an arc around a point.</summary>
@@ -144,7 +159,7 @@ namespace SurvivalGame.Inventory
         // Host only: checks whether anyone is standing on it.
         private void Update()
         {
-            if (!IsSpawned || !IsServer || Time.time < _readyTime || Item == null)
+            if (!IsSpawned || !IsServer || _interactOnly || Time.time < _readyTime || Item == null)
             {
                 return;
             }

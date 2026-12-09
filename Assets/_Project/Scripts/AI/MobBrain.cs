@@ -74,6 +74,9 @@ namespace SurvivalGame.AI
 
         public MobState State => _state.Value;
 
+        /// <summary>Host only: who it is chasing or attacking, or null.</summary>
+        public HitTarget Target => _target;
+
         /// <summary>Seconds since this computer saw the current state begin.</summary>
         public float StateTime => Time.time - _stateStart;
 

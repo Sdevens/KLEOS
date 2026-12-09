@@ -11,12 +11,22 @@ KLEOS (working title) is a third-person PvP survival brawler with hostile mobs, 
 - 1v1 must play well.
 - v1 is solo only: no teams or duos. Don't build anything that blocks teams later (`PlayerIdentity.IsEnemyOf` is the one place that decides who may fight).
 
+## TestMap, mobs and spawning (built)
+- `Scenes/TestMap` is the main scene (first in Build Settings; open it to play). 200 x 200 m, walled. Three gray-box zones side by side: **Forest** (west, 150+ choppable trees), **Ruins** (middle, broken walls and columns), **Fields** (east, rocks and fences). `Sandbox` is kept for the training dummies and still uses the old fixed `MobSpawner`.
+- **Armories** (`Scripts/World/Armory`, prefab `Armory`): one ruined stone armory in each corner. Every player or bot starts inside one (`Armory.TryGetSpawn`; seats go round the four armories, 4 spawn points each; maps without armories fall back to the circle). Each holds an `ArmoryChest` (`LootChest` with `_kits`: one dagger, short sword or valid dual pair at random, plus 1 Healing Herb Bundle), a bow and a quiver of 15 arrows on wall shelves (E only, no walk-over pickup: `ItemPickup.Place(..., interactOnly)`), and a helmet and chest piece on the floor. The host restocks them each round (`Armory.RestockAll`, called from `MatchManager.ClearArena`).
+- **Mob roles and shapes.** Players are colored capsules. Bots add a cone hat and floating "BOT" label (`Player/BotMarker`). **Spartoi** (hostile, thin white boxy skeleton, prefab `Spartoi`, the old satyr melee AI) are the only hostile mob. **Satyrs** (`AI/SatyrBrain`, small green cylinder with horns) are neutral and rare: `AI/SatyrSpawner` makes exactly `_count` (default 1) per match at a random spot in Forest or Fields (not near armories), beside a **Magic Source** (`World/MagicSource`, glowing green stone, does nothing yet). A satyr flees at speed when anyone is within 40 m or looking at it (70 m, 14 degrees, line of sight), vanishes once out of sight, never attacks, can't be hurt, and does not return that match. The Magic Source stays.
+- **Spawning** (`AI/MobSpawnManager`, `AI/SpawnZone`): each zone lists allowed mobs and a density (share of the mobs). Hostile total = `_mobsPerPlayer` (3) x characters in the match (min `_minTotal`). A slot refills only 90 s after its mob died AND with nobody (alive player or bot) within 50 m of its spawn point. All tunable on the `World Spawning` object. Satyrs are never respawned.
+- **Multiplayer lethality** (`AI/MobLethality`, on the Match object): with 2 or more characters (people or bots), mob damage x0.5 and a mob hit can't take anyone below 15 HP. One human alone (no bots) takes full damage. Applied in `MobMelee.Swing`.
+- **Bots and mobs:** bots always prefer the nearest player or bot. They fight a mob only if it is chasing or attacking them or standing in the way of where they are walking (`BotBrain.FindMobThreat`), then go back to hunting. Bots hunt after 10 s (`_huntAfter`) and roam 85 m.
+- Dev panel: "Spawn Spartoi" and "Spawn satyr + Magic Source".
+
 ## Match rules (built)
 - `Scripts/Match/MatchManager` (on the `Match` object in Sandbox, host-run): Lobby, Countdown, Playing, Finished. No respawns during a round; last standing wins; a trade is a draw. The arena resets each round.
 - The lobby panel (`Scripts/UI/MatchHud`, M key) lets the host set bot difficulty, add or remove bots, start, play again or return to the lobby. In the lobby the dead respawn, for practice.
 - Eliminated players spectate (`Scripts/CameraRig/SpectatorCamera`).
 
 ## Bot players (built)
+- Run on TestMap: open `Scenes/TestMap`, Play, Host, press M, Fill/add 3 bots, Start round.
 - `Scripts/Bots`: a bot is the real Player prefab, spawned by the host (`BotSpawner`) and owned by it. Bots count as players for winning. Later they fill empty lobby seats.
 - `BotBrain` decides (loot, roam, fight, retreat and heal, deal with satyrs); `BotBody`, `BotMelee` and `BotArcher` act. Difficulty numbers (`BotSkill`: reaction, aim error, parry chance and more) are on the Player prefab's Bot Brain.
 - Bots only press the buttons in `PlayerControls`, the same ones a person's keys feed. Any new ability must read its input from `PlayerControls`, and bots should be taught to use it.

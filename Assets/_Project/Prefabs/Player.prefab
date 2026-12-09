@@ -1583,6 +1583,7 @@ GameObject:
   - component: {fileID: 7988393711950715174}
   - component: {fileID: 2519954179511402406}
   - component: {fileID: 1519629623752307962}
+  - component: {fileID: 3367615695748124700}
   m_Layer: 6
   m_Name: Player
   m_TagString: Player
@@ -1721,6 +1722,7 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _maxStamina: 100
   _drainPerSecond: 10
+  _costMultiplier: 0.5
   _regenPerSecond: 25
   _regenDelay: 0.6
   _recoveryFraction: 0.2
@@ -2407,6 +2409,7 @@ MonoBehaviour:
   _sightRange: 25
   _hearingRange: 5
   _mobRange: 5
+  _mobChaserRange: 10
   _lootRange: 40
   _lootFirstDistance: 14
   _sightMask:
@@ -2417,8 +2420,8 @@ MonoBehaviour:
   _retreatTime: 5
   _retreatCooldown: 10
   _healHealth: 0.65
-  _huntAfter: 25
-  _roamRadius: 30
+  _huntAfter: 10
+  _roamRadius: 85
   _thinkInterval: 0.2
 --- !u!114 &726142494343802060
 MonoBehaviour:
@@ -2483,6 +2486,24 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 1
   _knockback: 2
+--- !u!114 &3367615695748124700
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7349328444242265439}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 212e0ba38610d0f4da0fa9ccc3cb1e17, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Player.BotMarker
+  ShowTopMostFoldoutHeaderGroup: 1
+  _hatHeight: 0.55
+  _hatRadius: 0.32
+  _hatColor: {r: 0.45, g: 0.2, b: 0.7, a: 1}
+  _labelColor: {r: 1, g: 0.85, b: 0.2, a: 1}
+  _labelLift: 0.35
 --- !u!1 &7358893926971283764
 GameObject:
   m_ObjectHideFlags: 0

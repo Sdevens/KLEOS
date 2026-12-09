@@ -49,8 +49,10 @@ namespace SurvivalGame.Bots
         [SerializeField, Min(0f)] private float _sightRange = 25f;
         [Tooltip("Enemies this close are noticed even from behind a wall.")]
         [SerializeField, Min(0f)] private float _hearingRange = 5f;
-        [Tooltip("A satyr this close is in the way and gets attacked.")]
+        [Tooltip("A mob this close, right in the way of where the bot is walking, gets attacked.")]
         [SerializeField, Min(0f)] private float _mobRange = 5f;
+        [Tooltip("A mob that is chasing or attacking the bot is fought when it is this close.")]
+        [SerializeField, Min(0f)] private float _mobChaserRange = 10f;
         [SerializeField, Min(0f)] private float _lootRange = 40f;
         [Tooltip("Early in a round, with no bow, it loots first if every rival is further than this.")]
         [SerializeField, Min(0f)] private float _lootFirstDistance = 14f;
@@ -98,6 +100,8 @@ namespace SurvivalGame.Bots
         private float _nextRoam;
         private IInteractable _ignoredLoot;
         private bool _isUsingBow;
+        private Vector3 _heading;
+        private Vector3 _headingFrom;
 
         /// <summary>Host only: set by the match. Bots rest while it is false.</summary>
         public bool RoundActive { get; set; }
@@ -177,9 +181,10 @@ namespace SurvivalGame.Bots
             EquipFromPouch();
 
             HitTarget rival = FindRival(_sightRange, true);
-            HitTarget mob = FindMob();
+            HitTarget mob = FindMobThreat();
 
-            // A satyr right here matters more than a rival further away.
+            // Players and bots come first. A mob only matters when it is attacking or blocking the way,
+            // and then only if it is closer than the rival.
             HitTarget threat = rival;
             if (mob != null && (rival == null || Distance(mob) < Distance(rival)))
             {
@@ -470,17 +475,41 @@ namespace SurvivalGame.Bots
             return best;
         }
 
-        private HitTarget FindMob()
+        // A mob is only fought if it is attacking this bot, or standing in the way of where it is walking.
+        private HitTarget FindMobThreat()
         {
+            Vector3 moved = transform.position - _headingFrom;
+            moved.y = 0f;
+            if (moved.magnitude > 0.3f)
+            {
+                _heading = moved.normalized;
+                _headingFrom = transform.position;
+            }
+
+            HitTarget me = _identity.Parts.HitTarget;
             HitTarget best = null;
-            float bestDistance = _mobRange;
+            float bestDistance = float.MaxValue;
 
             foreach (HitTarget target in HitTarget.All)
             {
-                if (target is MobHitTarget && IsAlive(target) && Distance(target) < bestDistance && CanSee(target))
+                if (!(target is MobHitTarget mob) || !IsAlive(target))
+                {
+                    continue;
+                }
+
+                float distance = Distance(target);
+                bool isAttackingMe = mob.Brain.Target == me && distance < _mobChaserRange &&
+                    (mob.Brain.State == MobState.Chase || mob.Brain.State == MobState.Attack);
+
+                Vector3 toMob = target.LatestPosition - transform.position;
+                toMob.y = 0f;
+                bool isInTheWay = distance < _mobRange && _heading != Vector3.zero &&
+                    Vector3.Angle(_heading, toMob) < 50f;
+
+                if ((isAttackingMe || isInTheWay) && distance < bestDistance && CanSee(target))
                 {
                     best = target;
-                    bestDistance = Distance(target);
+                    bestDistance = distance;
                 }
             }
 

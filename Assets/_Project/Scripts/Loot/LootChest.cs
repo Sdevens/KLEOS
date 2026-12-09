@@ -12,6 +12,10 @@ namespace SurvivalGame.Loot
     public class LootChest : NetworkBehaviour, IInteractable
     {
         [SerializeField] private LootTable _table;
+        [Tooltip("If any are listed, the chest gives one of these at random instead of rolling the loot table.")]
+        [SerializeField] private StarterKit[] _kits;
+        [Tooltip("Also given with a kit.")]
+        [SerializeField] private ItemAmount[] _kitExtras;
         [SerializeField] private ItemDatabase _database;
         [SerializeField] private ItemPickup _pickupPrefab;
 
@@ -104,8 +108,31 @@ namespace SurvivalGame.Loot
             _isOpen.Value = true;
 
             // Start just in front, so the chest itself doesn't count as a wall in the way.
-            ItemPickup.Scatter(_pickupPrefab, _table.Roll(_database), transform.position + transform.forward * 0.8f,
+            ItemPickup.Scatter(_pickupPrefab, RollContents(), transform.position + transform.forward * 0.8f,
                 transform.forward, _dropRadius, _dropArc);
+        }
+
+        // Host only.
+        private List<ItemStack> RollContents()
+        {
+            if (_kits == null || _kits.Length == 0)
+            {
+                return _table.Roll(_database);
+            }
+
+            List<ItemStack> stacks = new List<ItemStack>();
+            StarterKit kit = _kits[Random.Range(0, _kits.Length)];
+            foreach (ItemDefinition item in kit.Items)
+            {
+                stacks.Add(new ItemStack(_database.GetId(item), 1));
+            }
+
+            foreach (ItemAmount extra in _kitExtras)
+            {
+                stacks.Add(new ItemStack(_database.GetId(extra.Item), extra.Count));
+            }
+
+            return stacks;
         }
 
         /// <summary>Host only: shuts the lid again for a new round.</summary>

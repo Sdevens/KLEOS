@@ -41,6 +41,7 @@ namespace SurvivalGame.Match
         private BotSpawner _bots;
         private float _countdownEnds;
         private float _decideAt;
+        private bool _worldStocked;
 
         /// <summary>The match in the current game, or null.</summary>
         public static MatchManager Instance { get; private set; }
@@ -102,6 +103,7 @@ namespace SurvivalGame.Match
             _state.OnValueChanged -= HandleStateChanged;
             _bots.Clear();
             _contestants.Clear();
+            _worldStocked = false;
             PlayerControls.Frozen = false;
             MobSpawner.Paused = false;
             if (Instance == this)
@@ -179,6 +181,17 @@ namespace SurvivalGame.Match
             if (!IsSpawned || !IsServer)
             {
                 return;
+            }
+
+            // The first frame after starting: stock the armories and place the satyr, once every scene object exists.
+            if (!_worldStocked)
+            {
+                _worldStocked = true;
+                Armory.RestockAll();
+                if (SatyrSpawner.Instance != null)
+                {
+                    SatyrSpawner.Instance.Restart();
+                }
             }
 
             foreach (BotBrain bot in _bots.Bots)
@@ -290,16 +303,24 @@ namespace SurvivalGame.Match
 
         private void PlacePlayer(PlayerIdentity player, int index, int count)
         {
-            Quaternion around = Quaternion.Euler(0f, index * 360f / count, 0f);
-            Vector3 position = around * Vector3.back * _roundSpawnRadius;
-            if (BotBody.TryFindGround(position, 6f, out Vector3 ground))
+            Vector3 position;
+            Quaternion facing;
+            if (!Armory.TryGetSpawn(index, out position, out facing))
             {
-                position = ground;
+                // No armories on this map: spread out around a circle.
+                Quaternion around = Quaternion.Euler(0f, index * 360f / count, 0f);
+                position = around * Vector3.back * _roundSpawnRadius;
+                if (BotBody.TryFindGround(position, 6f, out Vector3 ground))
+                {
+                    position = ground;
+                }
+
+                facing = Quaternion.LookRotation(-new Vector3(position.x, 0f, position.z));
             }
 
             PlayerRespawn respawn = player.GetComponent<PlayerRespawn>();
             respawn.AutoRespawn = false;
-            respawn.Revive(position, Quaternion.LookRotation(-new Vector3(position.x, 0f, position.z)));
+            respawn.Revive(position, facing);
             player.GetComponent<PlayerHitTarget>().Protect(float.PositiveInfinity);
         }
 
@@ -335,6 +356,18 @@ namespace SurvivalGame.Match
             {
                 spawner.Restart();
             }
+
+            if (MobSpawnManager.Instance != null)
+            {
+                MobSpawnManager.Instance.Restart();
+            }
+
+            if (SatyrSpawner.Instance != null)
+            {
+                SatyrSpawner.Instance.Restart();
+            }
+
+            Armory.RestockAll();
         }
 
         private static void DespawnMobs()
