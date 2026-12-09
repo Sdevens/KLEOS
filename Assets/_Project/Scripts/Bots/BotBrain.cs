@@ -1,5 +1,7 @@
+using System.Collections.Generic;
 using SurvivalGame.AI;
 using SurvivalGame.Combat;
+using SurvivalGame.Crafting;
 using SurvivalGame.Inventory;
 using SurvivalGame.Loot;
 using SurvivalGame.Player;
@@ -33,6 +35,7 @@ namespace SurvivalGame.Bots
             Fight,
             Retreat,
             Heal,
+            Craft,
             Loot,
             Roam,
         }
@@ -72,6 +75,8 @@ namespace SurvivalGame.Bots
         [SerializeField, Min(0f)] private float _huntAfter = 25f;
         [Tooltip("The arena it roams, as a distance from the middle, in meters.")]
         [SerializeField, Min(5f)] private float _roamRadius = 30f;
+        [Tooltip("A bot only crafts when no enemy (player, bot or mob) is closer than this.")]
+        [SerializeField, Min(0f)] private float _craftSafeDistance = 30f;
         [SerializeField, Min(0.05f)] private float _thinkInterval = 0.2f;
 
         private PlayerIdentity _identity;
@@ -81,6 +86,8 @@ namespace SurvivalGame.Bots
         private PlayerInventory _inventory;
         private PlayerInteractor _interactor;
         private PlayerConsumables _consumables;
+        private PlayerCrafting _crafting;
+        private Recipe _craftRecipe;
         private Health _health;
         private Quiver _quiver;
         private BotBody _body;
@@ -125,6 +132,7 @@ namespace SurvivalGame.Bots
             _inventory = GetComponent<PlayerInventory>();
             _interactor = GetComponent<PlayerInteractor>();
             _consumables = GetComponent<PlayerConsumables>();
+            _crafting = GetComponent<PlayerCrafting>();
             _health = GetComponent<Health>();
             _quiver = GetComponent<Quiver>();
             _body = GetComponent<BotBody>();
@@ -203,6 +211,10 @@ namespace SurvivalGame.Bots
             {
                 SetGoal(Goal.Heal, null);
             }
+            else if (TryChooseCraft())
+            {
+                SetGoal(Goal.Craft, null);
+            }
             else if (TryChooseLoot())
             {
                 SetGoal(Goal.Loot, null);
@@ -228,6 +240,12 @@ namespace SurvivalGame.Bots
         {
             if (goal != _goal)
             {
+                // Walking off in the middle of a craft spoils it, so the materials aren't wasted.
+                if (_goal == Goal.Craft && _crafting != null)
+                {
+                    _crafting.RequestCancel();
+                }
+
                 // Let go of whatever the last goal was holding.
                 _melee.Stop();
                 _archer.Stop();
@@ -275,6 +293,10 @@ namespace SurvivalGame.Bots
                 case Goal.Heal:
                     _body.Stop();
                     Drink();
+                    break;
+                case Goal.Craft:
+                    _body.Stop();
+                    Craft();
                     break;
                 case Goal.Loot:
                     Loot();
@@ -386,6 +408,72 @@ namespace SurvivalGame.Bots
             {
                 _controls.Attack.Tap();
             }
+        }
+
+        // ---------- Crafting ----------
+
+        // Only recipes marked for bots (Arrows, Healing Herb Bundle), only with the materials in the pouch,
+        // and only when nobody hostile is close, because a craft keeps the hands busy.
+        private bool TryChooseCraft()
+        {
+            _craftRecipe = null;
+            if (_crafting == null || _crafting.Book == null || !IsSafeToCraft())
+            {
+                return false;
+            }
+
+            foreach (Recipe recipe in _crafting.Book.Recipes)
+            {
+                if (recipe != null && recipe.BotsCraft && recipe.Inputs.Count <= 2 && recipe.CanCraft(_inventory))
+                {
+                    _craftRecipe = recipe;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // No living enemy player, bot or mob inside the safe distance, seen or not.
+        private bool IsSafeToCraft()
+        {
+            foreach (PlayerIdentity other in PlayerIdentity.All)
+            {
+                PlayerHitTarget target = other.Parts.HitTarget;
+                if (_identity.IsEnemyOf(other) && IsAlive(target) && Distance(target) < _craftSafeDistance)
+                {
+                    return false;
+                }
+            }
+
+            foreach (HitTarget target in HitTarget.All)
+            {
+                if (target is MobHitTarget && IsAlive(target) && Distance(target) < _craftSafeDistance)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private void Craft()
+        {
+            if (_crafting.IsCrafting)
+            {
+                return;
+            }
+
+            if (_craftRecipe == null || !_craftRecipe.CanCraft(_inventory))
+            {
+                _nextThink = 0f;
+                return;
+            }
+
+            // Bots press no button for this; they ask for the same craft the inventory screen does.
+            IReadOnlyList<ItemAmount> inputs = _craftRecipe.Inputs;
+            ItemAmount second = inputs.Count > 1 ? inputs[1] : null;
+            _crafting.RequestCraft(inputs[0].Item, inputs[0].Count, second?.Item, second != null ? second.Count : 0);
         }
 
         private void Loot()

@@ -22,3 +22,4 @@ MonoBehaviour:
     _item: {fileID: 11400000, guid: f6bbb2be996c8ea4589fa23e342f1fc6, type: 2}
     _count: 1
   _sharpensWeapon: 0
+  _botsCraft: 1

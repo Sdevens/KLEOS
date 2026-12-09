@@ -194,6 +194,48 @@ namespace SurvivalGame.Inventory
             return total;
         }
 
+        /// <summary>
+        /// How many of an item can go into a craft. Blade weapons count wherever they are carried (the
+        /// loadout too, so a held weapon can be sharpened); everything else counts from the pouch.
+        /// </summary>
+        public int CountForCrafting(ItemDefinition item)
+        {
+            return item != null && item.SharpenedVersion != null ? GetTotal(item) : GetCount(item);
+        }
+
+        /// <summary>
+        /// The weapon a sharpening recipe should use: the one in hand, else one in the loadout, else
+        /// one in the pouch. Null if none can be sharpened. Pass -1 for no weapon in hand.
+        /// </summary>
+        public ItemDefinition FindSharpenable(int heldSlot)
+        {
+            ItemDefinition held = GetItem(heldSlot);
+            if (held != null && held.SharpenedVersion != null)
+            {
+                return held;
+            }
+
+            for (int slot = 0; slot < _hotbar.Count; slot++)
+            {
+                ItemDefinition item = GetItem(slot);
+                if (item != null && item.SharpenedVersion != null)
+                {
+                    return item;
+                }
+            }
+
+            for (int i = 0; i < _pouch.Count; i++)
+            {
+                ItemDefinition item = _database.Get(_pouch[i].ItemId);
+                if (item != null && item.SharpenedVersion != null)
+                {
+                    return item;
+                }
+            }
+
+            return null;
+        }
+
         /// <summary>How many of an item are carried, in the loadout and pouch together.</summary>
         public int GetTotal(ItemDefinition item)
         {
@@ -285,6 +327,43 @@ namespace SurvivalGame.Inventory
             }
 
             return true;
+        }
+
+        /// <summary>
+        /// Host only: swaps one weapon for another where it is carried. The loadout slot in hand goes
+        /// first, then any other loadout slot, then the pouch, so a sharpened weapon takes the old one's place.
+        /// </summary>
+        public bool TrySwapWeapon(ItemDefinition from, ItemDefinition to, int heldSlot)
+        {
+            if (!IsServer || from == null || to == null)
+            {
+                return false;
+            }
+
+            ushort fromId = _database.GetId(from);
+            ushort toId = _database.GetId(to);
+            if (heldSlot >= 0 && heldSlot < _hotbar.Count && _hotbar[heldSlot].ItemId == fromId)
+            {
+                _hotbar[heldSlot] = new ItemStack(toId, 1);
+                return true;
+            }
+
+            for (int slot = 0; slot < _hotbar.Count; slot++)
+            {
+                if (_hotbar[slot].ItemId == fromId)
+                {
+                    _hotbar[slot] = new ItemStack(toId, 1);
+                    return true;
+                }
+            }
+
+            if (TryRemove(from, 1))
+            {
+                AddToPouch(toId, 1);
+                return true;
+            }
+
+            return false;
         }
 
         /// <summary>Host only: takes items out of one loadout slot.</summary>

@@ -21,12 +21,15 @@ namespace SurvivalGame.Crafting
         [SerializeField] private RecipeBook _book;
         [Tooltip("How long a craft takes, in seconds.")]
         [SerializeField, Min(0.1f)] private float _craftTime = 1.5f;
+        [Tooltip("Walking speed during a craft, as a fraction of normal.")]
+        [SerializeField, Range(0f, 1f)] private float _moveMultiplier = 0.5f;
 
         private readonly NetworkVariable<bool> _isCrafting = new NetworkVariable<bool>();
 
         private PlayerInventory _inventory;
         private Health _health;
         private PlayerCombat _combat;
+        private PlayerHotbar _hotbar;
         private FightStance _stance;
 
         // Host only: what is being made.
@@ -54,6 +57,8 @@ namespace SurvivalGame.Crafting
 
         public bool LocksActions => _isCrafting.Value;
 
+        public float MoveMultiplier => _moveMultiplier;
+
         // Keeps the hands busy: no switching weapons or using a heal mid-craft either.
         public bool BlocksWeaponSwitch(float tolerance)
         {
@@ -65,6 +70,7 @@ namespace SurvivalGame.Crafting
             _inventory = GetComponent<PlayerInventory>();
             _health = GetComponent<Health>();
             _combat = GetComponent<PlayerCombat>();
+            _hotbar = GetComponent<PlayerHotbar>();
             _stance = GetComponent<FightStance>();
         }
 
@@ -179,23 +185,41 @@ namespace SurvivalGame.Crafting
                 return;
             }
 
-            if (_itemA != null)
+            // Sharpening swaps the weapon where it is carried (in hand, in the loadout or in the pouch);
+            // every other recipe takes its materials from the pouch and puts the result in it.
+            bool swapped = false;
+            if (recipe.SharpensWeapon)
             {
-                _inventory.TryRemove(_itemA, _countA);
+                ItemDefinition weapon = _itemA != null && _itemA.SharpenedVersion != null ? _itemA : _itemB;
+                swapped = _inventory.TrySwapWeapon(weapon, result, _hotbar.SelectedSlot);
+                TakeMaterial(_itemA, _countA, weapon);
+                TakeMaterial(_itemB, _countB, weapon);
+            }
+            else
+            {
+                TakeMaterial(_itemA, _countA, null);
+                TakeMaterial(_itemB, _countB, null);
             }
 
-            if (_itemB != null)
+            if (!swapped)
             {
-                _inventory.TryRemove(_itemB, _countB);
+                _inventory.Add(result, resultCount);
             }
+        }
 
-            _inventory.Add(result, resultCount);
+        // Takes a material out of the pouch. The weapon being sharpened is skipped: it was swapped already.
+        private void TakeMaterial(ItemDefinition item, int count, ItemDefinition skip)
+        {
+            if (item != null && item != skip)
+            {
+                _inventory.TryRemove(item, count);
+            }
         }
 
         private bool HasMaterials(ItemDefinition itemA, int countA, ItemDefinition itemB, int countB)
         {
-            return (itemA == null || _inventory.GetCount(itemA) >= countA) &&
-                (itemB == null || _inventory.GetCount(itemB) >= countB);
+            return (itemA == null || _inventory.CountForCrafting(itemA) >= countA) &&
+                (itemB == null || _inventory.CountForCrafting(itemB) >= countB);
         }
     }
 }

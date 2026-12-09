@@ -13010,6 +13010,123 @@ RectTransform:
   m_AnchoredPosition: {x: -5, y: 0}
   m_SizeDelta: {x: -20, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!1 &597947518
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 597947520}
+  - component: {fileID: 597947519}
+  m_Layer: 0
+  m_Name: Material Pickups
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &597947519
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 597947518}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 96bf462e301d9124b982f2dc672cc03c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.World.MaterialSpawner
+  _database: {fileID: 11400000, guid: 7a20b9111c29dad4c96a00be385290a5, type: 2}
+  _pickupPrefab: {fileID: 279829125714843760, guid: af5e3b113cd584b48a2d5ff89265fbc7, type: 3}
+  _spots:
+  - _item: {fileID: 11400000, guid: 846c9e52b8afd9e4f8d069784b78b3f9, type: 2}
+    _zone: {fileID: 760256345}
+    _piles: 10
+    _minCount: 1
+    _maxCount: 3
+  - _item: {fileID: 11400000, guid: 846c9e52b8afd9e4f8d069784b78b3f9, type: 2}
+    _zone: {fileID: 305292283}
+    _piles: 8
+    _minCount: 1
+    _maxCount: 3
+  - _item: {fileID: 11400000, guid: 846c9e52b8afd9e4f8d069784b78b3f9, type: 2}
+    _zone: {fileID: 1126999856}
+    _piles: 4
+    _minCount: 1
+    _maxCount: 2
+  - _item: {fileID: 11400000, guid: 626affef33ee3fc439745b0eb431ffff, type: 2}
+    _zone: {fileID: 760256345}
+    _piles: 10
+    _minCount: 1
+    _maxCount: 3
+  - _item: {fileID: 11400000, guid: 626affef33ee3fc439745b0eb431ffff, type: 2}
+    _zone: {fileID: 305292283}
+    _piles: 8
+    _minCount: 1
+    _maxCount: 3
+  - _item: {fileID: 11400000, guid: 626affef33ee3fc439745b0eb431ffff, type: 2}
+    _zone: {fileID: 1126999856}
+    _piles: 3
+    _minCount: 1
+    _maxCount: 2
+  - _item: {fileID: 11400000, guid: 80ce82411879a964eb2a163544c486ae, type: 2}
+    _zone: {fileID: 305292283}
+    _piles: 10
+    _minCount: 1
+    _maxCount: 2
+  - _item: {fileID: 11400000, guid: 80ce82411879a964eb2a163544c486ae, type: 2}
+    _zone: {fileID: 760256345}
+    _piles: 6
+    _minCount: 1
+    _maxCount: 2
+  - _item: {fileID: 11400000, guid: 80ce82411879a964eb2a163544c486ae, type: 2}
+    _zone: {fileID: 1126999856}
+    _piles: 4
+    _minCount: 1
+    _maxCount: 2
+  - _item: {fileID: 11400000, guid: 5f3a025df0d16f0429067df6540c42d3, type: 2}
+    _zone: {fileID: 1126999856}
+    _piles: 10
+    _minCount: 1
+    _maxCount: 3
+  - _item: {fileID: 11400000, guid: 5f3a025df0d16f0429067df6540c42d3, type: 2}
+    _zone: {fileID: 305292283}
+    _piles: 6
+    _minCount: 1
+    _maxCount: 2
+  - _item: {fileID: 11400000, guid: 5f3a025df0d16f0429067df6540c42d3, type: 2}
+    _zone: {fileID: 760256345}
+    _piles: 4
+    _minCount: 1
+    _maxCount: 2
+  - _item: {fileID: 11400000, guid: 7846eb8bf8abe3045b742aa2362c7ff0, type: 2}
+    _zone: {fileID: 1126999856}
+    _piles: 6
+    _minCount: 2
+    _maxCount: 4
+  - _item: {fileID: 11400000, guid: 7846eb8bf8abe3045b742aa2362c7ff0, type: 2}
+    _zone: {fileID: 305292283}
+    _piles: 6
+    _minCount: 2
+    _maxCount: 4
+--- !u!4 &597947520
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 597947518}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &600732219
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -30692,21 +30809,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.UI.InventoryPanel
   _inputActions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
-  _panel: {fileID: 1486991688}
-  _hotbarSlots:
-  - {fileID: 1018527084}
-  - {fileID: 1828560180}
-  - {fileID: 416948403}
-  - {fileID: 910030167}
-  - {fileID: 804970669}
-  _pouchView: {fileID: 1325366827}
-  _pouchContent: {fileID: 1920778256}
-  _pouchTemplate: {fileID: 848821421}
-  _detailTitle: {fileID: 1445506822}
-  _detailBody: {fileID: 717025797}
-  _splitSlider: {fileID: 819570016}
-  _dragIcon: {fileID: 683119887}
-  _dragCount: {fileID: 45401070}
 --- !u!1 &1348276375
 GameObject:
   m_ObjectHideFlags: 0
@@ -46796,3 +46898,4 @@ SceneRoots:
   - {fileID: 1733405716}
   - {fileID: 1427071817}
   - {fileID: 472015033}
+  - {fileID: 597947520}

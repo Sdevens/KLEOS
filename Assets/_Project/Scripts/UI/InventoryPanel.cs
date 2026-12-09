@@ -776,7 +776,7 @@ namespace SurvivalGame.UI
             {
                 if (_craftItems[i] != null)
                 {
-                    _craftCounts[i] = Mathf.Min(_craftCounts[i], _inventory.GetCount(_craftItems[i]));
+                    _craftCounts[i] = Mathf.Min(_craftCounts[i], _inventory.CountForCrafting(_craftItems[i]));
                     if (_craftCounts[i] <= 0)
                     {
                         _craftItems[i] = null;
@@ -884,7 +884,8 @@ namespace SurvivalGame.UI
 
             if (recipe.SharpensWeapon && next < _craftItems.Length)
             {
-                _craftItems[next] = Recipe.FindSharpenable(_inventory);
+                // The weapon in hand first, then the loadout, then the pouch.
+                _craftItems[next] = _inventory.FindSharpenable(_hotbar.SelectedSlot);
                 _craftCounts[next] = 1;
             }
 

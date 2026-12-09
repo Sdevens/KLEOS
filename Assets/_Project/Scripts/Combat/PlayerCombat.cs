@@ -149,6 +149,24 @@ namespace SurvivalGame.Combat
         /// <summary>True while a weapon is being stowed or drawn. Getting hit does not stop it.</summary>
         public bool IsSwitchingWeapons => _switcher.IsSwitching;
 
+        /// <summary>Walking speed left by whatever is locking actions, such as crafting. 1 when nothing is.</summary>
+        private float ActionLockSpeed
+        {
+            get
+            {
+                float speed = 1f;
+                foreach (IActionLock actionLock in _actionLocks)
+                {
+                    if (actionLock.LocksActions)
+                    {
+                        speed = Mathf.Min(speed, actionLock.MoveMultiplier);
+                    }
+                }
+
+                return speed;
+            }
+        }
+
         /// <summary>True while something such as crafting stops attacking, blocking and dodging.</summary>
         public bool IsActionLocked
         {
@@ -934,8 +952,8 @@ namespace SurvivalGame.Combat
         private void LimitMovement()
         {
             _controller.InputLocked = _health.IsDead || Action == CombatAction.Staggered;
-            _controller.SprintAllowed = Action == CombatAction.Idle;
-            _controller.SpeedMultiplier = Action switch
+            _controller.SprintAllowed = Action == CombatAction.Idle && !IsActionLocked;
+            _controller.SpeedMultiplier = ActionLockSpeed * Action switch
             {
                 CombatAction.Attacking => CurrentAttack.MoveMultiplier,
                 CombatAction.Charging => Weapon.ChargingMoveMultiplier,

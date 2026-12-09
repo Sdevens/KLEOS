@@ -21,12 +21,16 @@ namespace SurvivalGame.Crafting
         [SerializeField] private ItemAmount _output;
         [Tooltip("Also needs one weapon that can be sharpened, and makes its sharpened version.")]
         [SerializeField] private bool _sharpensWeapon;
+        [Tooltip("Bots make this by themselves when they have the materials and no enemy is near.")]
+        [SerializeField] private bool _botsCraft;
 
         public IReadOnlyList<ItemAmount> Inputs => _inputs;
 
         public ItemAmount Output => _output;
 
         public bool SharpensWeapon => _sharpensWeapon;
+
+        public bool BotsCraft => _botsCraft;
 
         public string DisplayName
         {
@@ -107,35 +111,20 @@ namespace SurvivalGame.Crafting
             return true;
         }
 
-        /// <summary>The weapon in the pouch that a sharpening recipe would use, or null.</summary>
-        public static ItemDefinition FindSharpenable(PlayerInventory inventory)
-        {
-            for (int i = 0; i < inventory.PouchCount; i++)
-            {
-                ItemDefinition item = inventory.Database.Get(inventory.GetPouchStack(i).ItemId);
-                if (item != null && item.SharpenedVersion != null)
-                {
-                    return item;
-                }
-            }
-
-            return null;
-        }
-
         /// <summary>What the pouch lacks for one craft, such as "Wood x2". Empty when it can be made.</summary>
         public string DescribeMissing(PlayerInventory inventory)
         {
             List<string> missing = new List<string>();
             foreach (ItemAmount input in _inputs)
             {
-                int lacking = input.Count - inventory.GetCount(input.Item);
+                int lacking = input.Count - inventory.CountForCrafting(input.Item);
                 if (lacking > 0)
                 {
                     missing.Add($"{input.Item.DisplayName} x{lacking}");
                 }
             }
 
-            if (_sharpensWeapon && FindSharpenable(inventory) == null)
+            if (_sharpensWeapon && inventory.FindSharpenable(-1) == null)
             {
                 missing.Add("a blade weapon");
             }

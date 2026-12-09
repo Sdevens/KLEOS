@@ -188,6 +188,7 @@ namespace SurvivalGame.Match
             {
                 _worldStocked = true;
                 Armory.RestockAll();
+                MaterialSpawner.RestockAll();
                 if (SatyrSpawner.Instance != null)
                 {
                     SatyrSpawner.Instance.Restart();
@@ -368,6 +369,7 @@ namespace SurvivalGame.Match
             }
 
             Armory.RestockAll();
+            MaterialSpawner.RestockAll();
         }
 
         private static void DespawnMobs()

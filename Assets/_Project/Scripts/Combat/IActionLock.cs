@@ -7,5 +7,8 @@ namespace SurvivalGame.Combat
     public interface IActionLock
     {
         bool LocksActions { get; }
+
+        /// <summary>Walking speed while locked, as a fraction of normal. 1 leaves walking alone.</summary>
+        float MoveMultiplier { get; }
     }
 }
