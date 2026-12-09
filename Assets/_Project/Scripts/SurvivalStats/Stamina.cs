@@ -13,7 +13,9 @@ namespace SurvivalGame.SurvivalStats
         [SerializeField, Min(1f)] private float _maxStamina = 100f;
 
         [Tooltip("Stamina lost per second while sprinting.")]
-        [SerializeField, Min(0f)] private float _drainPerSecond = 20f;
+        [SerializeField, Min(0f)] private float _drainPerSecond = 10f;
+        [Tooltip("Scales what attacks, dodges and other actions cost. 0.5 = half the stamina.")]
+        [SerializeField, Min(0f)] private float _costMultiplier = 0.5f;
 
         [Tooltip("Stamina gained per second while resting.")]
         [SerializeField, Min(0f)] private float _regenPerSecond = 25f;
@@ -78,9 +80,12 @@ namespace SurvivalGame.SurvivalStats
             return Time.time - _lastSprintTime <= seconds;
         }
 
+        /// <summary>What actions cost compared to the numbers on the attacks.</summary>
+        public float CostMultiplier => _costMultiplier;
+
         public bool CanAfford(float cost)
         {
-            return _current.Value >= cost;
+            return _current.Value >= cost * _costMultiplier;
         }
 
         /// <summary>Host only: spends stamina, or spends nothing and returns false if there is not enough.</summary>
@@ -90,6 +95,8 @@ namespace SurvivalGame.SurvivalStats
             {
                 return false;
             }
+
+            cost *= _costMultiplier;
 
             if (cost > 0f)
             {

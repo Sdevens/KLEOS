@@ -1720,7 +1720,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.SurvivalStats.Stamina
   ShowTopMostFoldoutHeaderGroup: 1
   _maxStamina: 100
-  _drainPerSecond: 20
+  _drainPerSecond: 10
   _regenPerSecond: 25
   _regenDelay: 0.6
   _recoveryFraction: 0.2

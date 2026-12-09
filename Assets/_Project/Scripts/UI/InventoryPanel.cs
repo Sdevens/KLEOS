@@ -263,7 +263,8 @@ namespace SurvivalGame.UI
 
             for (int i = 0; i < _hotbarSlots.Length; i++)
             {
-                _hotbarSlots[i].Show(_inventory.GetItem(i), _inventory.GetSlot(i).Count, i == _hotbar.SelectedSlot);
+                _hotbarSlots[i].Show(_inventory.GetItem(i), _inventory.GetSlot(i).Count, i == _hotbar.SelectedSlot ||
+                    (_hotbar.IsDualWielding && (i == _hotbar.MainSlot || i == _hotbar.OffSlot)));
             }
 
             _helmetSlot.Show(_inventory.Helmet, 1, false);

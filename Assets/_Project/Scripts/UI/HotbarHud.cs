@@ -83,11 +83,18 @@ namespace SurvivalGame.UI
             }
         }
 
+        // Both melee slots light up while a dual-wield pair is in hand.
+        private bool IsHeld(int slot)
+        {
+            return slot == _hotbar.SelectedSlot ||
+                (_hotbar.IsDualWielding && (slot == _hotbar.MainSlot || slot == _hotbar.OffSlot));
+        }
+
         private void Refresh()
         {
             for (int i = 0; i < _slots.Length; i++)
             {
-                _slots[i].Show(_inventory.GetItem(i), _inventory.GetSlot(i).Count, i == _hotbar.SelectedSlot);
+                _slots[i].Show(_inventory.GetItem(i), _inventory.GetSlot(i).Count, IsHeld(i));
             }
 
             if (_axeSlot != null)

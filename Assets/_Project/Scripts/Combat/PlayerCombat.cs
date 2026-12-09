@@ -524,7 +524,7 @@ namespace SurvivalGame.Combat
             // A feint gives back part of what the cancelled swing cost.
             if (request.Feint && Action == CombatAction.Attacking)
             {
-                _stamina.Refund(CurrentAttack.StaminaCost * _feintRefund);
+                _stamina.Refund(CurrentAttack.StaminaCost * _stamina.CostMultiplier * _feintRefund);
             }
 
             // The host measures the charge itself instead of trusting the player.
