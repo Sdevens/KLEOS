@@ -13,7 +13,7 @@ namespace SurvivalGame.Trials
     /// One tunnel through a wall. Local +z points into the wall (toward the middle), local z = 0 is the
     /// mouth. The corridor goes straight in, turns left or right, then reaches a wide hall and the far exit.
     /// In Loop mode a plug blocks the far side of the corner, and anyone reaching the corner is put back
-    /// outside the mouth, facing out, behind a quick dip to black. The host sets the mode and the turn; the
+    /// in the corridor, facing out, behind a quick dip to black. The host sets the mode and the turn; the
     /// rest follows on every computer.
     /// </summary>
     public class Tunnel : NetworkBehaviour
@@ -39,13 +39,15 @@ namespace SurvivalGame.Trials
         [Tooltip("Walls the mouth up.")]
         [SerializeField] private GameObject _outerDoor;
         [Tooltip("Sideways shift of the hall and far exit, in meters.")]
-        [SerializeField, Min(1f)] private float _jog = 5f;
+        [SerializeField, Min(1f)] private float _jog = 6f;
         [SerializeField, Min(1f)] private float _depth = 12f;
         [Tooltip("Where the corner is, along the tunnel (z) and how far across (x, toward the turn).")]
-        [SerializeField] private Vector2 _loopSpot = new Vector2(3f, 5.25f);
-        [SerializeField] private Vector2 _loopHalfSize = new Vector2(0.75f, 1.75f);
+        [SerializeField] private Vector2 _loopSpot = new Vector2(2.8f, 10.25f);
+        [SerializeField] private Vector2 _loopHalfSize = new Vector2(1f, 1.75f);
         [Tooltip("The black dip when a person is sent back out, in seconds.")]
-        [SerializeField, Min(0.05f)] private float _fadeSeconds = 0.35f;
+        [SerializeField, Min(0.05f)] private float _fadeSeconds = 0.2f;
+        [Tooltip("Where someone is put when sent back: this far in along the corridor, facing out.")]
+        [SerializeField, Min(1f)] private float _returnDepth = 7.5f;
 
         private readonly NetworkVariable<bool> _turnRight = new NetworkVariable<bool>();
         private readonly NetworkVariable<byte> _mode = new NetworkVariable<byte>();
@@ -107,8 +109,8 @@ namespace SurvivalGame.Trials
             {
                 case 0: return transform.TransformPoint(0f, 0f, 1.5f);
                 case 1: return transform.TransformPoint(0f, 0f, _loopSpot.y);
-                case 2: return transform.TransformPoint(side * _jog, 0f, _loopSpot.y);
-                case 3: return transform.TransformPoint(side * _jog, 0f, _depth - 3f);
+                case 2: return transform.TransformPoint(side * _loopSpot.x, 0f, _loopSpot.y);
+                case 3: return transform.TransformPoint(side * _jog, 0f, _loopSpot.y);
                 default: return transform.TransformPoint(side * _jog, 0f, _depth + 1.5f);
             }
         }
@@ -221,7 +223,7 @@ namespace SurvivalGame.Trials
                     continue;
                 }
 
-                Vector3 outside = transform.TransformPoint(0f, 0.05f, -1.5f);
+                Vector3 outside = transform.TransformPoint(0f, 0.05f, _returnDepth);
                 Quaternion facing = Quaternion.LookRotation(-transform.forward, Vector3.up);
                 player.GetComponent<PlayerController>().Teleport(outside, facing);
                 player.GetComponent<PlayerLook>().SetAim(facing.eulerAngles.y, 0f);

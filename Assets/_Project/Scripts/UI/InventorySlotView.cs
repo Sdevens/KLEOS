@@ -38,6 +38,9 @@ namespace SurvivalGame.UI
 
         public event Action<InventorySlotView> RightClicked;
 
+        /// <summary>Plain left click (no Shift).</summary>
+        public event Action<InventorySlotView> Clicked;
+
         /// <summary>Left click with Shift held: the quick "equip or take off" gesture.</summary>
         public event Action<InventorySlotView> ShiftClicked;
         public event Action<InventorySlotView> HoverStarted;
@@ -208,6 +211,10 @@ namespace SurvivalGame.UI
                 Keyboard.current != null && Keyboard.current.shiftKey.isPressed)
             {
                 ShiftClicked?.Invoke(this);
+            }
+            else if (eventData.button == PointerEventData.InputButton.Left && Item != null)
+            {
+                Clicked?.Invoke(this);
             }
         }
 

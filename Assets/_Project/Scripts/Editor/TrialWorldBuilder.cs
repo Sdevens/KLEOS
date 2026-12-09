@@ -72,17 +72,14 @@ namespace SurvivalGame.EditorTools
             out GameObject plug, out GameObject innerDoor)
         {
             const float width = 1.75f;
-            const float jog = 5f;
             GameObject variant = new GameObject(name);
             variant.transform.SetParent(parent, false);
 
-            // z from, z to, open from x, open to x
+            // Straight in, one turn into a hall that runs along the inside face. z from, z to, open from x, open to x.
             float[][] bands =
             {
-                new[] { 0f, 3.5f, -width, width },
-                new[] { 3.5f, 7f, side > 0f ? -width : -(jog + width), side > 0f ? jog + width : width },
-                new[] { 7f, 10.5f, side * jog - 4f, side * jog + 4f },
-                new[] { 10.5f, 12f, side * jog - width, side * jog + width },
+                new[] { 0f, 8.5f, -width, width },
+                new[] { 8.5f, 12f, side > 0f ? -width : -9f, side > 0f ? 9f : width },
             };
 
             foreach (float[] band in bands)
@@ -97,8 +94,8 @@ namespace SurvivalGame.EditorTools
                 Cube(variant.transform, "Roof", new Vector3((a + b) * 0.5f, 5f, zc), new Vector3(b - a, 2f, zl), stone);
             }
 
-            plug = Cube(variant.transform, "Plug", new Vector3(side * 4.5f, 2f, 5.25f), new Vector3(0.5f, 4f, 3.5f), stone);
-            innerDoor = Cube(variant.transform, "Inner Door", new Vector3(side * jog, 2f, 11.75f), new Vector3(3.5f, 4f, 0.5f), stone);
+            plug = Cube(variant.transform, "Plug", new Vector3(side * 3.6f, 2f, 10.25f), new Vector3(0.5f, 4f, 3.5f), stone);
+            innerDoor = Cube(variant.transform, "Inner Door", new Vector3(side * 6.4f, 2f, 11.75f), new Vector3(5.2f, 4f, 0.5f), stone);
             IgnoreForNav(plug);
             IgnoreForNav(innerDoor);
             return variant;

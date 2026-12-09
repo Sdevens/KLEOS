@@ -27,6 +27,8 @@ namespace SurvivalGame.UI
     /// </summary>
     public class InventoryPanel : MonoBehaviour
     {
+        // The window is built at this size, then shrunk and pushed to the right so the world stays in view.
+        private const float WindowScale = 0.72f;
         private const float WindowWidth = 1360f;
         private const float WindowHeight = 640f;
         private const float LoadoutSize = 84f;
@@ -36,7 +38,7 @@ namespace SurvivalGame.UI
         private const float CraftSlotSize = 66f;
         private const float RecipeRowHeight = 54f;
 
-        private static readonly Color WindowColor = new Color(0.07f, 0.08f, 0.11f, 0.97f);
+        private static readonly Color WindowColor = new Color(0.07f, 0.08f, 0.11f, 0.55f);
         private static readonly Color Gold = new Color(0.9f, 0.7f, 0.2f);
         private static readonly Color Muted = new Color(0.62f, 0.65f, 0.72f);
         private static readonly Color Warning = new Color(0.9f, 0.5f, 0.42f);
@@ -256,12 +258,14 @@ namespace SurvivalGame.UI
             _root.transform.SetParent(transform, false);
             Stretch((RectTransform)_root.transform);
 
-            // A dim backdrop: the world stays visible but the screen is easy to read.
-            Image backdrop = MakeImage(_root.transform, "Backdrop", new Color(0f, 0f, 0f, 0.5f));
-            Stretch(backdrop.rectTransform);
-
+            // No backdrop: the window is see-through and sits to the right, so you can craft while walking.
             Image window = MakeImage(_root.transform, "Window", WindowColor);
             _window = window.rectTransform;
+            _window.anchorMin = new Vector2(1f, 0.5f);
+            _window.anchorMax = new Vector2(1f, 0.5f);
+            _window.pivot = new Vector2(1f, 0.5f);
+            _window.anchoredPosition = new Vector2(-20f, 0f);
+            _window.localScale = new Vector3(WindowScale, WindowScale, 1f);
             _window.sizeDelta = new Vector2(WindowWidth, WindowHeight);
             Outline outline = window.gameObject.AddComponent<Outline>();
             outline.effectColor = new Color(Gold.r, Gold.g, Gold.b, 0.55f);
@@ -283,7 +287,7 @@ namespace SurvivalGame.UI
 
             MakeLabel(_window, "Footer",
                 "Drag to move   |   Shift+Click to equip or take off   |   Right-click to split a stack   |   " +
-                "Click a recipe to craft   |   Drag outside to drop",
+                "Click a recipe to fill the slots   |   Drag out of the window to drop",
                 new Vector2(0f, -298f), new Vector2(1300f, 24f), 13, FontStyle.Normal, Muted, TextAnchor.MiddleCenter);
 
             // The icon that follows the mouse; always on top.
@@ -691,11 +695,15 @@ namespace SurvivalGame.UI
             }
         }
 
-        // Crafting squares can't be dragged out: right-click takes one away, Shift+click empties the square.
+        // Crafting squares: click adds one, right-click takes one away, Shift+click or dragging out empties the square.
         private void ListenToCraftSlot(InventorySlotView slot, bool isListening)
         {
             if (isListening)
             {
+                slot.DragStarted += BeginDrag;
+                slot.Dragged += MoveDrag;
+                slot.DragEnded += EndDrag;
+                slot.Clicked += AddOneToCraftSlot;
                 slot.RightClicked += TakeOneFromCraftSlot;
                 slot.ShiftClicked += EmptyCraftSlot;
                 slot.HoverStarted += HandleHover;
@@ -703,6 +711,10 @@ namespace SurvivalGame.UI
             }
             else
             {
+                slot.DragStarted -= BeginDrag;
+                slot.Dragged -= MoveDrag;
+                slot.DragEnded -= EndDrag;
+                slot.Clicked -= AddOneToCraftSlot;
                 slot.RightClicked -= TakeOneFromCraftSlot;
                 slot.ShiftClicked -= EmptyCraftSlot;
                 slot.HoverStarted -= HandleHover;
@@ -816,7 +828,7 @@ namespace SurvivalGame.UI
             }
             else if (_craftItems[0] == null && _craftItems[1] == null)
             {
-                _craftStatus.text = "Click a recipe below, or drag materials into the slots.";
+                _craftStatus.text = "Click a recipe below, or drag materials in. Click a slot for +1, right-click for -1.";
             }
             else
             {
@@ -920,6 +932,84 @@ namespace SurvivalGame.UI
             }
 
             RefreshCrafting();
+        }
+
+        private void AddOneToCraftSlot(InventorySlotView slot)
+        {
+            int index = System.Array.IndexOf(_craftSlots, slot);
+            if (index < 0 || _crafting == null || _crafting.IsCrafting || _craftItems[index] == null || _dragged != null)
+            {
+                return;
+            }
+
+            _craftNote = null;
+            _craftCounts[index] = Mathf.Min(_craftCounts[index] + 1, _inventory.CountForCrafting(_craftItems[index]));
+            RefreshCrafting();
+        }
+
+        // How many to put in when an item is dragged into an empty slot: what the first recipe using it asks for.
+        private int DefaultCraftAmount(ItemDefinition item)
+        {
+            if (_crafting != null && _crafting.Book != null)
+            {
+                foreach (Recipe recipe in _crafting.Book.Recipes)
+                {
+                    if (recipe == null)
+                    {
+                        continue;
+                    }
+
+                    foreach (ItemAmount input in recipe.Inputs)
+                    {
+                        if (input.Item == item)
+                        {
+                            return Mathf.Clamp(input.Count, 1, Mathf.Max(1, _inventory.CountForCrafting(item)));
+                        }
+                    }
+                }
+            }
+
+            return 1;
+        }
+
+        // Anywhere over the crafting squares counts as dropping on them.
+        private bool IsOverCraftArea(Vector2 point)
+        {
+            Vector3[] corners = new Vector3[4];
+            Rect area = new Rect();
+            bool first = true;
+            foreach (RectTransform rect in new[] { (RectTransform)_craftSlots[0].transform, (RectTransform)_craftSlots[1].transform,
+                (RectTransform)_resultSlot.transform })
+            {
+                rect.GetWorldCorners(corners);
+                Rect box = Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
+                area = first ? box : Rect.MinMaxRect(Mathf.Min(area.xMin, box.xMin), Mathf.Min(area.yMin, box.yMin),
+                    Mathf.Max(area.xMax, box.xMax), Mathf.Max(area.yMax, box.yMax));
+                first = false;
+            }
+
+            float margin = 30f * WindowScale;
+            area = Rect.MinMaxRect(area.xMin - margin, area.yMin - margin, area.xMax + margin, area.yMax + margin);
+            return area.Contains(point);
+        }
+
+        // Picks the square an item goes to: the one that already holds it, else an empty one.
+        private int ChooseCraftSlot(ItemDefinition item, int preferred)
+        {
+            for (int i = 0; i < _craftItems.Length; i++)
+            {
+                if (_craftItems[i] == item)
+                {
+                    return i;
+                }
+            }
+
+            if (preferred >= 0)
+            {
+                return preferred;
+            }
+
+            return _craftItems[0] == null ? 0 : _craftItems[1] == null ? 1 : 0;
         }
 
         private void TakeOneFromCraftSlot(InventorySlotView slot)
@@ -1270,6 +1360,26 @@ namespace SurvivalGame.UI
             int toCraft = FindSlotAt(_craftSlots, point);
             bool inWindow = RectTransformUtility.RectangleContainsScreenPoint(_window, point);
             bool inPouch = RectTransformUtility.RectangleContainsScreenPoint(_pouchView, point);
+            int fromCraft = System.Array.IndexOf(_craftSlots, _dragged);
+
+            if (fromCraft >= 0)
+            {
+                // Crafting squares only hold a claim on pouch items, so letting go anywhere puts them back,
+                // or onto the other square.
+                if (toCraft >= 0 && toCraft != fromCraft && _crafting != null && !_crafting.IsCrafting)
+                {
+                    (_craftItems[fromCraft], _craftItems[toCraft]) = (_craftItems[toCraft], _craftItems[fromCraft]);
+                    (_craftCounts[fromCraft], _craftCounts[toCraft]) = (_craftCounts[toCraft], _craftCounts[fromCraft]);
+                    RefreshCrafting();
+                }
+                else if (toCraft != fromCraft)
+                {
+                    EmptyCraftSlot(_dragged);
+                }
+
+                StopDragging();
+                return;
+            }
 
             if (!inWindow)
             {
@@ -1289,10 +1399,14 @@ namespace SurvivalGame.UI
 
                 FinishSplit();
             }
-            else if (fromPouch >= 0 && toCraft >= 0)
+            else if (fromPouch >= 0 && (toCraft >= 0 || IsOverCraftArea(point)))
             {
-                // A whole stack is only taken when it was split first; otherwise one at a time.
-                PutInCraftSlot(toCraft, _dragged.Item, _split == _dragged ? _dragAmount : 1);
+                // A split amount goes in as chosen; otherwise a new item brings what its recipe asks for, and
+                // an item already in a square adds one.
+                ItemDefinition item = _dragged.Item;
+                int index = ChooseCraftSlot(item, toCraft);
+                int amount = _split == _dragged ? _dragAmount : _craftItems[index] == item ? 1 : DefaultCraftAmount(item);
+                PutInCraftSlot(index, item, amount);
                 FinishSplit();
             }
             else if (fromPouch >= 0 && toArmorIndex >= 0)
