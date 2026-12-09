@@ -47,7 +47,7 @@ namespace SurvivalGame.Combat
         [SerializeField] private LayerMask _wallMask = 1;
         [SerializeField, Min(10f)] private float _aimRange = 150f;
         [Tooltip("Mouse sensitivity while aiming. 1 is normal.")]
-        [SerializeField, Range(0.1f, 1f)] private float _aimSensitivity = 0.75f;
+        [SerializeField, Range(0.1f, 1f)] private float _aimSensitivity = 0.5f;
 
         [Header("Aiming arc")]
         [Tooltip("Time between points on the predicted path, in seconds. Smaller is smoother.")]

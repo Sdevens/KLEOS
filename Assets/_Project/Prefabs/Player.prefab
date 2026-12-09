@@ -2112,7 +2112,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 1
   _aimRange: 150
-  _aimSensitivity: 0.75
+  _aimSensitivity: 0.5
   _arcTimeStep: 0.03
   _timingTolerance: 0.1
   _originTolerance: 1.5
