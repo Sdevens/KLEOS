@@ -24,9 +24,9 @@ namespace SurvivalGame.Player
 
         [Header("Free look")]
         [Tooltip("How far the camera can swing left or right of the body before the body turns to follow, in degrees.")]
-        [SerializeField, Range(0f, 180f)] private float _freeLookAngle = 60f;
+        [SerializeField, Range(0f, 180f)] private float _freeLookAngle = 0f;
         [Tooltip("How fast the body turns to keep up when the camera passes the free look edge (degrees per second).")]
-        [SerializeField, Min(1f)] private float _followTurnSpeed = 360f;
+        [SerializeField, Min(1f)] private float _followTurnSpeed = 3600f;
         [Tooltip("How fast the body turns to face the camera while attacking, blocking or aiming (degrees per second).")]
         [SerializeField, Min(1f)] private float _combatTurnSpeed = 1080f;
 
