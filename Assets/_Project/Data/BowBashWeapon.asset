@@ -105,3 +105,108 @@ MonoBehaviour:
   _blockPose:
     HandPosition: {x: 0, y: 0, z: 0}
     BladeAngles: {x: 0, y: 0, z: 0}
+  _plunge:
+    _name: 'Plunge: downward strike'
+    _damage: 8
+    _staminaCost: 14
+    _knockback: 6
+    _breaksBlock: 0
+    _reaction: 2
+    _fullChargeReaction: 0
+    _windup: 0.08
+    _active: 0.15
+    _recovery: 0.3
+    _moveMultiplier: 0.2
+    _dashSpeed: 0
+    _dashDuration: 0
+    _slamSpeed: 14
+    _reach: 0
+    _hand: 0
+    _isBodyAttack: 0
+    _swingStart:
+      HandPosition: {x: 0.2, y: 1.95, z: 0.3}
+      BladeAngles: {x: -110, y: 0, z: 0}
+    _swingEnd:
+      HandPosition: {x: 0.15, y: 0.6, z: 0.75}
+      BladeAngles: {x: 60, y: 0, z: 0}
+    _clip: {fileID: 0}
+    _animationState: 
+  _lowSweep:
+    _name: 'Low sweep'
+    _damage: 4
+    _staminaCost: 9
+    _knockback: 5
+    _breaksBlock: 0
+    _reaction: 2
+    _fullChargeReaction: 0
+    _windup: 0.12
+    _active: 0.14
+    _recovery: 0.3
+    _moveMultiplier: 0.5
+    _dashSpeed: 0
+    _dashDuration: 0
+    _slamSpeed: 0
+    _reach: 0
+    _hand: 0
+    _isBodyAttack: 0
+    _swingStart:
+      HandPosition: {x: 0.55, y: 0.45, z: 0.3}
+      BladeAngles: {x: 0, y: 100, z: 0}
+    _swingEnd:
+      HandPosition: {x: -0.4, y: 0.35, z: 0.55}
+      BladeAngles: {x: 0, y: -80, z: 0}
+    _clip: {fileID: 0}
+    _animationState: 
+  _kick:
+    _name: 'Kick'
+    _damage: 5
+    _staminaCost: 12
+    _knockback: 8
+    _breaksBlock: 1
+    _reaction: 2
+    _fullChargeReaction: 0
+    _windup: 0.16
+    _active: 0.12
+    _recovery: 0.3
+    _moveMultiplier: 0.3
+    _dashSpeed: 0
+    _dashDuration: 0
+    _slamSpeed: 0
+    _reach: 0.45
+    _hand: 0
+    _isBodyAttack: 1
+    _swingStart:
+      HandPosition: {x: 0.2, y: 0.35, z: -0.1}
+      BladeAngles: {x: 0, y: 0, z: 0}
+    _swingEnd:
+      HandPosition: {x: 0.15, y: 0.85, z: 0.75}
+      BladeAngles: {x: 0, y: 0, z: 0}
+    _clip: {fileID: 0}
+    _animationState: 
+  _throw:
+    _name: 'Throw'
+    _damage: 0
+    _staminaCost: 10
+    _knockback: 0
+    _breaksBlock: 0
+    _reaction: 1
+    _fullChargeReaction: 0
+    _windup: 0.14
+    _active: 0.05
+    _recovery: 0.3
+    _moveMultiplier: 0.5
+    _dashSpeed: 0
+    _dashDuration: 0
+    _slamSpeed: 0
+    _reach: 0
+    _hand: 0
+    _isBodyAttack: 0
+    _swingStart:
+      HandPosition: {x: 0.4, y: 1.5, z: -0.1}
+      BladeAngles: {x: -35, y: 0, z: 0}
+    _swingEnd:
+      HandPosition: {x: 0.35, y: 1.4, z: 0.7}
+      BladeAngles: {x: 0, y: 0, z: 0}
+    _clip: {fileID: 0}
+    _animationState: 
+  _switchTime: 0.4

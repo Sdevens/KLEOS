@@ -12,6 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4b95f3652548b224ca66452089fb95a4, type: 3}
   m_Name: Sword
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Combat.MeleeWeapon
+  _swingSpeed: 1.0
+  _arcWidth: 1
   _lightCombo:
   - _name: 'Light 1: right slash'
     _damage: 8
@@ -19,54 +21,75 @@ MonoBehaviour:
     _knockback: 2
     _breaksBlock: 0
     _reaction: 1
+    _fullChargeReaction: 0
     _windup: 0.1
     _active: 0.12
     _recovery: 0.18
     _moveMultiplier: 0.6
     _dashSpeed: 0
     _dashDuration: 0
+    _slamSpeed: 0
+    _reach: 0
+    _hand: 0
+    _isBodyAttack: 0
     _swingStart:
       HandPosition: {x: 0.6, y: 1.25, z: 0.35}
       BladeAngles: {x: 0, y: 125, z: 0}
     _swingEnd:
       HandPosition: {x: -0.45, y: 1.1, z: 0.5}
       BladeAngles: {x: 5, y: -110, z: 0}
+    _clip: {fileID: 0}
+    _animationState: 
   - _name: 'Light 2: left slash'
     _damage: 8
     _staminaCost: 8
     _knockback: 2
     _breaksBlock: 0
     _reaction: 1
+    _fullChargeReaction: 0
     _windup: 0.1
     _active: 0.12
     _recovery: 0.18
     _moveMultiplier: 0.6
     _dashSpeed: 0
     _dashDuration: 0
+    _slamSpeed: 0
+    _reach: 0
+    _hand: 0
+    _isBodyAttack: 0
     _swingStart:
       HandPosition: {x: -0.45, y: 1.2, z: 0.4}
       BladeAngles: {x: 0, y: -125, z: 0}
     _swingEnd:
       HandPosition: {x: 0.55, y: 1.1, z: 0.5}
       BladeAngles: {x: 5, y: 110, z: 0}
+    _clip: {fileID: 0}
+    _animationState: 
   - _name: 'Light 3: overhead'
     _damage: 12
     _staminaCost: 10
     _knockback: 5
     _breaksBlock: 0
     _reaction: 1
+    _fullChargeReaction: 0
     _windup: 0.14
     _active: 0.12
     _recovery: 0.28
     _moveMultiplier: 0.5
     _dashSpeed: 0
     _dashDuration: 0
+    _slamSpeed: 0
+    _reach: 0
+    _hand: 0
+    _isBodyAttack: 0
     _swingStart:
       HandPosition: {x: 0.25, y: 1.75, z: 0.2}
       BladeAngles: {x: -110, y: 0, z: 0}
     _swingEnd:
       HandPosition: {x: 0.1, y: 0.95, z: 0.6}
       BladeAngles: {x: 30, y: 0, z: 0}
+    _clip: {fileID: 0}
+    _animationState: 
   _heavy:
     _name: 'Heavy: wide sweep'
     _damage: 40
@@ -74,18 +97,25 @@ MonoBehaviour:
     _knockback: 8
     _breaksBlock: 1
     _reaction: 2
+    _fullChargeReaction: 0
     _windup: 0.2
     _active: 0.16
     _recovery: 0.5
     _moveMultiplier: 0.2
     _dashSpeed: 0
     _dashDuration: 0
+    _slamSpeed: 0
+    _reach: 0
+    _hand: 0
+    _isBodyAttack: 0
     _swingStart:
-      HandPosition: {x: 0.6, y: 1.4, z: 0}
+      HandPosition: {x: 0.6, y: 1.4, z: 0.0}
       BladeAngles: {x: -20, y: 160, z: 0}
     _swingEnd:
-      HandPosition: {x: -0.5, y: 1, z: 0.45}
+      HandPosition: {x: -0.5, y: 1.0, z: 0.45}
       BladeAngles: {x: 10, y: -120, z: 0}
+    _clip: {fileID: 0}
+    _animationState: 
   _runningCharge:
     _name: 'Running charge: thrust'
     _damage: 15
@@ -93,18 +123,132 @@ MonoBehaviour:
     _knockback: 12
     _breaksBlock: 0
     _reaction: 2
+    _fullChargeReaction: 0
     _windup: 0.12
     _active: 0.25
     _recovery: 0.45
     _moveMultiplier: 0.3
     _dashSpeed: 10
     _dashDuration: 0.37
+    _slamSpeed: 0
+    _reach: 0
+    _hand: 0
+    _isBodyAttack: 0
     _swingStart:
       HandPosition: {x: 0.4, y: 1.1, z: 0.1}
       BladeAngles: {x: 0, y: 0, z: 0}
     _swingEnd:
       HandPosition: {x: 0.15, y: 1.15, z: 0.8}
       BladeAngles: {x: 0, y: 0, z: 0}
+    _clip: {fileID: 0}
+    _animationState: 
+  _canChop: 0
+  _chop:
+    _name: 'Chop (unused)'
+    _damage: 5
+    _staminaCost: 8
+    _knockback: 2
+    _breaksBlock: 0
+    _reaction: 1
+    _fullChargeReaction: 0
+    _windup: 0.12
+    _active: 0.1
+    _recovery: 0.3
+    _moveMultiplier: 0.6
+    _dashSpeed: 0
+    _dashDuration: 0
+    _slamSpeed: 0
+    _reach: 0
+    _hand: 0
+    _isBodyAttack: 0
+    _swingStart:
+      HandPosition: {x: 0.5, y: 1.1, z: 0.3}
+      BladeAngles: {x: 0, y: 0, z: 0}
+    _swingEnd:
+      HandPosition: {x: 0.2, y: 1.1, z: 0.6}
+      BladeAngles: {x: 0, y: 0, z: 0}
+    _clip: {fileID: 0}
+    _animationState: 
+  _treeDamage: 34
+  _chopRange: 2.2
+  _plunge:
+    _name: 'Plunge: downward strike'
+    _damage: 18
+    _staminaCost: 14
+    _knockback: 7
+    _breaksBlock: 0
+    _reaction: 2
+    _fullChargeReaction: 0
+    _windup: 0.1
+    _active: 0.15
+    _recovery: 0.32
+    _moveMultiplier: 0.2
+    _dashSpeed: 0
+    _dashDuration: 0
+    _slamSpeed: 14
+    _reach: 0
+    _hand: 0
+    _isBodyAttack: 0
+    _swingStart:
+      HandPosition: {x: 0.2, y: 1.95, z: 0.3}
+      BladeAngles: {x: -110, y: 0, z: 0}
+    _swingEnd:
+      HandPosition: {x: 0.15, y: 0.6, z: 0.75}
+      BladeAngles: {x: 60, y: 0, z: 0}
+    _clip: {fileID: 0}
+    _animationState: 
+  _lowSweep:
+    _name: 'Low sweep'
+    _damage: 7
+    _staminaCost: 9
+    _knockback: 5
+    _breaksBlock: 0
+    _reaction: 2
+    _fullChargeReaction: 0
+    _windup: 0.13
+    _active: 0.14
+    _recovery: 0.32
+    _moveMultiplier: 0.5
+    _dashSpeed: 0
+    _dashDuration: 0
+    _slamSpeed: 0
+    _reach: 0
+    _hand: 0
+    _isBodyAttack: 0
+    _swingStart:
+      HandPosition: {x: 0.55, y: 0.45, z: 0.3}
+      BladeAngles: {x: 0, y: 100, z: 0}
+    _swingEnd:
+      HandPosition: {x: -0.4, y: 0.35, z: 0.55}
+      BladeAngles: {x: 0, y: -80, z: 0}
+    _clip: {fileID: 0}
+    _animationState: 
+  _kick:
+    _name: 'Kick'
+    _damage: 5
+    _staminaCost: 12
+    _knockback: 8
+    _breaksBlock: 1
+    _reaction: 2
+    _fullChargeReaction: 0
+    _windup: 0.16
+    _active: 0.12
+    _recovery: 0.3
+    _moveMultiplier: 0.3
+    _dashSpeed: 0
+    _dashDuration: 0
+    _slamSpeed: 0
+    _reach: 0.45
+    _hand: 0
+    _isBodyAttack: 1
+    _swingStart:
+      HandPosition: {x: 0.2, y: 0.35, z: -0.1}
+      BladeAngles: {x: 0, y: 0, z: 0}
+    _swingEnd:
+      HandPosition: {x: 0.15, y: 0.85, z: 0.75}
+      BladeAngles: {x: 0, y: 0, z: 0}
+    _clip: {fileID: 0}
+    _animationState: 
   _comboWindow: 0.6
   _fullChargeTime: 0.8
   _unchargedDamage: 0.5
@@ -112,10 +256,79 @@ MonoBehaviour:
   _lungeSpeed: 8
   _lungeDuration: 0.15
   _bladeLength: 1.2
+  _offBladeLength: 0
   _bladeRadius: 0.15
+  _blockReduction: 0.7
+  _blockHitCost: 15
+  _blockAngle: 200
+  _backstabMultiplier: 1
+  _backstabAngle: 110
+  _closeRange: 0
+  _closeRangeDamage: 0.5
+  _canThrow: 0
+  _throw:
+    _name: 'Throw'
+    _damage: 0
+    _staminaCost: 10
+    _knockback: 0
+    _breaksBlock: 0
+    _reaction: 1
+    _fullChargeReaction: 0
+    _windup: 0.14
+    _active: 0.05
+    _recovery: 0.3
+    _moveMultiplier: 0.5
+    _dashSpeed: 0
+    _dashDuration: 0
+    _slamSpeed: 0
+    _reach: 0
+    _hand: 0
+    _isBodyAttack: 0
+    _swingStart:
+      HandPosition: {x: 0.4, y: 1.5, z: -0.1}
+      BladeAngles: {x: -35, y: 0, z: 0}
+    _swingEnd:
+      HandPosition: {x: 0.35, y: 1.4, z: 0.7}
+      BladeAngles: {x: 0, y: 0, z: 0}
+    _clip: {fileID: 0}
+    _animationState: 
+  _throwDamage: 14
+  _throwSpeed: 24
+  _throwGravity: 5
+  _throwLifetime: 1.2
+  _throwReaction: 1
+  _switchTime: 0.5
+  _holsterPose:
+    HandPosition: {x: 0.6, y: 1.0, z: 0.05}
+    BladeAngles: {x: 72, y: 0, z: 0}
   _restPose:
-    HandPosition: {x: 0.6, y: 1, z: 0.25}
+    HandPosition: {x: 0.6, y: 1.0, z: 0.25}
     BladeAngles: {x: -50, y: 0, z: 0}
   _blockPose:
     HandPosition: {x: 0.5, y: 1.1, z: 0.65}
     BladeAngles: {x: -20, y: -90, z: 0}
+  _shape:
+  - Shape: 3
+    Position: {x: 0, y: 0, z: 0.6}
+    Euler: {x: 0, y: 0, z: 0}
+    Scale: {x: 0.05, y: 0.12, z: 1.2}
+    Color: {r: 0.78, g: 0.82, b: 0.88, a: 1}
+    IsBlade: 1
+  - Shape: 3
+    Position: {x: 0, y: 0, z: 0.0}
+    Euler: {x: 0, y: 0, z: 0}
+    Scale: {x: 0.4, y: 0.05, z: 0.06}
+    Color: {r: 0.8, g: 0.52, b: 0.24, a: 1}
+    IsBlade: 0
+  - Shape: 3
+    Position: {x: 0, y: 0, z: -0.12}
+    Euler: {x: 0, y: 0, z: 0}
+    Scale: {x: 0.05, y: 0.05, z: 0.24}
+    Color: {r: 0.3, g: 0.19, b: 0.1, a: 1}
+    IsBlade: 0
+  - Shape: 0
+    Position: {x: 0, y: 0, z: -0.27}
+    Euler: {x: 0, y: 0, z: 0}
+    Scale: {x: 0.09, y: 0.09, z: 0.09}
+    Color: {r: 0.8, g: 0.52, b: 0.24, a: 1}
+    IsBlade: 0

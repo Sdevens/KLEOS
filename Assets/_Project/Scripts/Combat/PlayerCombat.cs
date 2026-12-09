@@ -18,14 +18,15 @@ namespace SurvivalGame.Combat
     [RequireComponent(typeof(Health))]
     [RequireComponent(typeof(SwordSweep))]
     [RequireComponent(typeof(PlayerHotbar))]
+    [RequireComponent(typeof(WeaponSwitcher))]
     [DefaultExecutionOrder(-5)] // After looking, before moving.
     public class PlayerCombat : NetworkBehaviour, IWeaponSwitchBlocker
     {
-        [Tooltip("The sword's numbers. Used for every sword.")]
+        [Tooltip("Used when the weapon in hand has no moveset of its own (a safety net). Every weapon item now carries its own.")]
         [SerializeField] private MeleeWeapon _weapon;
         [Tooltip("Blunt strikes with the bow itself, used when an enemy is too close to draw it.")]
         [SerializeField] private MeleeWeapon _bashWeapon;
-        [Tooltip("The wood axe's numbers: weaker and slower than the sword, and the only weapon that chops.")]
+        [Tooltip("Used for the axe if the axe item has no moveset of its own (a safety net).")]
         [SerializeField] private MeleeWeapon _axeWeapon;
 
         [Header("Block")]
@@ -54,6 +55,10 @@ namespace SurvivalGame.Combat
         [Tooltip("After a stagger or knockdown ends, no new reaction can start for this long, so nobody is chain-stunned for ever.")]
         [SerializeField, Min(0f)] private float _recoveryImmunity = 0.4f;
 
+        [Header("Feint")]
+        [Tooltip("Fraction of the swing's stamina given back when it is feinted.")]
+        [SerializeField, Range(0f, 1f)] private float _feintRefund = 0.5f;
+
         [Header("Parry")]
         [Tooltip("How long an attacker is stunned after being parried, in seconds.")]
         [SerializeField, Min(0f)] private float _parriedStagger = 1f;
@@ -81,10 +86,17 @@ namespace SurvivalGame.Combat
         private byte _sequence;
         private MeleeWeapon _activeWeapon;
         private PlayerBow _playerBow;
+        private WeaponSwitcher _switcher;
+        private DaggerThrow _daggerThrow;
         private float _reactionImmuneUntil;
+        private bool _throwReleased;
+        private float _lastAirborneTime = float.NegativeInfinity;
 
         /// <summary>Raised on every computer when this fighter starts a new action.</summary>
         public event Action ActionStarted;
+
+        /// <summary>Host only: raised when a throwing motion lets go of the weapon.</summary>
+        public event Action ThrowReleased;
 
         /// <summary>Raised on every computer when this fighter's blade touches something.</summary>
         public event Action<HitOutcome, Vector3> BladeConnected;
@@ -113,6 +125,12 @@ namespace SurvivalGame.Combat
                     return _bashWeapon;
                 }
 
+                MeleeWeapon held = _hotbar.CurrentMelee;
+                if (held != null)
+                {
+                    return held;
+                }
+
                 return _axeWeapon != null && _hotbar.Current == WeaponType.Axe ? _axeWeapon : _weapon;
             }
         }
@@ -125,7 +143,10 @@ namespace SurvivalGame.Combat
             ? Mathf.Clamp01(_elapsed / _current.Duration)
             : 0f;
 
-        private bool HoldsMelee => _hotbar.Current == WeaponType.Sword || _hotbar.Current == WeaponType.Axe || IsBashing;
+        private bool HoldsMelee => _hotbar.Current.IsMelee() || IsBashing;
+
+        /// <summary>True while a weapon is being stowed or drawn. Getting hit does not stop it.</summary>
+        public bool IsSwitchingWeapons => _switcher.IsSwitching;
 
         public CombatAction Action => _current.Action;
 
@@ -166,6 +187,13 @@ namespace SurvivalGame.Combat
             _sweep.GetBlade(Weapon, CurrentAttack, t, transform.position, transform.rotation, out hand, out tip);
         }
 
+        /// <summary>Same, for one of the attack's blades (1 is the off hand in a two-handed dual-wield attack).</summary>
+        public void GetBlade(float t, int blade, out Vector3 hand, out Vector3 tip)
+        {
+            _sweep.GetBlade(Weapon, CurrentAttack, t, transform.position, transform.rotation, blade, out hand,
+                out tip);
+        }
+
         private void Awake()
         {
             _controller = GetComponent<PlayerController>();
@@ -174,6 +202,8 @@ namespace SurvivalGame.Combat
             _sweep = GetComponent<SwordSweep>();
             _hotbar = GetComponent<PlayerHotbar>();
             _playerBow = GetComponent<PlayerBow>();
+            _switcher = GetComponent<WeaponSwitcher>();
+            _daggerThrow = GetComponent<DaggerThrow>();
         }
 
         private void OnEnable()
@@ -238,6 +268,16 @@ namespace SurvivalGame.Combat
             {
                 request.AttackId = (byte)Weapon.ChopId;
             }
+            else if (!_controller.IsGrounded)
+            {
+                // Attacking in the air is a plunge.
+                request.AttackId = (byte)Weapon.PlungeId;
+            }
+            else if (_controller.IsCrouching)
+            {
+                // Attacking while crouched is a low sweep at the legs.
+                request.AttackId = (byte)Weapon.LowSweepId;
+            }
             else
             {
                 bool continuesCombo = Time.time - _lastLightEndTime <= Weapon.ComboWindow;
@@ -291,6 +331,29 @@ namespace SurvivalGame.Combat
         public bool TryBlock(bool canParry)
         {
             return TryStart(new CombatActionData { Action = CombatAction.Blocking, CanParry = canParry });
+        }
+
+        /// <summary>F: a kick. Works with any weapon, or none.</summary>
+        public bool TryKick()
+        {
+            return TryStart(new CombatActionData { Action = CombatAction.Attacking, AttackId = (byte)Weapon.KickId });
+        }
+
+        /// <summary>V: cancels a swing that is still winding up, or a charge.</summary>
+        public bool TryFeint()
+        {
+            return TryStart(new CombatActionData { Action = CombatAction.Idle, Feint = true });
+        }
+
+        /// <summary>Middle mouse: starts the throwing motion. The weapon must be throwable.</summary>
+        public bool TryThrow()
+        {
+            return Weapon.CanThrow && HoldsMelee && _daggerThrow != null && _daggerThrow.HasThrowable &&
+                TryStart(new CombatActionData
+            {
+                Action = CombatAction.Attacking,
+                AttackId = (byte)Weapon.ThrowId,
+            });
         }
 
         public bool TryDodge()
@@ -415,6 +478,10 @@ namespace SurvivalGame.Combat
             if (IsServer)
             {
                 _stamina.RegenPaused = Action == CombatAction.Blocking;
+                if (!IsOwner && !IsGroundedOnHost())
+                {
+                    _lastAirborneTime = Time.time;
+                }
             }
 
             if (IsOwner)
@@ -452,6 +519,12 @@ namespace SurvivalGame.Combat
             {
                 RefuseActionRpc(request.Sequence);
                 return;
+            }
+
+            // A feint gives back part of what the cancelled swing cost.
+            if (request.Feint && Action == CombatAction.Attacking)
+            {
+                _stamina.Refund(CurrentAttack.StaminaCost * _feintRefund);
             }
 
             // The host measures the charge itself instead of trusting the player.
@@ -527,6 +600,26 @@ namespace SurvivalGame.Combat
                         return _stamina.WasSprintingWithin(_sprintGrace);
                     }
 
+                    if (request.AttackId == Weapon.PlungeId)
+                    {
+                        return IsOwner ? !_controller.IsGrounded : Time.time - _lastAirborneTime <= 0.3f;
+                    }
+
+                    if (request.AttackId == Weapon.LowSweepId)
+                    {
+                        return _controller.IsCrouching;
+                    }
+
+                    if (request.AttackId == Weapon.KickId)
+                    {
+                        return true;
+                    }
+
+                    if (request.AttackId == Weapon.ThrowId)
+                    {
+                        return Weapon.CanThrow && _daggerThrow != null && _daggerThrow.HasThrowable;
+                    }
+
                     return request.AttackId == Weapon.HeavyId || request.AttackId == 0 ||
                         (request.AttackId == _nextLight && request.AttackId < Weapon.LightCount);
                 case CombatAction.Dodging:
@@ -542,14 +635,28 @@ namespace SurvivalGame.Combat
 
         private bool CanStart(CombatActionData request, float tolerance)
         {
+            // A feint cancels a swing that has not started to hurt anyone, or a charge.
+            if (request.Action == CombatAction.Idle && request.Feint)
+            {
+                return Action == CombatAction.Charging ||
+                    (Action == CombatAction.Attacking && _elapsed < CurrentAttack.Windup + tolerance);
+            }
+
             // Lowering a block only makes sense while holding one, and so on.
             if (request.Action == CombatAction.Idle)
             {
                 return Action == CombatAction.Blocking || Action == CombatAction.Charging;
             }
 
-            // Swinging and blocking need the sword in hand. Dodging works with any weapon.
-            if (request.Action != CombatAction.Dodging && !HoldsMelee)
+            // A weapon being drawn or stowed can't swing or block yet. Dodging is always allowed.
+            if (request.Action != CombatAction.Dodging && _switcher.BlocksWeaponSelect(tolerance))
+            {
+                return false;
+            }
+
+            // Swinging and blocking need a weapon in hand. Dodging and kicking work with anything.
+            bool isKick = request.Action == CombatAction.Attacking && request.AttackId == Weapon.KickId;
+            if (request.Action != CombatAction.Dodging && !isKick && !HoldsMelee)
             {
                 return false;
             }
@@ -602,6 +709,7 @@ namespace SurvivalGame.Combat
             _current = data;
             _activeWeapon = HeldWeapon;
             _elapsed = 0f;
+            _throwReleased = false;
             _hitThisSwing.Clear();
             if (data.Action == CombatAction.Attacking)
             {
@@ -638,6 +746,10 @@ namespace SurvivalGame.Combat
             {
                 _controller.Dash(transform.forward * CurrentAttack.DashSpeed, CurrentAttack.DashDuration);
             }
+            else if (data.Action == CombatAction.Attacking && CurrentAttack.SlamSpeed > 0f)
+            {
+                _controller.Slam(CurrentAttack.SlamSpeed);
+            }
             else if (data.Action == CombatAction.Attacking && data.Lunge)
             {
                 _controller.Dash(transform.forward * Weapon.LungeSpeed, Weapon.LungeDuration);
@@ -655,7 +767,17 @@ namespace SurvivalGame.Combat
             float previous = _elapsed;
             _elapsed += Time.deltaTime;
 
-            if (Action == CombatAction.Attacking && (IsServer || IsOwner))
+            bool isThrow = Action == CombatAction.Attacking && _current.AttackId == Weapon.ThrowId;
+            if (isThrow)
+            {
+                // The throw has no blade: the weapon leaves the hand when the windup ends.
+                if (IsServer && !_throwReleased && _elapsed >= CurrentAttack.Windup)
+                {
+                    _throwReleased = true;
+                    ThrowReleased?.Invoke();
+                }
+            }
+            else if (Action == CombatAction.Attacking && (IsServer || IsOwner))
             {
                 SweepBlade(previous - _hitDelay, _elapsed - _hitDelay);
             }
@@ -744,8 +866,37 @@ namespace SurvivalGame.Combat
             direction = direction.sqrMagnitude > 0.001f ? direction.normalized : transform.forward;
 
             float damage = Weapon.GetDamage(_current.AttackId, _current.Charge);
+
+            // Kicks are body blows, so the weapon's own damage rules don't apply to them.
+            if (!CurrentAttack.IsBodyAttack)
+            {
+                Vector3 flat = target.LatestPosition - transform.position;
+                flat.y = 0f;
+
+                // A spear's point does little to someone too close.
+                if (Weapon.CloseRange > 0f && flat.magnitude < Weapon.CloseRange)
+                {
+                    damage *= Weapon.CloseRangeDamage;
+                }
+
+                // Daggers hurt more from behind: the attacker is behind the target when the line
+                // from attacker to target runs the way the target faces.
+                if (Weapon.BackstabMultiplier > 1f && Vector3.Angle(target.LatestRotation * Vector3.forward,
+                        direction) <= Weapon.BackstabAngle * 0.5f)
+                {
+                    damage *= Weapon.BackstabMultiplier;
+                }
+            }
+
             return new HitInfo(damage, direction, CurrentAttack.Knockback, CurrentAttack.BreaksBlock,
-                Weapon.TreeDamage, CurrentAttack.Reaction);
+                Weapon.TreeDamage, CurrentAttack.GetReaction(_current.Charge));
+        }
+
+        // Host only, for players it does not move itself: is there ground just under the feet?
+        private bool IsGroundedOnHost()
+        {
+            return Physics.Raycast(transform.position + Vector3.up * 0.1f, Vector3.down, 0.45f,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         }
 
         private void LimitMovement()

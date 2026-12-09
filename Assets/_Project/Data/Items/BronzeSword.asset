@@ -20,5 +20,6 @@ MonoBehaviour:
   _type: 0
   _maxStack: 1
   _weaponType: 1
+  _meleeWeapon: {fileID: 11400000, guid: 7545ec2842541ad49a096b54e8235d14, type: 2}
   _healAmount: 0
   _healDuration: 3

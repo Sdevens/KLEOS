@@ -100,6 +100,15 @@ namespace SurvivalGame.SurvivalStats
             return true;
         }
 
+        /// <summary>Host only: gives some stamina back, for example for a feinted swing.</summary>
+        public void Refund(float amount)
+        {
+            if (IsServer && amount > 0f)
+            {
+                SetCurrent(_current.Value + amount);
+            }
+        }
+
         /// <summary>Host only: wears stamina down over time, stopping at zero.</summary>
         public void Drain(float amount)
         {

@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b25ecb462177e948b47ca8fe135e67d, type: 3}
+  m_Name: WeaponPairTable
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Combat.WeaponPairTable
+  _pairs:
+  - Main: 4
+    Off: 4
+    Moveset: {fileID: 11400000, guid: 8f8b34fd29ba667270e8404e025f3cee, type: 2}
+  - Main: 5
+    Off: 4
+    Moveset: {fileID: 11400000, guid: d91a122dc6aef010bccaa9fc6f846e68, type: 2}
+  - Main: 5
+    Off: 5
+    Moveset: {fileID: 11400000, guid: fb94872a7a36f859bb3a31ad24622a6b, type: 2}

@@ -37,6 +37,9 @@ namespace SurvivalGame.Combat
         private float _blockPressTime;
         private float _lightBufferedUntil = float.NegativeInfinity;
         private float _dodgeBufferedUntil = float.NegativeInfinity;
+        private float _kickBufferedUntil = float.NegativeInfinity;
+        private float _throwBufferedUntil = float.NegativeInfinity;
+        private PlayerBow _bow;
 
         /// <summary>How long attack must be held before a charge starts, in seconds.</summary>
         public float HoldToCharge => _holdToCharge;
@@ -48,6 +51,7 @@ namespace SurvivalGame.Combat
             _health = GetComponent<Health>();
             _hotbar = GetComponent<PlayerHotbar>();
             _controls = GetComponent<PlayerControls>();
+            _bow = GetComponent<PlayerBow>();
         }
 
         private void Update()
@@ -65,6 +69,7 @@ namespace SurvivalGame.Combat
             }
 
             UpdateDodge();
+            UpdateMoves();
 
             // A bow with an enemy right in front can't be drawn: clicks bash with it instead.
             if (_combat.IsBashing)
@@ -74,7 +79,7 @@ namespace SurvivalGame.Combat
             }
 
             // With the bow out, the mouse buttons belong to PlayerBowInput.
-            if (_hotbar.Current != WeaponType.Sword && _hotbar.Current != WeaponType.Axe)
+            if (!_hotbar.Current.IsMelee())
             {
                 _isHoldingAttack = false;
                 _lightBufferedUntil = float.NegativeInfinity;
@@ -95,6 +100,50 @@ namespace SurvivalGame.Combat
             if (Time.time <= _dodgeBufferedUntil && _combat.TryDodge())
             {
                 _dodgeBufferedUntil = float.NegativeInfinity;
+                _lightBufferedUntil = float.NegativeInfinity;
+                _isHoldingAttack = false;
+            }
+        }
+
+        // Kick (F), feint (V) and throw (middle mouse). These work whatever else is going on, as
+        // long as the combat rules allow them.
+        private void UpdateMoves()
+        {
+            if (_controls.Kick.WasPressedThisFrame)
+            {
+                _kickBufferedUntil = Time.time + _bufferTime;
+            }
+
+            if (Time.time <= _kickBufferedUntil)
+            {
+                // A kick interrupts drawing the bow.
+                if (_hotbar.Current == WeaponType.Bow && _combat.Action == CombatAction.Idle)
+                {
+                    _bow.CancelDraw();
+                }
+
+                if (_combat.TryKick())
+                {
+                    _kickBufferedUntil = float.NegativeInfinity;
+                    _lightBufferedUntil = float.NegativeInfinity;
+                    _isHoldingAttack = false;
+                }
+            }
+
+            if (_controls.Feint.WasPressedThisFrame && _combat.TryFeint())
+            {
+                _lightBufferedUntil = float.NegativeInfinity;
+                _isHoldingAttack = false;
+            }
+
+            if (_controls.Throw.WasPressedThisFrame)
+            {
+                _throwBufferedUntil = Time.time + _bufferTime;
+            }
+
+            if (Time.time <= _throwBufferedUntil && _combat.TryThrow())
+            {
+                _throwBufferedUntil = float.NegativeInfinity;
                 _lightBufferedUntil = float.NegativeInfinity;
                 _isHoldingAttack = false;
             }
@@ -172,6 +221,8 @@ namespace SurvivalGame.Combat
             _isHoldingAttack = false;
             _lightBufferedUntil = float.NegativeInfinity;
             _dodgeBufferedUntil = float.NegativeInfinity;
+            _kickBufferedUntil = float.NegativeInfinity;
+            _throwBufferedUntil = float.NegativeInfinity;
 
             if (_combat.Action == CombatAction.Blocking || _combat.Action == CombatAction.Charging)
             {

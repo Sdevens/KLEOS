@@ -31,8 +31,11 @@ namespace SurvivalGame.Combat
         private float _phase;
         private float _equip = 1f;
 
-        /// <summary>Add this to a weapon's position.</summary>
+        /// <summary>Add this to a weapon's position (walking bob plus the rise after switching, used by the bow).</summary>
         public Vector3 Offset { get; private set; }
+
+        /// <summary>Only the walking bob. Melee weapons have their own draw and stow poses.</summary>
+        public Vector3 Bob { get; private set; }
 
         /// <summary>0 when still, 1 at a full run.</summary>
         public float Run => Mathf.Clamp01(_speed / _runSpeed);
@@ -83,6 +86,7 @@ namespace SurvivalGame.Combat
 
             Vector3 bob = new Vector3(Mathf.Sin(_phase) * 0.5f, -Mathf.Abs(Mathf.Cos(_phase)), 0f) *
                 (_bobDistance * Run);
+            Bob = bob;
             Offset = bob + _equipFrom * (1f - Mathf.SmoothStep(0f, 1f, _equip));
         }
     }

@@ -295,7 +295,7 @@ namespace SurvivalGame.Bots
             // A little slack stops it flickering between weapons at the boundary.
             float switchAt = _isUsingBow ? _bowRange * 0.7f : _bowRange;
             int bow = FindWeaponSlot(WeaponType.Bow);
-            int sword = FindWeaponSlot(WeaponType.Sword);
+            int sword = FindMeleeSlot();
             // Too close to draw: the same rule as for people, so it goes to melee.
             bool wantsBow = bow >= 0 && _quiver.HasArrows && !_playerBow.IsEnemyTooClose &&
                 (sword < 0 || Distance(_enemy) > switchAt && CanSee(_enemy));
@@ -533,7 +533,13 @@ namespace SurvivalGame.Bots
             switch (item.Type)
             {
                 case ItemType.Weapon:
-                    return _inventory.GetTotal(item) == 0;
+                    // A second dagger or short sword is worth having: it makes a dual-wield pair.
+                    return _inventory.GetTotal(item) == 0 ||
+                        (item.WeaponType.CanDualWield() && _inventory.GetTotal(item) < 2 && HasLightWeapon());
+                case ItemType.Armor:
+                    return item.IsArmor && (item.ArmorSlot == ArmorSlot.Helmet
+                        ? _inventory.Helmet == null
+                        : _inventory.Chest == null);
                 case ItemType.Consumable:
                     return _inventory.GetTotal(item) < item.MaxStack;
                 case ItemType.Ammo:
@@ -541,6 +547,20 @@ namespace SurvivalGame.Bots
                 default:
                     return false;
             }
+        }
+
+        private bool HasLightWeapon()
+        {
+            for (int slot = LoadoutSlots.MeleeA; slot <= LoadoutSlots.MeleeB; slot++)
+            {
+                ItemDefinition held = _inventory.GetItem(slot);
+                if (held != null && held.Type == ItemType.Weapon && held.WeaponType.CanDualWield())
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static bool IsStillThere(IInteractable loot)
@@ -560,6 +580,18 @@ namespace SurvivalGame.Bots
             {
                 ItemStack stack = _inventory.GetPouchStack(i);
                 ItemDefinition item = _inventory.Database.Get(stack.ItemId);
+
+                // Armor is just put on, over nothing or over a worse piece.
+                if (item != null && item.IsArmor)
+                {
+                    bool isFree = item.ArmorSlot == ArmorSlot.Helmet ? _inventory.Helmet == null : _inventory.Chest == null;
+                    if (isFree)
+                    {
+                        _inventory.EquipArmor(i);
+                        return;
+                    }
+                }
+
                 if (item == null || !item.CanBeEquipped)
                 {
                     continue;
@@ -577,6 +609,45 @@ namespace SurvivalGame.Bots
                         return;
                     }
                 }
+            }
+        }
+
+        // The melee slot to fight with. A valid pair wins, because selecting either slot wields both;
+        // otherwise the best single weapon, never going to a slot with nothing in it.
+        private int FindMeleeSlot()
+        {
+            ItemDefinition a = _inventory.GetItem(LoadoutSlots.MeleeA);
+            ItemDefinition b = _inventory.GetItem(LoadoutSlots.MeleeB);
+            bool hasA = a != null && a.Type == ItemType.Weapon;
+            bool hasB = b != null && b.Type == ItemType.Weapon;
+            if (hasA && hasB && WeaponTypeRules.IsValidPair(a.WeaponType, b.WeaponType))
+            {
+                return LoadoutSlots.MeleeA;
+            }
+
+            if (hasA && hasB)
+            {
+                return MeleeScore(a.WeaponType) >= MeleeScore(b.WeaponType) ? LoadoutSlots.MeleeA : LoadoutSlots.MeleeB;
+            }
+
+            return hasA ? LoadoutSlots.MeleeA : hasB ? LoadoutSlots.MeleeB : -1;
+        }
+
+        // Bots like the sword and the reach of a spear best, and a lone dagger least.
+        private static int MeleeScore(WeaponType type)
+        {
+            switch (type)
+            {
+                case WeaponType.Sword:
+                    return 5;
+                case WeaponType.Spear:
+                    return 4;
+                case WeaponType.Staff:
+                    return 3;
+                case WeaponType.ShortSword:
+                    return 2;
+                default:
+                    return 1;
             }
         }
 

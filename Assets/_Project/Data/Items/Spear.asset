@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d43de3124102564e98a5e4fcb496c14, type: 3}
+  m_Name: Spear
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Inventory.ItemDefinition
+  _displayName: Spear
+  _description: 'Two hands. Longest reach, thrust attacks. Does half damage up close (under 1.5 m).'
+  _color: {r: 0.65, g: 0.78, b: 0.55, a: 1}
+  _icon: {fileID: 21300000, guid: d64b814a1ed66e1fb8e968b88bacf5ff, type: 3}
+  _model: {fileID: 0}
+  _type: 0
+  _maxStack: 1
+  _weaponType: 6
+  _meleeWeapon: {fileID: 11400000, guid: 1118e208d65fab0e130008d812b5fb26, type: 2}
+  _armorSlot: 0
+  _damageReduction: 0
+  _wornShape: []
+  _healAmount: 0
+  _healDuration: 3

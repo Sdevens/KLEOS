@@ -39,6 +39,10 @@ namespace SurvivalGame.Inventory
         private readonly NetworkList<ItemStack> _pouch = new NetworkList<ItemStack>(
             null, NetworkVariableReadPermission.Owner);
 
+        // Worn armor is seen by everyone, so other players can see the helmet and chest piece.
+        private readonly NetworkVariable<ushort> _helmetId = new NetworkVariable<ushort>();
+        private readonly NetworkVariable<ushort> _chestId = new NetworkVariable<ushort>();
+
         private LatestNetworkTransform _networkTransform;
         private IWeaponSwitchBlocker[] _blockers;
 
@@ -60,6 +64,23 @@ namespace SurvivalGame.Inventory
         public int AxeSlot => _hotbarSize;
 
         public ItemDefinition AxeItem => _axeItem;
+
+        /// <summary>The helmet being worn, or null.</summary>
+        public ItemDefinition Helmet => _database.Get(_helmetId.Value);
+
+        /// <summary>The chest piece being worn, or null.</summary>
+        public ItemDefinition Chest => _database.Get(_chestId.Value);
+
+        /// <summary>Fraction of damage the worn armor removes, from 0 to 1.</summary>
+        public float ArmorReduction
+        {
+            get
+            {
+                float total = (Helmet != null ? Helmet.DamageReduction : 0f) +
+                    (Chest != null ? Chest.DamageReduction : 0f);
+                return Mathf.Clamp(total, 0f, 0.9f);
+            }
+        }
         public ItemPickup PickupPrefab => _pickupPrefab;
         public Vector3 Position => _networkTransform.LatestPosition;
 
@@ -85,6 +106,8 @@ namespace SurvivalGame.Inventory
 
             _hotbar.OnListChanged += HandleListChanged;
             _pouch.OnListChanged += HandleListChanged;
+            _helmetId.OnValueChanged += HandleArmorChanged;
+            _chestId.OnValueChanged += HandleArmorChanged;
             ActivePlayers.Add(this);
             if (GetComponent<PlayerIdentity>().IsLocalHuman)
             {
@@ -96,6 +119,8 @@ namespace SurvivalGame.Inventory
         {
             _hotbar.OnListChanged -= HandleListChanged;
             _pouch.OnListChanged -= HandleListChanged;
+            _helmetId.OnValueChanged -= HandleArmorChanged;
+            _chestId.OnValueChanged -= HandleArmorChanged;
             ActivePlayers.Remove(this);
             if (Local == this)
             {
@@ -295,6 +320,17 @@ namespace SurvivalGame.Inventory
                 }
             }
 
+            // Worn armor drops too.
+            if (_helmetId.Value != 0)
+            {
+                taken.Add(new ItemStack(_helmetId.Value, 1));
+            }
+
+            if (_chestId.Value != 0)
+            {
+                taken.Add(new ItemStack(_chestId.Value, 1));
+            }
+
             Clear();
             return taken;
         }
@@ -329,7 +365,58 @@ namespace SurvivalGame.Inventory
             return empty;
         }
 
+        /// <summary>Host only: takes a weapon out of its loadout slot for good, for example when thrown.</summary>
+        public ItemDefinition TakeWeaponFromSlot(int slot)
+        {
+            ItemDefinition item = GetItem(slot);
+            if (!IsServer || item == null || item.Type != ItemType.Weapon || !TryRemoveFromSlot(slot, 1))
+            {
+                return null;
+            }
+
+            return item;
+        }
+
         // ---------- Requests from the owner ----------
+
+        /// <summary>Owner only: wears an armor piece from the pouch. Whatever was worn there goes back.</summary>
+        public void EquipArmor(int pouchIndex)
+        {
+            ItemStack stack = GetPouchStack(pouchIndex);
+            if (IsOwner && !stack.IsEmpty && _database.Get(stack.ItemId).IsArmor)
+            {
+                EquipArmorRpc((ushort)pouchIndex, stack.ItemId);
+            }
+        }
+
+        /// <summary>Owner only: takes a worn armor piece off and puts it in the pouch.</summary>
+        public void RemoveArmor(ArmorSlot slot)
+        {
+            if (IsOwner && slot != ArmorSlot.None)
+            {
+                RemoveArmorRpc(slot);
+            }
+        }
+
+        /// <summary>Host only: wears an armor piece straight away, for bots and the developer tools.</summary>
+        public bool WearArmor(ItemDefinition item)
+        {
+            if (!IsServer || item == null || !item.IsArmor)
+            {
+                return false;
+            }
+
+            ushort id = _database.GetId(item);
+            NetworkVariable<ushort> worn = item.ArmorSlot == ArmorSlot.Helmet ? _helmetId : _chestId;
+            if (worn.Value != 0)
+            {
+                AddToPouch(worn.Value, 1);
+            }
+
+            worn.Value = id;
+            Changed?.Invoke();
+            return true;
+        }
 
         /// <summary>Owner only: drops some or all of a loadout slot into the world.</summary>
         public void Drop(int slot, int count)
@@ -376,6 +463,41 @@ namespace SurvivalGame.Inventory
             if (IsOwner && from != to && !GetSlot(from).IsEmpty && count > 0)
             {
                 MoveRpc((byte)from, (byte)to);
+            }
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        private void EquipArmorRpc(ushort index, ushort id)
+        {
+            // The list may have changed since the owner clicked, so check it is the same item.
+            if (IsLocked || IsBusy() || index >= _pouch.Count || _pouch[index].ItemId != id)
+            {
+                return;
+            }
+
+            ItemDefinition item = _database.Get(id);
+            if (item == null || !item.IsArmor)
+            {
+                return;
+            }
+
+            TakeFromPouch(index, 1);
+            WearArmor(item);
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        private void RemoveArmorRpc(ArmorSlot slot)
+        {
+            if (IsLocked || IsBusy())
+            {
+                return;
+            }
+
+            NetworkVariable<ushort> worn = slot == ArmorSlot.Helmet ? _helmetId : _chestId;
+            if (slot != ArmorSlot.None && worn.Value != 0)
+            {
+                AddToPouch(worn.Value, 1);
+                worn.Value = 0;
             }
         }
 
@@ -531,6 +653,8 @@ namespace SurvivalGame.Inventory
             }
 
             _pouch.Clear();
+            _helmetId.Value = 0;
+            _chestId.Value = 0;
         }
 
         // Host only: removes some of one pouch entry, and the entry itself when it runs out.
@@ -556,7 +680,7 @@ namespace SurvivalGame.Inventory
                 return 0;
             }
 
-            if (item.Type == ItemType.Weapon)
+            if (item.Type == ItemType.Weapon || item.Type == ItemType.Armor)
             {
                 for (int i = 0; i < count; i++)
                 {
@@ -590,6 +714,11 @@ namespace SurvivalGame.Inventory
         }
 
         private void HandleListChanged(NetworkListEvent<ItemStack> change)
+        {
+            Changed?.Invoke();
+        }
+
+        private void HandleArmorChanged(ushort previous, ushort current)
         {
             Changed?.Invoke();
         }

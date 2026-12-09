@@ -1,3 +1,4 @@
+using SurvivalGame.Combat;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -84,6 +85,27 @@ namespace SurvivalGame.Inventory
             if (item.Model != null)
             {
                 Instantiate(item.Model, _modelAnchor);
+            }
+            else
+            {
+                // Gray-box items have no prefab: build them from their shape data.
+                Transform model = WeaponModelBuilder.BuildItem(item, _modelAnchor);
+                if (model != null)
+                {
+                    if (item.Type == ItemType.Weapon)
+                    {
+                        // Lie the weapon on its side, centred, like a pickup.
+                        float length = item.MeleeWeapon != null ? item.MeleeWeapon.BladeLength : 1f;
+                        model.localRotation = Quaternion.Euler(-90f, 0f, 0f);
+                        model.localPosition = Vector3.up * (-length * 0.5f * 0.6f);
+                        model.localScale = Vector3.one * 0.6f;
+                    }
+                    else
+                    {
+                        model.localScale = Vector3.one * 0.35f;
+                        model.localPosition = new Vector3(0f, -item.WornShapeCenterY() * 0.35f, 0f);
+                    }
+                }
             }
         }
 

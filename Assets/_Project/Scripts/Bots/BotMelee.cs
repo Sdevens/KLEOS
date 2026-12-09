@@ -1,5 +1,6 @@
 using SurvivalGame.AI;
 using SurvivalGame.Combat;
+using SurvivalGame.Inventory;
 using SurvivalGame.Player;
 using SurvivalGame.SurvivalStats;
 using UnityEngine;
@@ -27,13 +28,23 @@ namespace SurvivalGame.Bots
         }
 
         [Header("Ranges (meters)")]
-        [Tooltip("Swings when the enemy is this close.")]
-        [SerializeField, Min(0.5f)] private float _swingRange = 2.1f;
-        [Tooltip("Tries to stay about this far away.")]
-        [SerializeField, Min(0.5f)] private float _preferredRange = 1.6f;
+        [Tooltip("Swings when the enemy is within the weapon's reach plus this much.")]
+        [SerializeField, Min(0f)] private float _swingMargin = 0.9f;
+        [Tooltip("Tries to stay at this fraction of the swing range.")]
+        [SerializeField, Range(0.3f, 1f)] private float _preferredFraction = 0.75f;
         [SerializeField, Min(0f)] private float _sprintBeyond = 5f;
         [Tooltip("How close an enemy's swing must be to bother defending.")]
         [SerializeField, Min(0f)] private float _threatRange = 3.5f;
+
+        [Header("Moves")]
+        [Tooltip("Chance per decision to kick a blocking enemy. Scaled by the difficulty's parry chance.")]
+        [SerializeField, Range(0f, 1f)] private float _kickChance = 0.5f;
+        [Tooltip("Chance to feint a swing in its windup. Scaled by the difficulty's parry chance.")]
+        [SerializeField, Range(0f, 1f)] private float _feintChance = 0.25f;
+        [Tooltip("Throws a dagger at an enemy between these distances, when it has one to spare.")]
+        [SerializeField, Min(0f)] private float _throwMinRange = 4f;
+        [SerializeField, Min(0f)] private float _throwMaxRange = 11f;
+        [SerializeField, Min(0f)] private float _throwCooldown = 4f;
 
         [Header("Habits")]
         [Tooltip("Below this fraction of stamina it backs off instead of attacking.")]
@@ -46,8 +57,13 @@ namespace SurvivalGame.Bots
         private PlayerCombatInput _input;
         private Stamina _stamina;
         private BotBody _body;
+        private DaggerThrow _throw;
+        private PlayerHotbar _hotbar;
 
         private HitTarget _enemy;
+        private float _nextThrow;
+        private float _nextKick;
+        private bool _feintDecided;
         private Defence _defence;
         private float _defendAt;
         private float _defendUntil;
@@ -65,7 +81,14 @@ namespace SurvivalGame.Bots
             _input = GetComponent<PlayerCombatInput>();
             _stamina = GetComponent<Stamina>();
             _body = GetComponent<BotBody>();
+            _throw = GetComponent<DaggerThrow>();
+            _hotbar = GetComponent<PlayerHotbar>();
         }
+
+        // How close counts as swinging distance depends on the weapon: a spear reaches further than a dagger.
+        private float SwingRange => _combat.Weapon.BladeLength + _swingMargin;
+
+        private float PreferredRange => SwingRange * _preferredFraction;
 
         /// <summary>Lets go of any held swing or block.</summary>
         public void Stop()
@@ -95,6 +118,12 @@ namespace SurvivalGame.Bots
             WatchForSwings(skill, distance);
 
             if (UpdateDefence())
+            {
+                MoveAround(offset, distance, false);
+                return;
+            }
+
+            if (UpdateMoves(skill, distance, aimError))
             {
                 MoveAround(offset, distance, false);
                 return;
@@ -221,6 +250,58 @@ namespace SurvivalGame.Bots
             return true;
         }
 
+        // Kick a blocking enemy, throw a spare dagger from a distance, and sometimes feint a swing.
+        // Returns true when it pressed one of those buttons this frame.
+        private bool UpdateMoves(BotSkill skill, float distance, float aimError)
+        {
+            // Feint: change its mind while the swing is still winding up.
+            if (_combat.Action == CombatAction.Attacking && _combat.Elapsed < _combat.CurrentAttack.Windup * 0.8f)
+            {
+                if (!_feintDecided)
+                {
+                    _feintDecided = true;
+                    if (Random.value < _feintChance * skill.ParryChance * 2f)
+                    {
+                        _controls.Feint.Tap();
+                        _nextAttack = Time.time + 0.25f;
+                        return true;
+                    }
+                }
+            }
+            else
+            {
+                _feintDecided = false;
+            }
+
+            if (_combat.Action != CombatAction.Idle || aimError > 25f)
+            {
+                return false;
+            }
+
+            // Kick someone hiding behind a block.
+            if (Time.time >= _nextKick && distance <= 1.7f && _stamina.Normalized > _tiredStamina &&
+                _enemy is PlayerHitTarget player && player.Combat.Action == CombatAction.Blocking)
+            {
+                _nextKick = Time.time + 1.5f;
+                if (Random.value < _kickChance * Mathf.Max(0.3f, skill.ParryChance * 2f))
+                {
+                    _controls.Kick.Tap();
+                    return true;
+                }
+            }
+
+            // Throw a dagger from a distance, but only when it wields a pair and so keeps something to fight with.
+            if (Time.time >= _nextThrow && _throw != null && _hotbar.IsDualWielding && _combat.Weapon.CanThrow && _throw.HasThrowable &&
+                distance >= _throwMinRange && distance <= _throwMaxRange && _stamina.Normalized > _tiredStamina)
+            {
+                _nextThrow = Time.time + _throwCooldown * Random.Range(0.8f, 1.4f);
+                _controls.Throw.Tap();
+                return true;
+            }
+
+            return false;
+        }
+
         private void UpdateAttack(BotSkill skill, float distance, float aimError)
         {
             _controls.Block.Hold(false);
@@ -228,7 +309,7 @@ namespace SurvivalGame.Bots
             if (_chargeUntil > 0f)
             {
                 // Letting go swings the heavy attack.
-                bool release = Time.time >= _chargeUntil && distance <= _swingRange + 0.4f;
+                bool release = Time.time >= _chargeUntil && distance <= SwingRange + 0.4f;
                 if (release || Time.time >= _chargeUntil + 1.2f)
                 {
                     _chargeUntil = 0f;
@@ -243,7 +324,7 @@ namespace SurvivalGame.Bots
                 return;
             }
 
-            if (Time.time < _nextAttack || distance > _swingRange || aimError > 35f ||
+            if (Time.time < _nextAttack || distance > SwingRange || aimError > 35f ||
                 _combat.Action != CombatAction.Idle && _combat.Action != CombatAction.Attacking ||
                 _stamina.Normalized < _tiredStamina)
             {
@@ -264,7 +345,7 @@ namespace SurvivalGame.Bots
 
         private void MoveAround(Vector3 offset, float distance, bool sprint)
         {
-            if (distance > _swingRange)
+            if (distance > SwingRange)
             {
                 _body.MoveTo(_enemy.LatestPosition, sprint);
                 return;
@@ -278,11 +359,11 @@ namespace SurvivalGame.Bots
 
             Vector3 toEnemy = offset.normalized;
             Vector3 direction = Vector3.Cross(Vector3.up, toEnemy) * (_strafeSign * 0.7f);
-            if (_stamina.Normalized < _tiredStamina || distance < _preferredRange * 0.7f)
+            if (_stamina.Normalized < _tiredStamina || distance < PreferredRange * 0.7f)
             {
                 direction -= toEnemy;
             }
-            else if (distance > _preferredRange)
+            else if (distance > PreferredRange)
             {
                 direction += toEnemy;
             }

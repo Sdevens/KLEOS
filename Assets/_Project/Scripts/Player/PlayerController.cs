@@ -128,6 +128,12 @@ namespace SurvivalGame.Player
             _verticalVelocity = GetLaunchSpeed(height);
         }
 
+        /// <summary>Owner only: drives the player downward fast, for a plunge attack.</summary>
+        public void Slam(float speed)
+        {
+            _verticalVelocity = Mathf.Min(_verticalVelocity, -speed);
+        }
+
         /// <summary>How long a jump of this height lasts on flat ground, in seconds.</summary>
         public float GetAirTime(float height)
         {

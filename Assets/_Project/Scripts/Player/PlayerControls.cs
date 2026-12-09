@@ -36,6 +36,15 @@ namespace SurvivalGame.Player
         public ControlButton Block { get; } = new ControlButton();
 
         public ControlButton Dodge { get; } = new ControlButton();
+
+        /// <summary>F: kick. Breaks blocks and staggers, whatever is in hand.</summary>
+        public ControlButton Kick { get; } = new ControlButton();
+
+        /// <summary>V: cancels a swing or charge that has not landed yet.</summary>
+        public ControlButton Feint { get; } = new ControlButton();
+
+        /// <summary>Middle mouse: throws a dagger.</summary>
+        public ControlButton Throw { get; } = new ControlButton();
         public ControlButton Interact { get; } = new ControlButton();
 
         /// <summary>G: drops the item in hand.</summary>
@@ -83,6 +92,9 @@ namespace SurvivalGame.Player
             Attack.Bind(_inputActions.FindAction("Player/Attack", true));
             Block.Bind(_inputActions.FindAction("Player/Block", true));
             Dodge.Bind(_inputActions.FindAction("Player/Dodge", true));
+            Kick.Bind(_inputActions.FindAction("Player/Kick", true));
+            Feint.Bind(_inputActions.FindAction("Player/Feint", true));
+            Throw.Bind(_inputActions.FindAction("Player/Throw", true));
             Interact.Bind(_inputActions.FindAction("Player/Interact", true));
             DropItem.Bind(_inputActions.FindAction("Player/DropItem", true));
         }
@@ -104,6 +116,9 @@ namespace SurvivalGame.Player
             Attack.Unbind();
             Block.Unbind();
             Dodge.Unbind();
+            Kick.Unbind();
+            Feint.Unbind();
+            Throw.Unbind();
             Interact.Unbind();
             DropItem.Unbind();
         }

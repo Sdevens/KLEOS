@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d43de3124102564e98a5e4fcb496c14, type: 3}
+  m_Name: Dagger
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Inventory.ItemDefinition
+  _displayName: Dagger
+  _description: 'Fastest and shortest. Hits harder from behind. Dual wield it with a short sword or another dagger. Middle mouse throws one.'
+  _color: {r: 0.75, g: 0.82, b: 0.95, a: 1}
+  _icon: {fileID: 21300000, guid: 84ea74b889a5e367563a50ca144e80a7, type: 3}
+  _model: {fileID: 0}
+  _type: 0
+  _maxStack: 1
+  _weaponType: 4
+  _meleeWeapon: {fileID: 11400000, guid: fe6db737a99b9d7d6cb2a38a5765d8fd, type: 2}
+  _armorSlot: 0
+  _damageReduction: 0
+  _wornShape: []
+  _healAmount: 0
+  _healDuration: 3

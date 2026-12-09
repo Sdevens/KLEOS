@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d43de3124102564e98a5e4fcb496c14, type: 3}
+  m_Name: ShortSword
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Inventory.ItemDefinition
+  _displayName: Short Sword
+  _description: 'One hand, fast and balanced. Pairs with a dagger or another short sword.'
+  _color: {r: 0.7, g: 0.75, b: 0.82, a: 1}
+  _icon: {fileID: 21300000, guid: dd72911dcb49e2f75624616f4892c711, type: 3}
+  _model: {fileID: 0}
+  _type: 0
+  _maxStack: 1
+  _weaponType: 5
+  _meleeWeapon: {fileID: 11400000, guid: 6942883f8f9f9ea6d5175670869b2b91, type: 2}
+  _armorSlot: 0
+  _damageReduction: 0
+  _wornShape: []
+  _healAmount: 0
+  _healDuration: 3

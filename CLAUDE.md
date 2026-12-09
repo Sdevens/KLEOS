@@ -92,3 +92,13 @@ Two slots in, one result out. Recipes always visible.
 ## Git and communication
 - Commit to Git after each working feature with a clear message.
 - Explain changes to me in plain language; I'm learning Unity as we go.
+
+## Weapons, dual wield and armor (built)
+- Every weapon is a `MeleeWeapon` ScriptableObject (`Data/Weapons`): swing speed, arc width, reach (`_bladeLength`), block strength/angle, backstab, close-range rule, switch time, holster pose, gray-box shape, and the attack list (light combo, heavy, running charge, chop, plunge, low sweep, kick, throw). Each attack has damage, stamina, knockback, hit reaction, timing, poses, and optional `_clip`/`_animationState` so real animations can replace placeholders without code changes.
+- Weapons: Dagger (fastest, shortest, x2 from behind, middle mouse throws it; it lands as a pickup), Short Sword (fast, balanced), Sword (best one-hand block), Spear (two hands, longest reach, half damage under 1.5 m, charged thrust knocks down), Staff (two hands, big knockback).
+- Movement attacks are automatic: attacking in the air = plunge, attacking while crouched = low sweep. Extra keys: **F kick, V feint, middle mouse dagger throw**. Q, G, T, R and I stay reserved.
+- Dual wield: `Data/Weapons/WeaponPairTable` lists the allowed pairs (dagger+dagger, short sword+dagger, short sword+short sword). If loadout slots 1 and 2 hold a valid pair, selecting either wields both with that pair's moveset. Two-handed weapons never pair. Bots pick pairs too (`BotBrain.FindMeleeSlot`).
+- Equip/stow: `WeaponSwitcher` plays stow then draw using each weapon's `_switchTime` (0.4-0.6 s). It is time-based, so taking a hit does not interrupt it. While switching, attacks are blocked (dodge is allowed).
+- `WeaponBelt` shows stowed weapons on the body for everyone (`PlayerHotbar` shares a `WeaponLoadoutView`); `PlayerAttire` builds the tunic, belt, pouch and cloak. Models are built from `WeaponShapePart` data by `WeaponModelBuilder`.
+- Armor (`ItemType.Armor`, `ArmorSlot` Helmet/Chest): Leather Helmet -10% and Leather Chestplate -20% damage taken (additive, host-applied in `PlayerHitTarget`). Drag from the pouch onto the Helmet/Chest square in the inventory; drag back to the pouch to remove. Shown on the character.
+- Bots do not use plunge or low sweep yet.

@@ -1,4 +1,5 @@
 using System;
+using SurvivalGame.Inventory;
 using SurvivalGame.Player;
 using SurvivalGame.SurvivalStats;
 using Unity.Netcode;
@@ -20,13 +21,7 @@ namespace SurvivalGame.Combat
         [Tooltip("Arrows stuck in this player move with this, so they fall and flip with the body.")]
         [SerializeField] private Transform _model;
 
-        [Header("Block")]
-        [Tooltip("Fraction of damage and knockback a block removes. 0.7 is 70%.")]
-        [SerializeField, Range(0f, 1f)] private float _blockReduction = 0.7f;
-        [Tooltip("Stamina lost for each hit blocked. With less than this left, the block breaks.")]
-        [SerializeField, Min(0f)] private float _blockHitCost = 15f;
-        [Tooltip("Width of the area a block covers in front of the player, in degrees.")]
-        [SerializeField, Range(0f, 360f)] private float _blockAngle = 150f;
+        [Header("Block (how good it is depends on the weapon, see its Block settings)")]
         [Tooltip("How long a player is stunned when their block is broken, in seconds.")]
         [SerializeField, Min(0f)] private float _guardBreakStagger = 0.6f;
 
@@ -39,6 +34,7 @@ namespace SurvivalGame.Combat
         private Stamina _stamina;
         private Health _health;
         private HitFlash _flash;
+        private PlayerInventory _inventory;
         private float _protectedUntil = float.NegativeInfinity;
 
         /// <summary>Raised on every computer when this player is hit, blocks or parries.</summary>
@@ -64,6 +60,7 @@ namespace SurvivalGame.Combat
             _stamina = GetComponent<Stamina>();
             _health = GetComponent<Health>();
             _flash = GetComponent<HitFlash>();
+            _inventory = GetComponent<PlayerInventory>();
         }
 
         /// <summary>
@@ -89,8 +86,11 @@ namespace SurvivalGame.Combat
                 return outcome;
             }
 
-            float taken = outcome == HitOutcome.Blocked ? 1f - _blockReduction : 1f;
-            damageDealt = hit.Damage * taken;
+            // The weapon in hand decides how much a block takes away.
+            float taken = outcome == HitOutcome.Blocked ? 1f - _combat.Weapon.BlockReduction : 1f;
+
+            // Worn armor takes a share off whatever damage is left, whether it came from a player, a mob or an arrow.
+            damageDealt = hit.Damage * taken * (1f - _inventory.ArmorReduction);
             _health.ApplyDamage(damageDealt);
             PushRpc(hit.Direction * (hit.Knockback * taken));
 
@@ -133,7 +133,7 @@ namespace SurvivalGame.Combat
         private bool IsBlocking(in HitInfo hit)
         {
             return _combat.Action == CombatAction.Blocking &&
-                Vector3.Angle(LatestRotation * Vector3.forward, -hit.Direction) <= _blockAngle * 0.5f;
+                Vector3.Angle(LatestRotation * Vector3.forward, -hit.Direction) <= _combat.Weapon.BlockAngle * 0.5f;
         }
 
         private HitOutcome ResolveDefense(in HitInfo hit)
@@ -148,7 +148,7 @@ namespace SurvivalGame.Combat
                 return HitOutcome.Parried;
             }
 
-            if (!hit.BreaksBlock && _stamina.TrySpend(_blockHitCost))
+            if (!hit.BreaksBlock && _stamina.TrySpend(_combat.Weapon.BlockHitCost))
             {
                 return HitOutcome.Blocked;
             }

@@ -47,29 +47,51 @@ namespace SurvivalGame.Combat
             for (int step = 0; step <= steps; step++)
             {
                 float t = Mathf.Lerp(from, to, (float)step / steps);
-                GetBlade(weapon, attack, t, feet, facing, out Vector3 hand, out Vector3 tip);
 
-                foreach (HitTarget target in HitTarget.All)
+                // A dual-wield attack with both hands has two blades to check.
+                for (int blade = 0; blade < attack.BladeCount; blade++)
                 {
-                    if (target != _self && !alreadyHit.Contains(target) &&
-                        Touches(target, rewind, feet, hand, tip, weapon.BladeRadius))
+                    GetBlade(weapon, attack, t, feet, facing, blade, out Vector3 hand, out Vector3 tip);
+
+                    foreach (HitTarget target in HitTarget.All)
                     {
-                        alreadyHit.Add(target);
-                        newHits.Add(target);
+                        if (target != _self && !alreadyHit.Contains(target) &&
+                            Touches(target, rewind, feet, hand, tip, weapon.BladeRadius))
+                        {
+                            alreadyHit.Add(target);
+                            newHits.Add(target);
+                        }
                     }
                 }
             }
         }
 
-        /// <summary>Where the blade is at one moment of a swing, from 0 (start) to 1 (end).</summary>
+        /// <summary>
+        /// Where a blade is at one moment of a swing, from 0 (start) to 1 (end). Blade 0 is the
+        /// swing as authored; blade 1 is the off hand mirroring it, for two-handed dual-wield attacks.
+        /// </summary>
+        public void GetBlade(MeleeWeapon weapon, AttackDefinition attack, float t, Vector3 feet, Quaternion facing,
+            int blade, out Vector3 hand, out Vector3 tip)
+        {
+            SwordPose pose = SwordPose.Lerp(attack.SwingStart, attack.SwingEnd, t);
+            if (blade == 1)
+            {
+                pose = pose.Mirrored();
+            }
+
+            pose.HandPosition.y *= _controller.HeightFraction;
+
+            bool isOffBlade = blade == 1 || attack.Hand == AttackHand.Off;
+            hand = feet + facing * pose.HandPosition;
+            tip = hand + facing * Quaternion.Euler(pose.BladeAngles) * Vector3.forward *
+                weapon.GetReach(attack, isOffBlade);
+        }
+
+        /// <summary>Where the main blade is at one moment of a swing.</summary>
         public void GetBlade(MeleeWeapon weapon, AttackDefinition attack, float t, Vector3 feet, Quaternion facing,
             out Vector3 hand, out Vector3 tip)
         {
-            SwordPose pose = SwordPose.Lerp(attack.SwingStart, attack.SwingEnd, t);
-            pose.HandPosition.y *= _controller.HeightFraction;
-
-            hand = feet + facing * pose.HandPosition;
-            tip = hand + facing * Quaternion.Euler(pose.BladeAngles) * Vector3.forward * weapon.BladeLength;
+            GetBlade(weapon, attack, t, feet, facing, 0, out hand, out tip);
         }
 
         private bool Touches(HitTarget target, float rewind, Vector3 feet, Vector3 hand, Vector3 tip,

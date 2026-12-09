@@ -21,6 +21,14 @@ namespace SurvivalGame.Combat
             BladeAngles = bladeAngles;
         }
 
+        /// <summary>The same pose on the other side of the body, for the off hand.</summary>
+        public SwordPose Mirrored()
+        {
+            return new SwordPose(
+                new Vector3(-HandPosition.x, HandPosition.y, HandPosition.z),
+                new Vector3(BladeAngles.x, -BladeAngles.y, -BladeAngles.z));
+        }
+
         public static SwordPose Lerp(SwordPose from, SwordPose to, float t)
         {
             return new SwordPose(

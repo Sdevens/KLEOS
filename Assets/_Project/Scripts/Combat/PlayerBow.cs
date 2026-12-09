@@ -134,7 +134,7 @@ namespace SurvivalGame.Combat
         }
 
         private bool CanUseBow => _hotbar.Current == WeaponType.Bow && !_health.IsDead &&
-            _combat.Action == CombatAction.Idle && !IsEnemyTooClose;
+            _combat.Action == CombatAction.Idle && !IsEnemyTooClose && !_combat.IsSwitchingWeapons;
 
         /// <summary>
         /// A living enemy is within the close range and in front of you, so the bow can't be drawn.

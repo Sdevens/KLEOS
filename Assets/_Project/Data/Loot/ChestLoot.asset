@@ -52,3 +52,27 @@ MonoBehaviour:
     _chance: 0.15
     _minCount: 1
     _maxCount: 1
+  - _item: {fileID: 11400000, guid: edb568c14100656e5926ba63c4a54d04, type: 2}
+    _chance: 0.25
+    _minCount: 1
+    _maxCount: 1
+  - _item: {fileID: 11400000, guid: ad9cdefac2c804d72bcc1256a6c63bf7, type: 2}
+    _chance: 0.2
+    _minCount: 1
+    _maxCount: 1
+  - _item: {fileID: 11400000, guid: 50990a3a384c19e028a83883d62aaba8, type: 2}
+    _chance: 0.14
+    _minCount: 1
+    _maxCount: 1
+  - _item: {fileID: 11400000, guid: 64508053073a98eb9d71206aba81fdb8, type: 2}
+    _chance: 0.14
+    _minCount: 1
+    _maxCount: 1
+  - _item: {fileID: 11400000, guid: ff9be379833f35618fd0ee6e4b19532d, type: 2}
+    _chance: 0.22
+    _minCount: 1
+    _maxCount: 1
+  - _item: {fileID: 11400000, guid: e7dd70bdf91a0958a170f68ad799c72d, type: 2}
+    _chance: 0.18
+    _minCount: 1
+    _maxCount: 1

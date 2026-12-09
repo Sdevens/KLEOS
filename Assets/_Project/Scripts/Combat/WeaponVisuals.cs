@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using SurvivalGame.Inventory;
 using SurvivalGame.Player;
 using UnityEngine;
@@ -5,17 +6,19 @@ using UnityEngine;
 namespace SurvivalGame.Combat
 {
     /// <summary>
-    /// Shows the weapon a player is holding and animates the bow: carried low while moving, raised
-    /// when drawing or aiming, limbs bending as the string comes back and a kick on release.
-    /// Looks only.
+    /// Shows what a player holds. Melee weapons are gray-box models built from each weapon's shape
+    /// data, one in each hand when dual wielding (<see cref="PlayerVisuals"/> moves them). It also
+    /// animates the bow: carried low while moving, raised when drawing or aiming, limbs bending as
+    /// the string comes back and a kick on release. Looks only.
     /// </summary>
     [RequireComponent(typeof(PlayerHotbar))]
     [RequireComponent(typeof(PlayerBow))]
     [RequireComponent(typeof(PlayerController))]
     [RequireComponent(typeof(WeaponMotion))]
+    [RequireComponent(typeof(WeaponSwitcher))]
     public class WeaponVisuals : MonoBehaviour
     {
-        [Tooltip("The held melee weapon. The sword and axe models are both under it.")]
+        [Tooltip("The main hand's weapon holder. The old hand-made sword and axe models under it are switched off; models are built from weapon data now.")]
         [SerializeField] private GameObject _sword;
         [SerializeField] private GameObject _swordModel;
         [SerializeField] private GameObject _axeModel;
@@ -55,6 +58,16 @@ namespace SurvivalGame.Combat
         [Tooltip("How far the loose string shakes, in meters.")]
         [SerializeField, Min(0f)] private float _stringShake = 0.07f;
 
+        private readonly List<Renderer> _bladeRenderers = new List<Renderer>();
+        private readonly List<Color> _bladeColors = new List<Color>();
+        private readonly List<Renderer> _scratch = new List<Renderer>();
+        private MaterialPropertyBlock _glow;
+        private Transform _offHand;
+        private ItemDefinition _shownMain;
+        private ItemDefinition _shownOff;
+        private Transform _mainModel;
+        private Transform _offModel;
+        private WeaponSwitcher _switcher;
         private PlayerHotbar _hotbar;
         private PlayerBow _playerBow;
         private PlayerCombat _combat;
@@ -64,8 +77,37 @@ namespace SurvivalGame.Combat
         private float _release;
         private float _bend;
 
+        /// <summary>The holder the main hand's weapon hangs on. Moved by PlayerVisuals.</summary>
+        public Transform MainHand => _sword.transform;
+
+        /// <summary>The holder for the off hand's weapon. Only active when dual wielding.</summary>
+        public Transform OffHand => _offHand;
+
+        private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+
+        /// <summary>Makes the main hand's blade glow, from 0 (not at all) to 1 (fully charged).</summary>
+        public void SetBladeGlow(float amount, Color glow)
+        {
+            for (int i = 0; i < _bladeRenderers.Count; i++)
+            {
+                if (_bladeRenderers[i] == null)
+                {
+                    continue;
+                }
+
+                _glow.SetColor(BaseColor, Color.Lerp(_bladeColors[i], glow, amount));
+                _bladeRenderers[i].SetPropertyBlock(_glow);
+            }
+        }
+
         private void Awake()
         {
+            _switcher = GetComponent<WeaponSwitcher>();
+            _glow = new MaterialPropertyBlock();
+            _offHand = new GameObject("Off Hand").transform;
+            _offHand.SetParent(_sword.transform.parent, false);
+            _swordModel.SetActive(false);
+            _axeModel.SetActive(false);
             _hotbar = GetComponent<PlayerHotbar>();
             _playerBow = GetComponent<PlayerBow>();
             _combat = GetComponent<PlayerCombat>();
@@ -90,11 +132,10 @@ namespace SurvivalGame.Combat
 
         private void LateUpdate()
         {
-            bool holdsBow = _hotbar.Current == WeaponType.Bow;
-            bool holdsAxe = _hotbar.Current == WeaponType.Axe;
-            _sword.SetActive(_hotbar.Current == WeaponType.Sword || holdsAxe);
-            _swordModel.SetActive(!holdsAxe);
-            _axeModel.SetActive(holdsAxe);
+            ShowMeleeModels();
+
+            // The bow comes out once the old weapon is away.
+            bool holdsBow = _hotbar.Current == WeaponType.Bow && _switcher.Phase != SwitchPhase.Stow;
             _bow.gameObject.SetActive(holdsBow);
             if (!holdsBow)
             {
@@ -112,6 +153,68 @@ namespace SurvivalGame.Combat
 
             PoseBow();
             PoseString();
+        }
+
+        // Builds a model for whatever is in each hand right now (the old weapon while it is being stowed).
+        private void ShowMeleeModels()
+        {
+            WeaponSwitcher.Loadout shown = _switcher.Displayed;
+            ItemDefinition main = IsMeleeItem(shown.Main) ? shown.Main : null;
+            ItemDefinition off = IsMeleeItem(shown.Off) ? shown.Off : null;
+
+            if (main != _shownMain || (main != null && _mainModel == null))
+            {
+                _shownMain = main;
+                RebuildMain(main);
+            }
+
+            if (off != _shownOff || (off != null && _offModel == null))
+            {
+                _shownOff = off;
+                if (_offModel != null)
+                {
+                    Destroy(_offModel.gameObject);
+                }
+
+                _offModel = off != null ? WeaponModelBuilder.BuildWeapon(off.MeleeWeapon, _offHand, null) : null;
+            }
+
+            _sword.SetActive(main != null);
+            _offHand.gameObject.SetActive(off != null);
+        }
+
+        private void RebuildMain(ItemDefinition main)
+        {
+            if (_mainModel != null)
+            {
+                Destroy(_mainModel.gameObject);
+            }
+
+            _bladeRenderers.Clear();
+            _bladeColors.Clear();
+            _scratch.Clear();
+            _mainModel = main != null ? WeaponModelBuilder.BuildWeapon(main.MeleeWeapon, _sword.transform, _scratch) : null;
+
+            // Remember each glowing piece's own colour so charging can fade back to it.
+            WeaponShapePart[] parts = main != null ? main.MeleeWeapon.Shape : null;
+            int blade = 0;
+            if (parts != null)
+            {
+                foreach (WeaponShapePart part in parts)
+                {
+                    if (part.IsBlade && blade < _scratch.Count)
+                    {
+                        _bladeRenderers.Add(_scratch[blade++]);
+                        _bladeColors.Add(part.Color);
+                    }
+                }
+            }
+        }
+
+        private static bool IsMeleeItem(ItemDefinition item)
+        {
+            return item != null && item.Type == ItemType.Weapon && item.WeaponType.IsMelee() &&
+                item.MeleeWeapon != null;
         }
 
         private void PoseBow()

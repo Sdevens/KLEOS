@@ -14,7 +14,9 @@ namespace SurvivalGame.UI
     /// The five loadout squares sit on top; below them is the pouch, a scrolling grid with room
     /// for everything picked up. Drag from the pouch onto a loadout square to equip it, drag a
     /// loadout item back onto the pouch to put it away, and drag out of the window to drop it.
-    /// Right-click a stack to split it, so a drag takes only part. The game keeps running behind it.
+    /// Right-click a stack to split it, so a drag takes only part. Armor goes on by dragging it from
+    /// the pouch onto the Helmet square (left of the loadout) or the Chest square (right of it), and
+    /// comes off by dragging it back onto the pouch. The game keeps running behind it.
     /// </summary>
     public class InventoryPanel : MonoBehaviour
     {
@@ -49,6 +51,10 @@ namespace SurvivalGame.UI
 
         private readonly List<InventorySlotView> _pouchSlots = new List<InventorySlotView>();
 
+        // The two armor squares are copies of the last loadout square, made when the screen starts.
+        private InventorySlotView _helmetSlot;
+        private InventorySlotView _chestSlot;
+
         private PlayerInventory _inventory;
         private PlayerHotbar _hotbar;
         private PlayerLook _look;
@@ -74,6 +80,22 @@ namespace SurvivalGame.UI
             {
                 _hotbarSlots[i].SetCaption(SlotCaptions[i]);
             }
+
+            _helmetSlot = MakeArmorSlot("Helmet", -270f);
+            _chestSlot = MakeArmorSlot("Chest", 270f);
+        }
+
+        // A smaller square beside the loadout row, for one piece of worn armor.
+        private InventorySlotView MakeArmorSlot(string caption, float x)
+        {
+            InventorySlotView source = _hotbarSlots[_hotbarSlots.Length - 1];
+            InventorySlotView slot = Instantiate(source, source.transform.parent);
+            slot.name = caption + " Slot";
+            RectTransform rect = (RectTransform)slot.transform;
+            rect.anchoredPosition = new Vector2(x, ((RectTransform)source.transform).anchoredPosition.y);
+            rect.sizeDelta = new Vector2(64f, 64f);
+            slot.SetCaption(caption);
+            return slot;
         }
 
         private void OnEnable()
@@ -93,6 +115,9 @@ namespace SurvivalGame.UI
             {
                 Listen(slot, true);
             }
+
+            Listen(_helmetSlot, true);
+            Listen(_chestSlot, true);
         }
 
         private void Start()
@@ -118,6 +143,9 @@ namespace SurvivalGame.UI
             {
                 Listen(slot, false);
             }
+
+            Listen(_helmetSlot, false);
+            Listen(_chestSlot, false);
         }
 
         private void Update()
@@ -238,6 +266,9 @@ namespace SurvivalGame.UI
                 _hotbarSlots[i].Show(_inventory.GetItem(i), _inventory.GetSlot(i).Count, i == _hotbar.SelectedSlot);
             }
 
+            _helmetSlot.Show(_inventory.Helmet, 1, false);
+            _chestSlot.Show(_inventory.Chest, 1, false);
+
             // One square per pouch entry; the squares are reused as the pouch grows and shrinks.
             int count = _inventory.PouchCount;
             while (_pouchSlots.Count < count)
@@ -346,11 +377,13 @@ namespace SurvivalGame.UI
                 _detailTitle.text = string.Empty;
                 _detailBody.text = _inventory.PouchCount == 0
                     ? "Your pouch is empty. Walk over items or press E to pick them up."
-                    : "Drag items from the pouch onto the loadout squares to equip them.";
+                    : "Drag items from the pouch onto the loadout squares to equip them. " +
+                    "Drag armor onto the Helmet or Chest square to wear it.";
                 return;
             }
 
-            SetDetails(item, $"{item.Type}   {_inventory.GetTotal(item)} carried\n{item.Description}");
+            string extra = item.IsArmor ? $"\nTakes {item.DamageReduction * 100f:0}% off damage you take." : string.Empty;
+            SetDetails(item, $"{item.Type}   {_inventory.GetTotal(item)} carried\n{item.Description}{extra}");
         }
 
         private void SetDetails(ItemDefinition item, string body)
@@ -415,6 +448,10 @@ namespace SurvivalGame.UI
             int fromLoadout = System.Array.IndexOf(_hotbarSlots, _dragged);
             int fromPouch = _pouchSlots.IndexOf(_dragged);
             int toLoadout = FindLoadoutSlotAt(point);
+            ArmorSlot fromArmor = _dragged == _helmetSlot ? ArmorSlot.Helmet
+                : _dragged == _chestSlot ? ArmorSlot.Chest : ArmorSlot.None;
+            ArmorSlot toArmor = _helmetSlot != null && Contains(_helmetSlot, point) ? ArmorSlot.Helmet
+                : _chestSlot != null && Contains(_chestSlot, point) ? ArmorSlot.Chest : ArmorSlot.None;
             bool inWindow = RectTransformUtility.RectangleContainsScreenPoint((RectTransform)_panel.transform, point);
 
             if (!inWindow)
@@ -430,6 +467,21 @@ namespace SurvivalGame.UI
                 }
 
                 FinishSplit();
+            }
+            else if (fromPouch >= 0 && toArmor != ArmorSlot.None)
+            {
+                // Only the right kind of armor goes on a square.
+                ItemDefinition item = _dragged.Item;
+                if (item != null && item.IsArmor && item.ArmorSlot == toArmor)
+                {
+                    _inventory.EquipArmor(fromPouch);
+                }
+
+                FinishSplit();
+            }
+            else if (fromArmor != ArmorSlot.None && RectTransformUtility.RectangleContainsScreenPoint(_pouchView, point))
+            {
+                _inventory.RemoveArmor(fromArmor);
             }
             else if (fromPouch >= 0 && toLoadout >= 0)
             {
@@ -448,6 +500,11 @@ namespace SurvivalGame.UI
             }
 
             StopDragging();
+        }
+
+        private static bool Contains(InventorySlotView slot, Vector2 point)
+        {
+            return RectTransformUtility.RectangleContainsScreenPoint((RectTransform)slot.transform, point);
         }
 
         private int FindLoadoutSlotAt(Vector2 point)

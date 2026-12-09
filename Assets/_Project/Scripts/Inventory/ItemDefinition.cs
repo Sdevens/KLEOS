@@ -1,3 +1,4 @@
+using SurvivalGame.Combat;
 using UnityEngine;
 
 namespace SurvivalGame.Inventory
@@ -23,6 +24,15 @@ namespace SurvivalGame.Inventory
 
         [Header("Weapons only")]
         [SerializeField] private WeaponType _weaponType = WeaponType.None;
+        [Tooltip("The weapon's stats and moveset. Melee weapons need one; the bow does not.")]
+        [SerializeField] private MeleeWeapon _meleeWeapon;
+
+        [Header("Armor only")]
+        [SerializeField] private ArmorSlot _armorSlot = ArmorSlot.None;
+        [Tooltip("Fraction of damage taken that this piece removes. 0.1 is 10%.")]
+        [SerializeField, Range(0f, 0.9f)] private float _damageReduction;
+        [Tooltip("Gray-box model worn on the body. Looks only.")]
+        [SerializeField] private WeaponShapePart[] _wornShape;
 
         [Header("Consumables only")]
         [Tooltip("Health restored in total.")]
@@ -38,6 +48,28 @@ namespace SurvivalGame.Inventory
         public ItemType Type => _type;
         public int MaxStack => _maxStack;
         public WeaponType WeaponType => _weaponType;
+        public MeleeWeapon MeleeWeapon => _meleeWeapon;
+        public ArmorSlot ArmorSlot => _armorSlot;
+        public float DamageReduction => _damageReduction;
+        public WeaponShapePart[] WornShape => _wornShape;
+        /// <summary>Average height of the worn shape, so a pickup can be centred on its anchor.</summary>
+        public float WornShapeCenterY()
+        {
+            if (_wornShape == null || _wornShape.Length == 0)
+            {
+                return 0f;
+            }
+
+            float total = 0f;
+            foreach (WeaponShapePart part in _wornShape)
+            {
+                total += part.Position.y;
+            }
+
+            return total / _wornShape.Length;
+        }
+
+        public bool IsArmor => _type == ItemType.Armor && _armorSlot != ArmorSlot.None;
         public float HealAmount => _healAmount;
         public float HealDuration => _healDuration;
 
@@ -63,12 +95,11 @@ namespace SurvivalGame.Inventory
 
             switch (_weaponType)
             {
-                case WeaponType.Sword:
-                    return slot == LoadoutSlots.MeleeA || slot == LoadoutSlots.MeleeB;
                 case WeaponType.Bow:
                     return slot == LoadoutSlots.Ranged;
                 default:
-                    return false;
+                    // Every melee weapon but the axe goes in slot 1 or 2.
+                    return _weaponType.IsLoadoutMelee() && (slot == LoadoutSlots.MeleeA || slot == LoadoutSlots.MeleeB);
             }
         }
     }

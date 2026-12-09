@@ -21,6 +21,9 @@ namespace SurvivalGame.Combat
         /// <summary>Blocks only: true if block was freshly pressed, rather than held down since earlier.</summary>
         public bool CanParry;
 
+        /// <summary>Idle only: cancels a swing in its windup, or a charge, instead of just lowering a block.</summary>
+        public bool Feint;
+
         /// <summary>Dodge direction in degrees, relative to where the player faces.</summary>
         public float Angle;
 
