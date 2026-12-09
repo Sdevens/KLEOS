@@ -6,9 +6,9 @@ using UnityEngine.InputSystem;
 namespace SurvivalGame.Player
 {
     /// <summary>
-    /// Mouse look for the local player. The camera can swing a set angle either side of the
-    /// body without the body turning; past that the body follows. While fighting or aiming the
-    /// body turns quickly to face where the camera looks. Up/down tilts the point the camera follows.
+    /// Mouse look for the local player, third-person shooter style. The mouse turns the camera only.
+    /// Movement is relative to the camera; the body turns toward the way you run, stays still when you
+    /// stand still, and turns quickly to face the camera while fighting or aiming.
     /// </summary>
     [DefaultExecutionOrder(-10)] // Turn first, so movement this frame uses the new direction.
     [RequireComponent(typeof(PlayerIdentity))]
@@ -22,11 +22,9 @@ namespace SurvivalGame.Player
         [Tooltip("How far down the player can look, in degrees.")]
         [SerializeField, Range(0f, 89f)] private float _maxLookDown = 70f;
 
-        [Header("Free look")]
-        [Tooltip("How far the camera can swing left or right of the body before the body turns to follow, in degrees.")]
-        [SerializeField, Range(0f, 180f)] private float _freeLookAngle = 0f;
-        [Tooltip("How fast the body turns to keep up when the camera passes the free look edge (degrees per second).")]
-        [SerializeField, Min(1f)] private float _followTurnSpeed = 3600f;
+        [Header("Body turning (third-person shooter style)")]
+        [Tooltip("How fast the body turns toward the way you are running, in degrees per second. Standing still, the body does not turn.")]
+        [SerializeField, Min(1f)] private float _moveTurnSpeed = 720f;
         [Tooltip("How fast the body turns to face the camera while attacking, blocking or aiming (degrees per second).")]
         [SerializeField, Min(1f)] private float _combatTurnSpeed = 1080f;
 
@@ -38,6 +36,7 @@ namespace SurvivalGame.Player
         private float _cameraYaw;
         private float _lastBodyYaw;
         private PlayerControls _controls;
+        private PlayerController _controller;
         private Combat.PlayerCombat _combat;
         private Combat.PlayerBow _bow;
 
@@ -64,6 +63,7 @@ namespace SurvivalGame.Player
             _identity = GetComponent<PlayerIdentity>();
             _lookAction = _inputActions.FindAction("Player/Look", true);
             _controls = GetComponent<PlayerControls>();
+            _controller = GetComponent<PlayerController>();
             _combat = GetComponent<Combat.PlayerCombat>();
             _bow = GetComponent<Combat.PlayerBow>();
             _cameraYaw = _lastBodyYaw = transform.eulerAngles.y;
@@ -136,7 +136,8 @@ namespace SurvivalGame.Player
             return _bow != null && (_bow.IsAiming || _bow.IsDrawing);
         }
 
-        // Keeps the camera where it is and turns the body toward it when it should.
+        // The camera stays where the mouse put it. The body turns to face the camera while fighting,
+        // turns toward the run direction while moving, and stays put when standing still.
         private void UpdateBody()
         {
             float body = transform.eulerAngles.y;
@@ -144,16 +145,18 @@ namespace SurvivalGame.Player
             // Something else (a teleport, a respawn) turned the body: carry the camera with it.
             _cameraYaw += Mathf.DeltaAngle(_lastBodyYaw, body);
 
-            float offset = Mathf.DeltaAngle(body, _cameraYaw);
-            float wanted = offset;
-            float speed = _followTurnSpeed;
+            float wanted = 0f;
+            float speed = _moveTurnSpeed;
+            Vector2 move = _controller != null ? _controller.MoveInput : Vector2.zero;
             if (WantsToFaceCamera(out bool instant))
             {
+                wanted = Mathf.DeltaAngle(body, _cameraYaw);
                 speed = instant ? float.MaxValue : _combatTurnSpeed;
             }
-            else
+            else if (move.sqrMagnitude > 0.01f)
             {
-                wanted = offset - Mathf.Clamp(offset, -_freeLookAngle, _freeLookAngle);
+                float heading = _cameraYaw + Mathf.Atan2(move.x, move.y) * Mathf.Rad2Deg;
+                wanted = Mathf.DeltaAngle(body, heading);
             }
 
             if (Mathf.Abs(wanted) > 0.001f)
@@ -178,6 +181,7 @@ namespace SurvivalGame.Player
             if (_identity.IsBot)
             {
                 HasControl = true;
+                _cameraYaw = _lastBodyYaw = transform.eulerAngles.y;
                 return;
             }
 

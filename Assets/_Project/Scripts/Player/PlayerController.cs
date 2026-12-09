@@ -64,6 +64,7 @@ namespace SurvivalGame.Player
         private CharacterController _controller;
         private NetworkTransform _networkTransform;
         private Stamina _stamina;
+        private PlayerLook _look;
         private PlayerControls _controls;
         private Vector3 _horizontalVelocity;
         private Vector3 _pushVelocity;
@@ -87,6 +88,17 @@ namespace SurvivalGame.Player
 
         /// <summary>The movement keys: x is left/right, y is back/forward.</summary>
         public Vector2 MoveInput { get; private set; }
+
+        /// <summary>The move keys turned into the body's own frame (x right, y forward), for dodges and lunges.</summary>
+        public Vector2 BodyMoveInput
+        {
+            get
+            {
+                Vector3 world = Quaternion.Euler(0f, _look.CameraYaw, 0f) * new Vector3(MoveInput.x, 0f, MoveInput.y);
+                Vector3 local = Quaternion.Inverse(transform.rotation) * world;
+                return new Vector2(local.x, local.z);
+            }
+        }
 
         public bool IsSprinting { get; private set; }
 
@@ -115,6 +127,7 @@ namespace SurvivalGame.Player
             _controller = GetComponent<CharacterController>();
             _networkTransform = GetComponent<NetworkTransform>();
             _stamina = GetComponent<Stamina>();
+            _look = GetComponent<PlayerLook>();
             _controls = GetComponent<PlayerControls>();
 
             ApplyHeight(_standingHeight);
@@ -280,7 +293,7 @@ namespace SurvivalGame.Player
         private void UpdateHorizontalVelocity()
         {
             // The character always faces where the camera looks, so A and D strafe.
-            Vector3 direction = transform.rotation * new Vector3(MoveInput.x, 0f, MoveInput.y);
+            Vector3 direction = Quaternion.Euler(0f, _look.CameraYaw, 0f) * new Vector3(MoveInput.x, 0f, MoveInput.y);
             bool isMoving = MoveInput.sqrMagnitude > 0.01f;
 
             bool canRun = isMoving && SprintAllowed && !_isCrouching.Value;

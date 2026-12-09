@@ -319,7 +319,7 @@ namespace SurvivalGame.Combat
             {
                 bool continuesCombo = Time.time - _lastLightEndTime <= Weapon.ComboWindow;
                 request.AttackId = (byte)(continuesCombo ? _nextLight : 0);
-                request.Lunge = _controller.MoveInput.y > 0.5f;
+                request.Lunge = _controller.BodyMoveInput.y > 0.5f;
             }
 
             return TryStart(request);
@@ -401,7 +401,7 @@ namespace SurvivalGame.Combat
             }
 
             // Sprinting turns the hop into a flip. Both go the way the player is moving.
-            Vector2 input = _controller.MoveInput;
+            Vector2 input = _controller.BodyMoveInput;
             return TryStart(new CombatActionData
             {
                 Action = CombatAction.Dodging,
