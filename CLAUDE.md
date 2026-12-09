@@ -1,7 +1,7 @@
-# Kleos
+# KLEOS
 
 ## Project
-Kleos (working title) is a third-person PvP survival brawler with hostile mobs, Greek mythology theme. Cute but epic. Solo developer, AI-assisted. Currently gray box: capsules and cubes only.
+KLEOS (working title) is a third-person PvP survival brawler with hostile mobs, Greek mythology theme. Cute but epic. Solo developer, AI-assisted. Currently gray box: capsules and cubes only.
 
 ## Match
 - Last player standing wins.
