@@ -1745,7 +1745,9 @@ MonoBehaviour:
   _cameraTarget: {fileID: 7501742727994462080}
   _legLength: 0.7
   _walkSpeed: 4
-  _sprintSpeed: 7
+  _runSpeed: 6.5
+  _sprintSpeed: 9
+  _doubleTapWindow: 0.3
   _crouchSpeed: 2
   _acceleration: 40
   _knockbackFriction: 20
@@ -1777,6 +1779,8 @@ MonoBehaviour:
   _mouseSensitivity: 0.03
   _maxLookUp: 60
   _maxLookDown: 70
+  _moveTurnSpeed: 720
+  _combatTurnSpeed: 1080
 --- !u!114 &4504327510364625636
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2425,6 +2429,7 @@ MonoBehaviour:
   _healHealth: 0.65
   _huntAfter: 10
   _roamRadius: 85
+  _craftSafeDistance: 30
   _thinkInterval: 0.2
 --- !u!114 &726142494343802060
 MonoBehaviour:
@@ -2551,6 +2556,7 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _book: {fileID: 11400000, guid: 000a4a66544a2de4e984879ce9e93204, type: 2}
   _craftTime: 1.5
+  _moveMultiplier: 0.5
 --- !u!1 &7358893926971283764
 GameObject:
   m_ObjectHideFlags: 0

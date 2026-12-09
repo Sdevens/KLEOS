@@ -378,7 +378,7 @@ namespace SurvivalGame.EditorTools
             int made = 0;
             for (int attempt = 0; attempt < 3000 && made < 70; attempt++)
             {
-                float angle = Random.Range(0f, 360f), r = Random.Range(34f, 82f);
+                float angle = Random.Range(0f, 360f), r = Random.Range(34f, 76f);
                 Vector3 p = new Vector3(Mathf.Sin(angle * Mathf.Deg2Rad) * r, 0f, Mathf.Cos(angle * Mathf.Deg2Rad) * r);
                 Vector3 size = new Vector3(Random.Range(5f, 9f), Random.Range(3.2f, 4.6f), Random.Range(5f, 9f));
                 float reach = Mathf.Max(size.x, size.z) * 0.75f + 1f;
@@ -402,7 +402,7 @@ namespace SurvivalGame.EditorTools
             for (int axis = 0; axis < 4; axis++)
             {
                 Quaternion turn = Quaternion.Euler(0f, axis * 90f, 0f);
-                for (float d = 32f; d <= 86f; d += 9f)
+                for (float d = 32f; d <= 78f; d += 9f)
                 {
                     foreach (float side in new[] { -9f, 9f })
                     {
@@ -417,7 +417,7 @@ namespace SurvivalGame.EditorTools
             int chestCount = 0;
             for (int attempt = 0; attempt < 400 && chestCount < 14; attempt++)
             {
-                float angle = Random.Range(0f, 360f), r = Random.Range(34f, 82f);
+                float angle = Random.Range(0f, 360f), r = Random.Range(34f, 76f);
                 Vector3 p = new Vector3(Mathf.Sin(angle * Mathf.Deg2Rad) * r, 0f, Mathf.Cos(angle * Mathf.Deg2Rad) * r);
                 if (!Free(p.x, p.z, 2f))
                 {
@@ -434,7 +434,7 @@ namespace SurvivalGame.EditorTools
             // Zones and materials.
             GameObject zones = new GameObject("Spawn Zones");
             MobBrain spartoi = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "Spartoi.prefab").GetComponent<MobBrain>();
-            RingZone(zones.transform, "City Streets", 30f, 84f, TrialStage.City, 1.25f, spartoi, false);
+            RingZone(zones.transform, "City Streets", 30f, 78f, TrialStage.City, 1.25f, spartoi, false);
             RingZone(zones.transform, "Colosseum Arena", 0f, 11f, TrialStage.Colosseum, 1.3f, spartoi, false);
 
             GameObject patches = new GameObject("Material Patches");
@@ -471,7 +471,7 @@ namespace SurvivalGame.EditorTools
 
         private static void BuildColosseum(Material stone)
         {
-            const float outer = 24.5f, thickness = 12f, height = 6f;
+            const float outer = 24.5f, thickness = 14f, height = 6f;
             GameObject colosseum = new GameObject("Colosseum");
             float corner = outer - thickness;
             float blockCenter = (outer + corner) * 0.5f;
@@ -487,10 +487,10 @@ namespace SurvivalGame.EditorTools
                 }
             }
 
-            TrialWorldBuilder.PlaceGate(colosseum.transform, "Colosseum Tunnel N", new Vector3(0f, 0f, outer), 180f, TunnelGroup.Colosseum);
-            TrialWorldBuilder.PlaceGate(colosseum.transform, "Colosseum Tunnel S", new Vector3(0f, 0f, -outer), 0f, TunnelGroup.Colosseum);
-            TrialWorldBuilder.PlaceGate(colosseum.transform, "Colosseum Tunnel E", new Vector3(outer, 0f, 0f), 270f, TunnelGroup.Colosseum);
-            TrialWorldBuilder.PlaceGate(colosseum.transform, "Colosseum Tunnel W", new Vector3(-outer, 0f, 0f), 90f, TunnelGroup.Colosseum);
+            TrialWorldBuilder.PlaceGate(colosseum.transform, "Colosseum Tunnel N", new Vector3(0f, 0f, outer - 2f), 180f, TunnelGroup.Colosseum);
+            TrialWorldBuilder.PlaceGate(colosseum.transform, "Colosseum Tunnel S", new Vector3(0f, 0f, -(outer - 2f)), 0f, TunnelGroup.Colosseum);
+            TrialWorldBuilder.PlaceGate(colosseum.transform, "Colosseum Tunnel E", new Vector3(outer - 2f, 0f, 0f), 270f, TunnelGroup.Colosseum);
+            TrialWorldBuilder.PlaceGate(colosseum.transform, "Colosseum Tunnel W", new Vector3(-(outer - 2f), 0f, 0f), 90f, TunnelGroup.Colosseum);
         }
 
         private static void BuildTemple(Transform parent, Vector3 p, float yaw, Material marble)

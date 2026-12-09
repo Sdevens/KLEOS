@@ -17,7 +17,10 @@ namespace SurvivalGame.EditorTools
     public static class IslandBuilder
     {
         public const float CityRadius = 100f;
-        public const float WallThickness = 12f;
+        public const float WallThickness = 14f;
+        public const float WallHeight = 26f;
+        // The tunnel prefab puts its mouth 2 m past its origin, so gates sit 2 m inside the outer face.
+        public const float GateOffset = 2f;
         public const float SeaY = -75f;
         public const float TerrainSize = 720f;
         public const float TerrainHeight = 260f;
@@ -299,15 +302,29 @@ namespace SurvivalGame.EditorTools
                 }
 
                 float rad = angle * Mathf.Deg2Rad;
-                GameObject piece = TrialWorldBuilder.Cube(wall.transform, "Wall", new Vector3(Mathf.Sin(rad) * middle, 3.5f, Mathf.Cos(rad) * middle),
-                    new Vector3(7.6f, 7f, WallThickness + 0.5f), stone);
+                GameObject piece = TrialWorldBuilder.Cube(wall.transform, "Wall", new Vector3(Mathf.Sin(rad) * middle, WallHeight * 0.5f, Mathf.Cos(rad) * middle),
+                    new Vector3(7.6f, WallHeight, WallThickness + 0.5f), stone);
                 piece.transform.rotation = Quaternion.Euler(0f, angle, 0f);
             }
 
-            TrialWorldBuilder.PlaceGate(wall.transform, "Tunnel N", new Vector3(0f, 0f, CityRadius), 180f, TunnelGroup.CityWall);
-            TrialWorldBuilder.PlaceGate(wall.transform, "Tunnel S", new Vector3(0f, 0f, -CityRadius), 0f, TunnelGroup.CityWall);
-            TrialWorldBuilder.PlaceGate(wall.transform, "Tunnel E", new Vector3(CityRadius, 0f, 0f), 270f, TunnelGroup.CityWall);
-            TrialWorldBuilder.PlaceGate(wall.transform, "Tunnel W", new Vector3(-CityRadius, 0f, 0f), 90f, TunnelGroup.CityWall);
+            float gate = CityRadius - GateOffset;
+            TrialWorldBuilder.PlaceGate(wall.transform, "Tunnel N", new Vector3(0f, 0f, gate), 180f, TunnelGroup.CityWall);
+            TrialWorldBuilder.PlaceGate(wall.transform, "Tunnel S", new Vector3(0f, 0f, -gate), 0f, TunnelGroup.CityWall);
+            TrialWorldBuilder.PlaceGate(wall.transform, "Tunnel E", new Vector3(gate, 0f, 0f), 270f, TunnelGroup.CityWall);
+            TrialWorldBuilder.PlaceGate(wall.transform, "Tunnel W", new Vector3(-gate, 0f, 0f), 90f, TunnelGroup.CityWall);
+
+            // A tower block above each gate, so the wall is as tall there as everywhere else.
+            for (int i = 0; i < 4; i++)
+            {
+                Quaternion turn = Quaternion.Euler(0f, i * 90f, 0f);
+                float depth = WallThickness + 0.5f;
+                float top = WallHeight - 6f;
+                GameObject tower = TrialWorldBuilder.Cube(wall.transform, "Gate Tower",
+                    turn * new Vector3(0f, 6f + top * 0.5f, CityRadius - WallThickness * 0.5f), new Vector3(25f, top, depth), stone);
+                tower.transform.rotation = turn;
+                Object.DestroyImmediate(tower.GetComponent<Collider>());
+                tower.AddComponent<BoxCollider>();
+            }
         }
 
         // Network objects made by script have no unique id until their scene is checked; do it before saving.
