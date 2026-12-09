@@ -264,6 +264,18 @@ namespace SurvivalGame.Combat
             });
         }
 
+        /// <summary>A short hop in a chosen direction (degrees from facing), used to slip projectiles.</summary>
+        public bool TryDodgeToward(float angle)
+        {
+            return _controller.IsGrounded && TryStart(new CombatActionData
+            {
+                Action = CombatAction.Dodging,
+                Angle = angle,
+                Flip = false,
+                InPlace = false,
+            });
+        }
+
         /// <summary>Lowers a block or cancels a charge.</summary>
         public void StopHolding()
         {

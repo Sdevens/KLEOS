@@ -43,7 +43,7 @@ Up to 8 per room for v1 (friends via join code). Do not hard-code limits that bl
 - Q, G, T, R and I must not be given to anything else.
 
 ## Inventory (built)
-- Everything picked up (walk over it, or E) goes into the **pouch**: unlimited, holds duplicate weapons, never auto-fills the loadout, except that a weapon of a kind you don't carry yet goes straight into its empty slot. Weapons are one pouch entry each; other items stack.
+- Everything picked up (walk over it, or E) goes into the **pouch**: unlimited, holds duplicate weapons, never auto-fills the loadout, except that a weapon of a kind you don't carry yet, or a heal you don't have equipped yet, goes straight into its empty slot. Weapons are one pouch entry each; other items stack.
 - The **quick loadout** is filled only by the player dragging from the pouch: slots 1-2 melee weapons, slot 3 one long-range weapon, slots 4-5 heals. `ItemDefinition.FitsLoadoutSlot` and `LoadoutSlots` decide what fits where. Drag a loadout item onto the pouch to put it away, out of the window to drop it. Right-click splits a stack.
 - The pickup "swoosh" effect is `PouchSwoosh`.
 - Bots can't drag, so `BotBrain.EquipFromPouch` fills their empty slots.
@@ -61,6 +61,7 @@ Up to 8 per room for v1 (friends via join code). Do not hard-code limits that bl
 - Characters will later wobble and lean with momentum via animation, not ragdoll physics.
 
 ## Combat (later)
+- `ProjectileDodge`: a character auto-hops sideways (the normal short dodge, normal stamina, 2.5 s cooldown, 75% chance) from arrows fired by a shooter within 14 m and in front of them, never while attacking, blocking or drawing a bow. This keeps archers from winning up close. Tune it on the Player prefab.
 - Sword swing and block arcs are wide (swing ~235 degrees, block 200 degrees) but reach is unchanged.
 - Bow as main ranged weapon with movement-based sway and near-perfect focused aim when crouched or aiming.
 - Deep melee (daggers, swords) where movement changes the attack: lunge, slash, charge, plunge, sweep, plus parry, dodge, kick, feint.

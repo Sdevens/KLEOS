@@ -57,6 +57,15 @@ namespace SurvivalGame.Combat
 
         public float Radius => _radius;
 
+        /// <summary>Where the arrow was launched from.</summary>
+        public Vector3 Origin => _origin;
+
+        /// <summary>Where this arrow will be a number of seconds from now, if nothing stops it.</summary>
+        public Vector3 PositionAfter(float seconds)
+        {
+            return PositionAt(_origin, _velocity, _gravity, _age + seconds);
+        }
+
         public void Launch(Vector3 origin, Vector3 velocity, BowWeapon bow, LayerMask wallMask)
         {
             _origin = origin;

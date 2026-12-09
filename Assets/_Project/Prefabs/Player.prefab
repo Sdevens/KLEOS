@@ -1579,6 +1579,7 @@ GameObject:
   - component: {fileID: 7758246186778294555}
   - component: {fileID: 6592361653480049490}
   - component: {fileID: 5124071041005209775}
+  - component: {fileID: 283189153770727698}
   m_Layer: 6
   m_Name: Player
   m_TagString: Player
@@ -2403,6 +2404,28 @@ MonoBehaviour:
   _huntAfter: 25
   _roamRadius: 30
   _thinkInterval: 0.2
+--- !u!114 &283189153770727698
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7349328444242265439}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c913e200d543c2e40a181fcdd4234e8a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Combat.ProjectileDodge
+  ShowTopMostFoldoutHeaderGroup: 1
+  _maxShooterDistance: 14
+  _facingAngle: 60
+  _reactTime: 0.28
+  _chance: 0.75
+  _cooldown: 2.5
+  _margin: 0.25
+  _wallMask:
+    serializedVersion: 2
+    m_Bits: 1
 --- !u!1 &7358893926971283764
 GameObject:
   m_ObjectHideFlags: 0
