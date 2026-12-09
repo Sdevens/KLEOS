@@ -171,7 +171,7 @@ namespace SurvivalGame.Bots
 
                 AttackDefinition attack = combat.CurrentAttack;
                 elapsed = combat.Elapsed;
-                untilHit = attack.Windup + attack.Active * 0.4f - elapsed;
+                untilHit = attack.Windup + attack.Active * 0.4f + combat.HitDelay - elapsed;
                 isHeavy = attack.BreaksBlock;
                 return untilHit > 0f;
             }
@@ -179,7 +179,7 @@ namespace SurvivalGame.Bots
             if (_enemy is MobHitTarget mob && mob.Brain.State == MobState.Attack)
             {
                 elapsed = mob.Brain.StateTime;
-                untilHit = mob.Melee.Windup + mob.Melee.Active * 0.4f - elapsed;
+                untilHit = mob.Melee.Windup + mob.Melee.Active * 0.4f + mob.Melee.HitDelay - elapsed;
                 return untilHit > 0f;
             }
 

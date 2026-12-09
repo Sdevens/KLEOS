@@ -242,10 +242,11 @@ namespace SurvivalGame.DevTools
             if (combat.Action == CombatAction.Attacking)
             {
                 AttackDefinition attack = combat.CurrentAttack;
-                string phase = combat.Elapsed < attack.Windup ? "windup"
-                    : combat.Elapsed < attack.ActiveEnd ? "ACTIVE" : "recovery";
+                float from = attack.Windup + combat.HitDelay;
+                float to = attack.ActiveEnd + combat.HitDelay;
+                string phase = combat.Elapsed < from ? "windup" : combat.Elapsed < to ? "ACTIVE" : "recovery";
                 line = $"{attack.Name}  -  {phase}  {combat.Elapsed:0.00} / {attack.Duration:0.00} s" +
-                    $"  (active {attack.Windup:0.00} to {attack.ActiveEnd:0.00})";
+                    $"  (hits count {from:0.00} to {to:0.00})";
             }
             else if (combat.Action != CombatAction.Idle)
             {

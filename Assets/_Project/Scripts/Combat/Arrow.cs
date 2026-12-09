@@ -18,6 +18,8 @@ namespace SurvivalGame.Combat
         [Tooltip("How deep the tip sinks into whatever it hits, in meters.")]
         [SerializeField, Min(0f)] private float _embedDepth = 0.12f;
         [SerializeField] private TrailRenderer _trail;
+        [Tooltip("A hit counts this long after the arrow is seen to reach someone, in seconds.")]
+        [SerializeField, Range(0f, 0.15f)] private float _hitDelay = 0.05f;
 
         private static readonly List<Arrow> Flying = new List<Arrow>();
 
@@ -39,6 +41,13 @@ namespace SurvivalGame.Combat
         private byte _id;
         private float _rewind;
         private bool _shooterIsHost;
+
+        // Host only: the character this arrow is touching but has not yet hurt.
+        private HitTarget _touching;
+        private Vector3 _touchFeet;
+        private Vector3 _touchPoint;
+        private Vector3 _touchDirection;
+        private float _touchTimer;
 
         private Health _stuckInHealth;
         private bool _stuckInWasDead;
@@ -100,6 +109,10 @@ namespace SurvivalGame.Combat
             {
                 UpdateStuck();
             }
+            else if (_touching != null)
+            {
+                UpdateTouching();
+            }
             else
             {
                 Fly();
@@ -147,6 +160,9 @@ namespace SurvivalGame.Combat
 
             if (_shooter != null && TryHitCharacter(from, direction, hitWall ? wall.distance : length))
             {
+                // Waits at the body. This piece of the path is flown again if the hit is dodged.
+                _age -= Time.deltaTime;
+                transform.SetPositionAndRotation(_touchPoint, Quaternion.LookRotation(direction));
                 return;
             }
 
@@ -202,15 +218,31 @@ namespace SurvivalGame.Combat
                 return false;
             }
 
-            Vector3 point = from + direction * closestDistance;
-            if (_shooter.ResolveHit(_id, closest, closestFeet, point, direction))
+            _touching = closest;
+            _touchFeet = closestFeet;
+            _touchPoint = from + direction * closestDistance;
+            _touchDirection = direction;
+            _touchTimer = _hitDelay;
+            return true;
+        }
+
+        // Host only: the arrow has visibly arrived, so a block or dodge still has a moment.
+        private void UpdateTouching()
+        {
+            _touchTimer -= Time.deltaTime;
+            if (_touchTimer > 0f)
             {
-                return true;
+                return;
             }
 
+            HitTarget target = _touching;
+            _touching = null;
+
             // Dodged, dead or protected: fly straight past.
-            _passedThrough.Add(closest);
-            return false;
+            if (_shooter == null || !_shooter.ResolveHit(_id, target, _touchFeet, _touchPoint, _touchDirection))
+            {
+                _passedThrough.Add(target);
+            }
         }
 
         // A body is treated as an upright capsule.

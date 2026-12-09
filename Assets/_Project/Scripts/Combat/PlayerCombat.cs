@@ -36,6 +36,9 @@ namespace SurvivalGame.Combat
         [SerializeField] private DodgeDefinition _flip = new DodgeDefinition();
 
         [Header("Hit feel")]
+        [Tooltip("A hit counts this long after the sword is seen to get there, in seconds. " +
+            "Raise it if damage feels early, lower it if it feels late.")]
+        [SerializeField, Range(0f, 0.15f)] private float _hitDelay = 0.05f;
         [Tooltip("How long attacker and target freeze when a hit lands, in seconds.")]
         [SerializeField, Min(0f)] private float _hitStop = 0.05f;
 
@@ -93,6 +96,9 @@ namespace SurvivalGame.Combat
         public float DodgeDuration => _controller.GetAirTime(GetDodge(_current).Height);
 
         public float HitStop => _hitStop;
+
+        /// <summary>How far hit checks run behind the swing on screen, in seconds.</summary>
+        public float HitDelay => _hitDelay;
 
         public bool CanParry => _current.CanParry;
 
@@ -427,7 +433,7 @@ namespace SurvivalGame.Combat
                 case CombatAction.Attacking:
                     // A dodge can cut the recovery short.
                     float freeTime = request.Action == CombatAction.Dodging
-                        ? CurrentAttack.ActiveEnd
+                        ? CurrentAttack.ActiveEnd + _hitDelay
                         : CurrentAttack.Duration;
                     return _elapsed >= freeTime - tolerance;
                 case CombatAction.Dodging:
@@ -518,7 +524,7 @@ namespace SurvivalGame.Combat
 
             if (Action == CombatAction.Attacking && (IsServer || IsOwner))
             {
-                SweepBlade(previous, _elapsed);
+                SweepBlade(previous - _hitDelay, _elapsed - _hitDelay);
             }
 
             // Checked after the sweep, because a parry may have just changed the action.

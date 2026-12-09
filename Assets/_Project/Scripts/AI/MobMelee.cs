@@ -22,6 +22,9 @@ namespace SurvivalGame.AI
         [SerializeField, Min(0.01f)] private float _active = 0.18f;
         [SerializeField, Min(0.01f)] private float _recovery = 0.55f;
 
+        [Tooltip("A hit counts this long after the swipe starts to move, so the arm is seen to arrive first.")]
+        [SerializeField, Range(0f, 0.3f)] private float _hitDelay = 0.1f;
+
         [Header("Area")]
         [Tooltip("How far the swipe reaches from the mob's middle to the player's middle, in meters.")]
         [SerializeField, Min(0f)] private float _reach = 2.3f;
@@ -41,6 +44,9 @@ namespace SurvivalGame.AI
         public float Active => _active;
 
         public float Recovery => _recovery;
+
+        /// <summary>How far hit checks run behind the swipe on screen, in seconds.</summary>
+        public float HitDelay => _hitDelay;
 
         public float Duration => _windup + _active + _recovery;
 
@@ -66,6 +72,8 @@ namespace SurvivalGame.AI
         /// </summary>
         public bool Swing(float from, float to)
         {
+            from -= _hitDelay;
+            to -= _hitDelay;
             if (to < _windup || from >= _windup + _active)
             {
                 return false;

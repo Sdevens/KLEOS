@@ -138,8 +138,10 @@ namespace SurvivalGame.DevTools
             }
 
             AttackDefinition attack = combat.CurrentAttack;
-            float t = Mathf.Clamp01((combat.Elapsed - attack.Windup) / attack.Active);
-            bool isActive = combat.Elapsed >= attack.Windup && combat.Elapsed < attack.ActiveEnd;
+            // The hitbox trails the sword on screen by the hit delay.
+            float elapsed = combat.Elapsed - combat.HitDelay;
+            float t = Mathf.Clamp01((elapsed - attack.Windup) / attack.Active);
+            bool isActive = elapsed >= attack.Windup && elapsed < attack.ActiveEnd;
 
             if (isActive)
             {
@@ -163,7 +165,7 @@ namespace SurvivalGame.DevTools
                 return;
             }
 
-            float time = mob.Brain.StateTime;
+            float time = mob.Brain.StateTime - mob.Melee.HitDelay;
             bool isActive = time >= mob.Melee.Windup && time < mob.Melee.Windup + mob.Melee.Active;
             GL.Color(isActive ? ActiveColor : IdleColor);
 
