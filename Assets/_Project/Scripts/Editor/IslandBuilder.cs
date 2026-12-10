@@ -24,7 +24,7 @@ namespace SurvivalGame.EditorTools
         public const float WallThickness = 24f;
         public const float CityRadius = 400f;          // outer face of the city wall
         public const float WallHeight = 34f;
-        public const float GateReach = 100f;           // how far a gatehouse sticks out past its exit
+        public const float ColosseumThickness = 50f;   // the colosseum wall, from the arena edge (75 m) to its outer face (125 m)
         public const float SeaY = -75f;
         public const float TerrainSize = 1400f;
         public const float TerrainHeight = 260f;
@@ -319,7 +319,7 @@ namespace SurvivalGame.EditorTools
             {
                 float angle = i * 360f / segments;
                 float nearest = Mathf.Abs(Mathf.DeltaAngle(angle, Mathf.Round(angle / 90f) * 90f));
-                if (Mathf.Sin(nearest * Mathf.Deg2Rad) * middle < TrialWorldBuilder.TunnelBlockHalfWidth - 4f)
+                if (Mathf.Sin(nearest * Mathf.Deg2Rad) * middle < TrialWorldBuilder.TunnelBlockHalfWidth - 3f)
                 {
                     continue;
                 }
@@ -342,12 +342,12 @@ namespace SurvivalGame.EditorTools
                 piece.transform.rotation = Quaternion.Euler(0f, angle, 0f);
             }
 
-            // Each gatehouse starts at the wall's inner face and sticks out into the outskirts.
-            float gate = CityWallInner + GateReach;
-            TrialWorldBuilder.PlaceGate(wall.transform, "Tunnel N", new Vector3(0f, 0f, gate), 180f, TunnelGroup.CityWall);
-            TrialWorldBuilder.PlaceGate(wall.transform, "Tunnel S", new Vector3(0f, 0f, -gate), 0f, TunnelGroup.CityWall);
-            TrialWorldBuilder.PlaceGate(wall.transform, "Tunnel E", new Vector3(gate, 0f, 0f), 270f, TunnelGroup.CityWall);
-            TrialWorldBuilder.PlaceGate(wall.transform, "Tunnel W", new Vector3(-gate, 0f, 0f), 90f, TunnelGroup.CityWall);
+            // Each gate fills the wall's thickness: a doorway on the outer face (r = 400), the exit on the inner face.
+            float gate = CityRadius;
+            TrialWorldBuilder.PlaceGate(wall.transform, "Tunnel N", new Vector3(0f, 0f, gate), 180f, TunnelGroup.CityWall, 0);
+            TrialWorldBuilder.PlaceGate(wall.transform, "Tunnel S", new Vector3(0f, 0f, -gate), 0f, TunnelGroup.CityWall, 1);
+            TrialWorldBuilder.PlaceGate(wall.transform, "Tunnel E", new Vector3(gate, 0f, 0f), 270f, TunnelGroup.CityWall, 2);
+            TrialWorldBuilder.PlaceGate(wall.transform, "Tunnel W", new Vector3(-gate, 0f, 0f), 90f, TunnelGroup.CityWall, 3);
         }
 
         // Network objects made by script have no unique id until their scene is checked; do it before saving.

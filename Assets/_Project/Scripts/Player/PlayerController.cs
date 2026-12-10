@@ -218,11 +218,30 @@ namespace SurvivalGame.Player
         /// <summary>Owner only: moves instantly, without sliding across the map for other players.</summary>
         public void Teleport(Vector3 position, Quaternion rotation)
         {
-            _horizontalVelocity = Vector3.zero;
-            _pushVelocity = Vector3.zero;
-            _verticalVelocity = 0f;
+            Teleport(position, rotation, false);
+        }
+
+        /// <summary>
+        /// Owner only: moves instantly. With keepMomentum the speed carries over, turned by however much the body
+        /// turned, so a seamless swap does not stop the walker.
+        /// </summary>
+        public void Teleport(Vector3 position, Quaternion rotation, bool keepMomentum)
+        {
+            if (keepMomentum)
+            {
+                Quaternion turn = rotation * Quaternion.Inverse(transform.rotation);
+                _horizontalVelocity = turn * _horizontalVelocity;
+                _pushVelocity = turn * _pushVelocity;
+            }
+            else
+            {
+                _horizontalVelocity = Vector3.zero;
+                _pushVelocity = Vector3.zero;
+                _verticalVelocity = 0f;
+                _autoRun = false;
+            }
+
             _dashTimer = 0f;
-            _autoRun = false;
 
             _controller.enabled = false;
             transform.SetPositionAndRotation(position, rotation);

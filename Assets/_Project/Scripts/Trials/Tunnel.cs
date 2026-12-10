@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using SurvivalGame.AI;
+using SurvivalGame.CameraRig;
 using SurvivalGame.Combat;
 using SurvivalGame.Player;
 using Unity.Netcode;
@@ -10,24 +11,28 @@ using UnityEngine.AI;
 namespace SurvivalGame.Trials
 {
     /// <summary>
-    /// One tunnel through a wall. Local +z points into the wall (toward the middle), local z = 0 is the
-    /// mouth. The corridor goes straight in, turns left or right, then reaches a wide hall and the far exit.
-    /// In Loop mode a plug blocks the far side of the corner, and anyone reaching the corner is put back
-    /// in the corridor, facing out, behind a quick dip to black. The host sets the mode and the turn; the
-    /// rest follows on every computer.
+    /// One doorway through a wall, from outside a plain door in a wall of normal thickness. Inside the wall is a
+    /// short S-shaped nook (see <see cref="TunnelLayout"/>); the long labyrinth lives in a hidden space far below
+    /// the map and is reached by an invisible swap at the middle of the nook.
+    /// Local +z runs from the outer doorway (z = 0) to the inner doorway (z = wall thickness).
+    ///
+    /// Modes: Loop (early entry: the swap turns you half a turn around the nook's middle, so you walk back out),
+    /// Open (the swap takes you to the hidden corridor, far exit shut), Locked (doorway walled up, far exit shut),
+    /// Through (doorway walled up, far exit open). The host sets the mode and the side the nook bends to; the rest
+    /// follows on every computer. Each computer moves the characters it owns; the host moves mobs.
     /// </summary>
     public class Tunnel : NetworkBehaviour
     {
-        /// <summary>Everything that exists for one of the two turns.</summary>
+        /// <summary>Everything that exists for one of the two bends.</summary>
         [Serializable]
         private class Variant
         {
             [SerializeField] private GameObject _root;
-            [SerializeField] private GameObject _plug;
+            [SerializeField] private Transform _hidden;
             [SerializeField] private GameObject _innerDoor;
 
             public GameObject Root => _root;
-            public GameObject Plug => _plug;
+            public Transform Hidden => _hidden;
             public GameObject InnerDoor => _innerDoor;
         }
 
@@ -36,29 +41,17 @@ namespace SurvivalGame.Trials
         [SerializeField] private TunnelGroup _group;
         [SerializeField] private Variant _left;
         [SerializeField] private Variant _right;
-        [Tooltip("Walls the mouth up.")]
+        [Tooltip("Walls the doorway up.")]
         [SerializeField] private GameObject _outerDoor;
         [Header("Shape (set by the tunnel builder)")]
-        [Tooltip("Length of the straight corridor from the mouth to the corner, in meters.")]
-        [SerializeField, Min(5f)] private float _corridorLength = 56f;
-        [Tooltip("How wide the hall is along the tunnel (z), in meters.")]
-        [SerializeField, Min(2f)] private float _hallWidth = 12f;
-        [Tooltip("How far the hall runs sideways from the corridor, in meters.")]
-        [SerializeField, Min(5f)] private float _hallLength = 34f;
-        [Tooltip("Total length from the mouth to the far exit, in meters.")]
-        [SerializeField, Min(20f)] private float _depth = 100f;
-        [Tooltip("Where the corner trigger sits across the corridor (x, toward the turn).")]
-        [SerializeField, Min(0.5f)] private float _loopX = 2.8f;
-        [Tooltip("The black dip when a person is sent back out, in seconds.")]
-        [SerializeField, Min(0.05f)] private float _fadeSeconds = 0.2f;
-        [Tooltip("Where someone is put when sent back: this far in along the corridor, facing out.")]
-        [SerializeField, Min(1f)] private float _returnDepth = 8f;
-
-        private Vector2 LoopSpot => new Vector2(_loopX, _corridorLength + _hallWidth * 0.5f);
-        private Vector2 LoopHalfSize => new Vector2(1f, _hallWidth * 0.5f);
+        [Tooltip("Thickness of the wall this gate fills, in meters (even).")]
+        [SerializeField, Min(24f)] private float _thickness = 24f;
+        [Tooltip("How far below the gate the hidden corridor lies, in meters. Each gate has its own level.")]
+        [SerializeField, Min(50f)] private float _hiddenDepth = 250f;
 
         private readonly NetworkVariable<bool> _turnRight = new NetworkVariable<bool>();
         private readonly NetworkVariable<byte> _mode = new NetworkVariable<byte>();
+        private readonly Dictionary<int, Vector3> _lastLocal = new Dictionary<int, Vector3>();
 
         public static IReadOnlyList<Tunnel> All => ActiveTunnels;
 
@@ -68,21 +61,24 @@ namespace SurvivalGame.Trials
 
         public bool TurnRight => _turnRight.Value;
 
-        /// <summary>A point just outside the mouth.</summary>
+        private float Side => _turnRight.Value ? 1f : -1f;
+
+        /// <summary>A point just outside the doorway.</summary>
         public Vector3 MouthPoint => transform.TransformPoint(0f, 0f, -2f);
 
-        /// <summary>Number of way points inside the tunnel, from the mouth to the far side.</summary>
-        public int RouteCount => 5;
+        /// <summary>Number of way points from the doorway to the far side.</summary>
+        public int RouteCount => 10;
 
-        /// <summary>The way point index of the middle of the hall.</summary>
-        public int HallIndex => 3;
+        /// <summary>The way point where walkers wait for the far exit to open (the hall).</summary>
+        public int HallIndex => 4;
 
-        public int ExitIndex => 4;
+        /// <summary>The last way point, just beyond the far exit.</summary>
+        public int ExitIndex => 9;
 
         /// <summary>A point just beyond the far exit.</summary>
-        public Vector3 ExitOutside => RoutePoint(ExitIndex);
+        public Vector3 ExitOutside => transform.TransformPoint(0f, 0f, _thickness + 2.5f);
 
-        /// <summary>The way a person stands when put out of the far exit (facing away from the mouth).</summary>
+        /// <summary>The way a person stands when put out of the far exit (facing away from the entrance).</summary>
         public Quaternion ExitFacing => transform.rotation;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -109,26 +105,77 @@ namespace SurvivalGame.Trials
             return best;
         }
 
-        /// <summary>The way points a walker follows through the tunnel, in world space.</summary>
+        // A point in the gate frame as a world point; hidden points sit far below.
+        private Vector3 WorldPoint(float x, float z, bool hidden)
+        {
+            return transform.TransformPoint(x, hidden ? -_hiddenDepth : 0f, z);
+        }
+
+        /// <summary>
+        /// The way points a walker follows, in world space. The ones after the swap lie in the hidden corridor
+        /// (flat, they sit right under the real ones), so a walker simply heads for the next one in a straight line.
+        /// </summary>
         public Vector3 RoutePoint(int index)
         {
-            float side = _turnRight.Value ? 1f : -1f;
+            float s = Side;
+            Vector2 passageMiddle = TunnelLayout.ExitCopyMiddle(s, _thickness);
             switch (index)
             {
-                case 0: return transform.TransformPoint(0f, 0f, 1.5f);
-                case 1: return transform.TransformPoint(0f, 0f, LoopSpot.y);
-                case 2: return transform.TransformPoint(side * LoopSpot.x, 0f, LoopSpot.y);
-                case 3: return transform.TransformPoint(side * (_hallLength - 1.75f), 0f, LoopSpot.y);
-                default: return transform.TransformPoint(side * (_hallLength - 1.75f), 0f, _depth + 1.5f);
+                case 0: return WorldPoint(0f, 1.5f, false);
+                case 1: return WorldPoint(0f, TunnelLayout.Leg, false);
+                case 2: return WorldPoint(TunnelLayout.Span * 0.5f * s + 1.5f * s, TunnelLayout.Leg, false);
+                case 3: return WorldPoint(TunnelLayout.Span * s, TunnelLayout.Leg, true);
+                case 4: return WorldPoint(TunnelLayout.Span * s, TunnelLayout.HallZ, true);
+                case 5: return WorldPoint(-20f * s, TunnelLayout.HallZ, true);
+                case 6: return WorldPoint(-20f * s, passageMiddle.y, true);
+                case 7: return WorldPoint(passageMiddle.x + 1.5f * s, passageMiddle.y, true);
+                case 8: return WorldPoint(0f, _thickness - TunnelLayout.Leg, false);
+                default: return ExitOutside;
             }
         }
 
-        /// <summary>True for a point past the mouth and before the far exit.</summary>
-        public bool IsInside(Vector3 point)
+        /// <summary>Which space a way point is in: 1 the entrance nook, 2 the hidden corridor, 3 the exit nook.</summary>
+        public int RouteSpace(int index)
+        {
+            return index <= 2 ? 1 : index <= 7 ? 2 : 3;
+        }
+
+        /// <summary>Which space a point is in: 0 outside, 1 entrance nook, 2 hidden corridor, 3 exit nook.</summary>
+        public int SpaceOf(Vector3 point)
         {
             Vector3 local = transform.InverseTransformPoint(point);
-            return local.z >= 1f && local.z <= _depth + 0.2f && Mathf.Abs(local.x) <= _hallLength + 2f &&
-                Mathf.Abs(local.y) < 12f;
+            if (local.y < -_hiddenDepth * 0.5f)
+            {
+                bool hidden = local.y > -_hiddenDepth - 6f && local.y < -_hiddenDepth + 14f &&
+                    Mathf.Abs(local.x) <= 40f && local.z >= -4f && local.z <= TunnelLayout.HiddenMaxZ;
+                return hidden ? 2 : 0;
+            }
+
+            bool inBlock = local.z >= 1f && local.z <= _thickness + 0.2f && Mathf.Abs(local.x) <= TunnelLayout.BlockHalfWidth &&
+                local.y > -3f && local.y < 12f;
+            if (!inBlock)
+            {
+                return 0;
+            }
+
+            float across = local.x * Side;
+            if (across > 2.5f)
+            {
+                return 1;
+            }
+
+            if (across < -2.5f)
+            {
+                return 3;
+            }
+
+            return local.z < _thickness * 0.5f ? 1 : 3;
+        }
+
+        /// <summary>True for a point past the doorway and before the far exit, in the nooks or the hidden corridor.</summary>
+        public bool IsInside(Vector3 point)
+        {
+            return SpaceOf(point) != 0;
         }
 
         /// <summary>Host only.</summary>
@@ -192,61 +239,147 @@ namespace SurvivalGame.Trials
             _outerDoor.SetActive(mode == TunnelMode.Locked || mode == TunnelMode.Through);
         }
 
-        private static void ApplyVariant(Variant variant, bool isShown, TunnelMode mode)
+        private void ApplyVariant(Variant variant, bool isShown, TunnelMode mode)
         {
             variant.Root.SetActive(isShown);
-            variant.Plug.SetActive(mode == TunnelMode.Loop);
+            variant.Hidden.localPosition = new Vector3(0f, -_hiddenDepth, 0f);
             variant.InnerDoor.SetActive(mode != TunnelMode.Through);
         }
 
         private void Update()
         {
-            if (!IsSpawned || Mode != TunnelMode.Loop)
+            if (!IsSpawned)
             {
                 return;
             }
 
-            SendPlayersBack();
-            if (IsServer)
+            SwapPlayers();
+            if (IsServer && Mode == TunnelMode.Loop)
             {
-                SendMobsBack();
+                SendMobsOut();
             }
         }
 
-        private bool IsAtCorner(Vector3 point)
-        {
-            float side = _turnRight.Value ? 1f : -1f;
-            Vector3 local = transform.InverseTransformPoint(point);
-            return Mathf.Abs(local.x - side * LoopSpot.x) <= LoopHalfSize.x &&
-                Mathf.Abs(local.z - LoopSpot.y) <= LoopHalfSize.y && Mathf.Abs(local.y) < 6f;
-        }
+        // ---------- The swaps ----------
 
-        // Each computer moves the characters it owns: people on their own screen, bots on the host's.
-        private void SendPlayersBack()
+        private void SwapPlayers()
         {
+            float side = Side;
+            Vector2 entrance = TunnelLayout.EntranceMiddle(side);
+            Vector2 exitCopy = TunnelLayout.ExitCopyMiddle(side, _thickness);
             foreach (PlayerIdentity player in PlayerIdentity.All)
             {
-                if (!player.IsOwner || player.Parts.Health.IsDead || !IsAtCorner(player.transform.position))
+                if (!player.IsOwner || player.Parts.Health.IsDead)
                 {
                     continue;
                 }
 
-                Vector3 outside = transform.TransformPoint(0f, 0.05f, _returnDepth);
-                Quaternion facing = Quaternion.LookRotation(-transform.forward, Vector3.up);
-                player.GetComponent<PlayerController>().Teleport(outside, facing);
-                player.GetComponent<PlayerLook>().SetAim(facing.eulerAngles.y, 0f);
-                if (player.IsLocalHuman)
+                int id = (int)player.NetworkObjectId;
+                Vector3 local = transform.InverseTransformPoint(player.transform.position);
+                bool near = Mathf.Abs(local.x) < 30f && local.z > -3f && local.z < TunnelLayout.HiddenMaxZ + 3f;
+                if (!near)
                 {
-                    ScreenFade.Cut(_fadeSeconds);
+                    _lastLocal.Remove(id);
+                    continue;
                 }
+
+                if (_lastLocal.TryGetValue(id, out Vector3 previous))
+                {
+                    Vector3 swapped = local;
+                    if (!TrySwap(player, previous, local, side, entrance, exitCopy, out swapped))
+                    {
+                        swapped = local;
+                    }
+
+                    local = swapped;
+                }
+
+                _lastLocal[id] = local;
             }
         }
 
-        private void SendMobsBack()
+        // Crossing the middle plane of a nook's long leg (and walking, not being carried far) triggers a swap.
+        private bool TrySwap(PlayerIdentity player, Vector3 previous, Vector3 current, float side, Vector2 entrance,
+            Vector2 exitCopy, out Vector3 landing)
+        {
+            landing = current;
+            float dx = current.x - previous.x;
+            if (Mathf.Abs(dx) > 3f || Mathf.Abs(current.z - previous.z) > 3f || Mathf.Abs(current.y - previous.y) > 3f)
+            {
+                return false;
+            }
+
+            bool hidden = current.y < -_hiddenDepth * 0.5f;
+            float away = Mathf.Sign(dx) * side;
+
+            if (!hidden)
+            {
+                bool crossed = (previous.x - entrance.x) * (current.x - entrance.x) < 0f &&
+                    Mathf.Abs(current.z - entrance.y) <= 2.2f && current.y > -3f && current.y < 8f;
+                if (!crossed)
+                {
+                    return false;
+                }
+
+                if (Mode == TunnelMode.Loop || away < 0f)
+                {
+                    // Half a turn about the middle: the nook looks the same both ways round, so you just walk out.
+                    landing = new Vector3(2f * entrance.x - current.x, current.y, 2f * entrance.y - current.z);
+                    Move(player, landing, true);
+                }
+                else
+                {
+                    landing = current + new Vector3(0f, -_hiddenDepth, 0f);
+                    Move(player, landing, false);
+                }
+
+                return true;
+            }
+
+            if (Mode == TunnelMode.Through && away > 0f)
+            {
+                bool crossed = (previous.x - exitCopy.x) * (current.x - exitCopy.x) < 0f &&
+                    Mathf.Abs(current.z - exitCopy.y) <= 2.2f && current.y < -_hiddenDepth + 8f;
+                if (crossed)
+                {
+                    Vector2 shift = TunnelLayout.ExitCopyShift(side, _thickness);
+                    landing = current + new Vector3(-shift.x, _hiddenDepth, -shift.y);
+                    Move(player, landing, false);
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private void Move(PlayerIdentity player, Vector3 localTarget, bool halfTurn)
+        {
+            Vector3 position = transform.TransformPoint(localTarget);
+            Quaternion rotation = player.transform.rotation;
+            if (halfTurn)
+            {
+                rotation = Quaternion.AngleAxis(180f, Vector3.up) * rotation;
+            }
+
+            player.GetComponent<PlayerController>().Teleport(position, rotation, true);
+            if (player.IsLocalHuman)
+            {
+                LocalPlayerCamera.Snap();
+            }
+        }
+
+        // Mobs have no business in the nooks: put any that wander in back outside.
+        private void SendMobsOut()
         {
             foreach (HitTarget target in HitTarget.All)
             {
-                if (!(target is MobHitTarget mob) || !IsAtCorner(mob.transform.position))
+                if (!(target is MobHitTarget mob))
+                {
+                    continue;
+                }
+
+                int space = SpaceOf(mob.transform.position);
+                if (space != 1 && space != 3)
                 {
                     continue;
                 }
@@ -254,9 +387,8 @@ namespace SurvivalGame.Trials
                 NavMeshAgent agent = mob.GetComponent<NavMeshAgent>();
                 if (agent != null && agent.enabled)
                 {
-                    Quaternion facing = Quaternion.LookRotation(-transform.forward, Vector3.up);
-                    agent.Warp(transform.TransformPoint(0f, 0.05f, -2.5f));
-                    mob.transform.rotation = facing;
+                    float z = space == 1 ? -2.5f : _thickness + 2.5f;
+                    agent.Warp(transform.TransformPoint(0f, 0.05f, z));
                 }
             }
         }

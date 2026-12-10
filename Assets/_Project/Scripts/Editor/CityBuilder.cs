@@ -184,7 +184,11 @@ namespace SurvivalGame.EditorTools
             {
                 float angle = i * step;
                 // Podium, seating tiers and the rear wall; none of it where a tunnel passes through.
-                RingBlock(colosseum.transform, "Podium", angle, 75f, 78.5f, 4f, _marble, segments);
+                if (!NearGate(angle, 77f))
+                {
+                    RingBlock(colosseum.transform, "Podium", angle, 75f, 78.5f, 4f, _marble, segments);
+                }
+
                 for (int tier = 0; tier < 7; tier++)
                 {
                     float inner = 78.5f + tier * 4f;
@@ -223,12 +227,13 @@ namespace SurvivalGame.EditorTools
                 pier.transform.rotation = pierYaw;
             }
 
-            // The four gatehouses: one on each side of the arena, passing through the wall and out into the city.
-            float gate = 68f + TrialWorldBuilder.TunnelDepth;
-            TrialWorldBuilder.PlaceGate(colosseum.transform, "Colosseum Tunnel N", new Vector3(0f, 0f, gate), 180f, TunnelGroup.Colosseum);
-            TrialWorldBuilder.PlaceGate(colosseum.transform, "Colosseum Tunnel S", new Vector3(0f, 0f, -gate), 0f, TunnelGroup.Colosseum);
-            TrialWorldBuilder.PlaceGate(colosseum.transform, "Colosseum Tunnel E", new Vector3(gate, 0f, 0f), 270f, TunnelGroup.Colosseum);
-            TrialWorldBuilder.PlaceGate(colosseum.transform, "Colosseum Tunnel W", new Vector3(-gate, 0f, 0f), 90f, TunnelGroup.Colosseum);
+            // The four gates: one on each side, filling the colosseum wall (doorway on the outer face at 125 m,
+            // exit onto the arena at 75 m).
+            float gate = 75f + IslandBuilder.ColosseumThickness;
+            TrialWorldBuilder.PlaceGate(colosseum.transform, "Colosseum Tunnel N", new Vector3(0f, 0f, gate), 180f, TunnelGroup.Colosseum, 0);
+            TrialWorldBuilder.PlaceGate(colosseum.transform, "Colosseum Tunnel S", new Vector3(0f, 0f, -gate), 0f, TunnelGroup.Colosseum, 1);
+            TrialWorldBuilder.PlaceGate(colosseum.transform, "Colosseum Tunnel E", new Vector3(gate, 0f, 0f), 270f, TunnelGroup.Colosseum, 2);
+            TrialWorldBuilder.PlaceGate(colosseum.transform, "Colosseum Tunnel W", new Vector3(-gate, 0f, 0f), 90f, TunnelGroup.Colosseum, 3);
 
             // Broken columns standing in the sand: cover for the last fight.
             for (int i = 0; i < 10; i++)

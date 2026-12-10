@@ -110,6 +110,9 @@ namespace SurvivalGame.Bots
         private float _nextRoam;
         private int _routeIndex;
         private Tunnel _chosenTunnel;
+        private bool _tunnelReachable = true;
+        private float _tunnelBest;
+        private float _tunnelProgressAt;
         private IInteractable _ignoredLoot;
         private bool _isUsingBow;
         private Vector3 _heading;
@@ -353,7 +356,9 @@ namespace SurvivalGame.Bots
                 // behind a wall of houses. Chosen once per trip so the bot does not dither.
                 if (_chosenTunnel == null || _chosenTunnel.Group != trials.CurrentGroup)
                 {
-                    _chosenTunnel = ChooseTunnel(trials.CurrentGroup, position);
+                    _chosenTunnel = ChooseTunnel(trials.CurrentGroup, position, out _tunnelReachable);
+                    _tunnelBest = float.MaxValue;
+                    _tunnelProgressAt = Time.time;
                 }
 
                 tunnel = _chosenTunnel;
@@ -365,9 +370,35 @@ namespace SurvivalGame.Bots
                 return;
             }
 
-            bool atMouth = (tunnel.MouthPoint - position).sqrMagnitude < 9f;
-            if (!tunnel.IsInside(position) && !atMouth && _routeIndex == 0)
+            // A bot that crossed a swap is now in a different space: skip the way points it has already passed.
+            int space = tunnel.SpaceOf(position);
+            while (space > 0 && _routeIndex < tunnel.ExitIndex && tunnel.RouteSpace(_routeIndex) < space)
             {
+                _routeIndex++;
+            }
+
+            bool atMouth = (tunnel.MouthPoint - position).sqrMagnitude < 9f;
+            if (space == 0 && !atMouth && _routeIndex == 0)
+            {
+                // Always a way in: with no walkable route (shut in the arena, boxed in), or no progress for a while,
+                // the bot is set down at the doorway instead of walking into a wall forever.
+                float distance = (tunnel.MouthPoint - position).magnitude;
+                if (distance < _tunnelBest - 2f)
+                {
+                    _tunnelBest = distance;
+                    _tunnelProgressAt = Time.time;
+                }
+
+                if (!_tunnelReachable && Time.time - _tunnelProgressAt > 1.5f ||
+                    Time.time - _tunnelProgressAt > 8f)
+                {
+                    GetComponent<PlayerController>().Teleport(tunnel.MouthPoint, tunnel.transform.rotation);
+                    _body.Stop();
+                    _tunnelProgressAt = Time.time;
+                    _tunnelBest = float.MaxValue;
+                    return;
+                }
+
                 Vector3 heading = _body.MoveTo(tunnel.MouthPoint, true);
                 _body.Face(heading, Skill.TurnSpeed);
                 return;
@@ -400,8 +431,9 @@ namespace SurvivalGame.Bots
             _body.Face(toTarget, Skill.TurnSpeed);
         }
 
-        private static Tunnel ChooseTunnel(TunnelGroup group, Vector3 from)
+        private static Tunnel ChooseTunnel(TunnelGroup group, Vector3 from, out bool reachable)
         {
+            reachable = false;
             Tunnel best = null;
             float bestLength = float.MaxValue;
             NavMeshPath path = new NavMeshPath();
@@ -419,6 +451,7 @@ namespace SurvivalGame.Bots
                     path.status == NavMeshPathStatus.PathComplete)
                 {
                     length = 0f;
+                    reachable = true;
                     for (int i = 1; i < path.corners.Length; i++)
                     {
                         length += Vector3.Distance(path.corners[i - 1], path.corners[i]);

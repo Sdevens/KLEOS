@@ -12,14 +12,31 @@ namespace SurvivalGame.CameraRig
     {
         [SerializeField] private CinemachineCamera _camera;
 
+        private static LocalPlayerCamera _instance;
+
+        /// <summary>Puts the camera straight where it belongs after the player was moved (no glide).</summary>
+        public static void Snap()
+        {
+            if (_instance != null && _instance._camera != null)
+            {
+                _instance._camera.PreviousStateIsValid = false;
+            }
+        }
+
         private void OnEnable()
         {
+            _instance = this;
             LocalPlayer.Spawned += Follow;
             LocalPlayer.Despawned += StopFollowing;
         }
 
         private void OnDisable()
         {
+            if (_instance == this)
+            {
+                _instance = null;
+            }
+
             LocalPlayer.Spawned -= Follow;
             LocalPlayer.Despawned -= StopFollowing;
         }
