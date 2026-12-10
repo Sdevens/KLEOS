@@ -339,6 +339,8 @@ namespace SurvivalGame.Combat
                 return false;
             }
 
+            SurvivalGame.Economy.CreditRewards.RecordHit(target, GetComponent<SurvivalGame.Player.PlayerIdentity>());
+
             // Sent relative to the target, so the arrow lands on the same spot of the body on
             // every screen, even though each sees the target in a slightly different place.
             Quaternion inverse = Quaternion.Inverse(target.LatestRotation);

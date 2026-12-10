@@ -238,6 +238,7 @@ namespace SurvivalGame.Combat
                     continue;
                 }
 
+                SurvivalGame.Economy.CreditRewards.RecordHit(target, GetComponent<SurvivalGame.Player.PlayerIdentity>());
                 ShowImpactRpc(target, outcome, damageDealt, direction);
                 return true;
             }

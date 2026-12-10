@@ -535,6 +535,17 @@ namespace SurvivalGame.Trials
         private void OpenWindow(TunnelGroup group, TrialPhase phase, bool endedEarly)
         {
             _endedEarly.Value = endedEarly;
+
+            // Those still standing are paid for getting through the trial.
+            foreach (PlayerIdentity survivor in _match.LivingContestants())
+            {
+                SurvivalGame.Economy.PlayerCredits credits = survivor.GetComponent<SurvivalGame.Economy.PlayerCredits>();
+                if (credits != null)
+                {
+                    credits.ServerAdd(SurvivalGame.Economy.CreditRewards.TrialSurvived, "Survived");
+                }
+            }
+
             SetGroupMode(group, TunnelMode.Open);
             SetPhase(phase, FairWindowSeconds(group));
         }

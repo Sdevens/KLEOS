@@ -110,6 +110,7 @@ namespace SurvivalGame.Bots
         private float _nextRoam;
         private int _routeIndex;
         private Tunnel _chosenTunnel;
+        private Tunnel _shoppedAt;
         private bool _tunnelReachable = true;
         private float _tunnelBest;
         private float _tunnelProgressAt;
@@ -267,6 +268,7 @@ namespace SurvivalGame.Bots
                 _goal = goal;
                 _routeIndex = 0;
                 _chosenTunnel = null;
+                _shoppedAt = null;
             }
 
             _enemy = enemy;
@@ -375,6 +377,14 @@ namespace SurvivalGame.Bots
             while (space > 0 && _routeIndex < tunnel.ExitIndex && tunnel.RouteSpace(_routeIndex) < space)
             {
                 _routeIndex++;
+            }
+
+            // Passing the merchant: buy what is useful in one go, without stopping.
+            if (space == 2 && _shoppedAt != tunnel && tunnel.MerchantOpen &&
+                (tunnel.StallTransform.position - position).sqrMagnitude < 25f)
+            {
+                _shoppedAt = tunnel;
+                SurvivalGame.Economy.BotShopping.Shop(GetComponent<PlayerIdentity>(), tunnel);
             }
 
             bool atMouth = (tunnel.MouthPoint - position).sqrMagnitude < 9f;

@@ -891,6 +891,7 @@ namespace SurvivalGame.Combat
                     continue;
                 }
 
+                SurvivalGame.Economy.CreditRewards.RecordHit(target, GetComponent<SurvivalGame.Player.PlayerIdentity>());
                 ShowHitRpc(target, outcome, damageDealt, hit.Direction);
 
                 // A parry stops the swing dead.

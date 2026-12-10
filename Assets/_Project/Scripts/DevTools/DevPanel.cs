@@ -330,6 +330,44 @@ namespace SurvivalGame.DevTools
             {
                 MoveToTunnel(trials, true);
             }
+
+            GUILayout.Label("Credits and merchant:");
+            SurvivalGame.Economy.PlayerCredits wallet = _player != null ? _player.GetComponent<SurvivalGame.Economy.PlayerCredits>() : null;
+            GUILayout.Label($"You have {(wallet != null ? wallet.Credits : 0)} credits");
+            GUILayout.BeginHorizontal();
+            foreach (int amount in new[] { 50, 200, 1000 })
+            {
+                if (GUILayout.Button($"+{amount}") && wallet != null)
+                {
+                    wallet.ServerAdd(amount, "Developer");
+                }
+            }
+
+            GUILayout.EndHorizontal();
+            if (GUILayout.Button("Go to the merchant (opens the nearest tunnel, puts me in its hall)"))
+            {
+                GoToMerchant(trials);
+            }
+        }
+
+        private void GoToMerchant(TrialManager trials)
+        {
+            Tunnel tunnel = Tunnel.Nearest(trials.CurrentGroup, _player.transform.position);
+            if (tunnel == null)
+            {
+                return;
+            }
+
+            // The hall is only open to walkers while the labyrinth is open.
+            foreach (Tunnel other in Tunnel.All)
+            {
+                if (other.Group == tunnel.Group && other.Mode == TunnelMode.Loop)
+                {
+                    other.ServerSetMode(TunnelMode.Open);
+                }
+            }
+
+            _player.GetComponent<PlayerRespawn>().Relocate(tunnel.StallTransform.position - Vector3.up * 0.9f, tunnel.transform.rotation);
         }
 
         private static void KillBots(MatchManager match, int count)

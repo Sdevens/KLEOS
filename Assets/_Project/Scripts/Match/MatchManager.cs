@@ -403,6 +403,7 @@ namespace SurvivalGame.Match
         private void ClearArena()
         {
             ClearPickups();
+            SurvivalGame.Economy.PlayerCredits.ServerResetAll();
 
             foreach (LootChest chest in LootChest.All)
             {

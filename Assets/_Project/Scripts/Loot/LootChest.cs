@@ -106,6 +106,11 @@ namespace SurvivalGame.Loot
             }
 
             _isOpen.Value = true;
+            SurvivalGame.Economy.PlayerCredits credits = player.GetComponent<SurvivalGame.Economy.PlayerCredits>();
+            if (credits != null)
+            {
+                credits.ServerAdd(SurvivalGame.Economy.CreditRewards.Chest, "Chest");
+            }
 
             // Start just in front, so the chest itself doesn't count as a wall in the way.
             ItemPickup.Scatter(_pickupPrefab, RollContents(), transform.position + transform.forward * 0.8f,

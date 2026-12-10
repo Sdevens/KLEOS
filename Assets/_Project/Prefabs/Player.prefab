@@ -906,6 +906,7 @@ MonoBehaviour:
   _health: {fileID: 4668921377099939120}
   _canvas: {fileID: 5736564331938402258}
   _fill: {fileID: 8731377915881770884}
+  _headLift: 0.55
 --- !u!1 &4028765638277236588
 GameObject:
   m_ObjectHideFlags: 0
@@ -1586,6 +1587,7 @@ GameObject:
   - component: {fileID: 3367615695748124700}
   - component: {fileID: 3434825300947479426}
   - component: {fileID: 1771272661746959218}
+  - component: {fileID: 4281679155491113630}
   m_Layer: 6
   m_Name: Player
   m_TagString: Player
@@ -1744,6 +1746,9 @@ MonoBehaviour:
   _body: {fileID: 5568292793326473931}
   _cameraTarget: {fileID: 7501742727994462080}
   _legLength: 0.82
+  _headSize: 0.42
+  _neckHeight: 1.4
+  _torsoWidth: 0.46
   _walkSpeed: 4
   _runSpeed: 6.5
   _sprintSpeed: 9
@@ -1930,6 +1935,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Combat.PlayerHitTarget
   ShowTopMostFoldoutHeaderGroup: 1
   _model: {fileID: 4074878590303118130}
+  _headZoneBelowCenter: 0.6
   _guardBreakStagger: 0.6
   _parryWindow: 0.2
 --- !u!114 &445527598473781595
@@ -2557,6 +2563,21 @@ MonoBehaviour:
   _book: {fileID: 11400000, guid: 000a4a66544a2de4e984879ce9e93204, type: 2}
   _craftTime: 1.5
   _moveMultiplier: 0.5
+--- !u!114 &4281679155491113630
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7349328444242265439}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a89a65392dfa53643897ba47c315e5da, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Economy.PlayerCredits
+  ShowTopMostFoldoutHeaderGroup: 1
+  _startingCredits: 0
+  _tradeRange: 6
 --- !u!1 &7358893926971283764
 GameObject:
   m_ObjectHideFlags: 0

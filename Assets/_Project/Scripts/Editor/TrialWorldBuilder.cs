@@ -54,14 +54,16 @@ namespace SurvivalGame.EditorTools
             outer.SetActive(false);
             IgnoreForNav(outer);
 
-            GameObject left = BuildVariant(root.transform, "Left", -1f, thickness, height, hiddenDepth, stone, out Transform leftHidden, out GameObject leftDoor);
-            GameObject right = BuildVariant(root.transform, "Right", 1f, thickness, height, hiddenDepth, stone, out Transform rightHidden, out GameObject rightDoor);
+            GameObject left = BuildVariant(root.transform, "Left", -1f, thickness, height, hiddenDepth, stone, out Transform leftHidden, out GameObject leftDoor, out Transform leftStall);
+            GameObject right = BuildVariant(root.transform, "Right", 1f, thickness, height, hiddenDepth, stone, out Transform rightHidden, out GameObject rightDoor, out Transform rightStall);
             right.SetActive(false);
 
             SerializedObject so = new SerializedObject(tunnel);
             so.FindProperty("_left._root").objectReferenceValue = left;
             so.FindProperty("_left._hidden").objectReferenceValue = leftHidden;
             so.FindProperty("_left._innerDoor").objectReferenceValue = leftDoor;
+            so.FindProperty("_left._stall").objectReferenceValue = leftStall;
+            so.FindProperty("_right._stall").objectReferenceValue = rightStall;
             so.FindProperty("_right._root").objectReferenceValue = right;
             so.FindProperty("_right._hidden").objectReferenceValue = rightHidden;
             so.FindProperty("_right._innerDoor").objectReferenceValue = rightDoor;
@@ -76,7 +78,7 @@ namespace SurvivalGame.EditorTools
 
         // The stone for a gate that bends toward `side` (+1 right, -1 left).
         private static GameObject BuildVariant(Transform parent, string name, float side, float thickness, float height, float hiddenDepth,
-            Material stone, out Transform hidden, out GameObject innerDoor)
+            Material stone, out Transform hidden, out GameObject innerDoor, out Transform stall)
         {
             GameObject variant = new GameObject(name);
             variant.transform.SetParent(parent, false);
@@ -124,9 +126,96 @@ namespace SurvivalGame.EditorTools
             AddLight(hiddenRoot.transform, new Vector3(0f + shift.x, 3.2f, thickness - 6f + shift.y), 12f);
             AddLight(hiddenRoot.transform, new Vector3(-TunnelLayout.Span * side + shift.x, 3.2f, thickness - 10f + shift.y), 12f);
 
+            stall = BuildMerchantStall(hiddenRoot.transform, side, stone);
+
             Vector3 doorSpot = TunnelLayout.InnerDoorSpot(side);
             innerDoor = Cube(hiddenRoot.transform, "Inner Door", doorSpot, new Vector3(4.2f, 4.7f, 0.6f), stone);
             return variant;
+        }
+
+        // A placeholder black market stall in the hall: a table, an awning, a hooded figure and a sign. Returns the
+        // spot players trade from.
+        private static Transform BuildMerchantStall(Transform parent, float side, Material stone)
+        {
+            GameObject stall = new GameObject("Merchant Stall");
+            stall.transform.SetParent(parent, false);
+            float x = -4f * side, z = 79.6f;
+
+            Material wood = SavedMaterial("MerchantWood", new Color(0.36f, 0.24f, 0.14f), false);
+            Material cloth = SavedMaterial("MerchantCloth", new Color(0.45f, 0.08f, 0.1f), false);
+            Material robe = SavedMaterial("MerchantRobe", new Color(0.12f, 0.1f, 0.16f), false);
+
+            Cube(stall.transform, "Table", new Vector3(x, 0.55f, z), new Vector3(5f, 1.1f, 1.2f), wood);
+            Cube(stall.transform, "Awning", new Vector3(x, 3.4f, z + 0.5f), new Vector3(6f, 0.15f, 3.2f), cloth);
+            foreach (float px in new[] { -2.7f, 2.7f })
+            {
+                Cube(stall.transform, "Post", new Vector3(x + px, 1.7f, z - 0.9f), new Vector3(0.18f, 3.4f, 0.18f), wood);
+            }
+
+            GameObject body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            body.name = "Merchant";
+            body.transform.SetParent(stall.transform, false);
+            body.transform.localPosition = new Vector3(x, 0.95f, z + 1.4f);
+            body.transform.localScale = new Vector3(0.8f, 0.95f, 0.8f);
+            body.GetComponent<Renderer>().sharedMaterial = robe;
+            Object.DestroyImmediate(body.GetComponent<Collider>());
+
+            GameObject hood = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            hood.name = "Hood";
+            hood.transform.SetParent(stall.transform, false);
+            hood.transform.localPosition = new Vector3(x, 2.05f, z + 1.35f);
+            hood.transform.localScale = new Vector3(0.62f, 0.7f, 0.62f);
+            hood.GetComponent<Renderer>().sharedMaterial = robe;
+            Object.DestroyImmediate(hood.GetComponent<Collider>());
+
+            Material glow = SavedMaterial("MerchantGlow", new Color(1f, 0.8f, 0.3f), true);
+            foreach (float ex in new[] { -0.12f, 0.12f })
+            {
+                GameObject eye = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                eye.name = "Eye";
+                eye.transform.SetParent(stall.transform, false);
+                eye.transform.localPosition = new Vector3(x + ex, 2.08f, z + 1.05f);
+                eye.transform.localScale = Vector3.one * 0.08f;
+                eye.GetComponent<Renderer>().sharedMaterial = glow;
+                Object.DestroyImmediate(eye.GetComponent<Collider>());
+            }
+
+            GameObject sign = new GameObject("Sign");
+            sign.transform.SetParent(stall.transform, false);
+            sign.transform.localPosition = new Vector3(x, 3.9f, z - 0.9f);
+            TextMesh text = sign.AddComponent<TextMesh>();
+            text.text = "BLACK MARKET";
+            text.anchor = TextAnchor.MiddleCenter;
+            text.characterSize = 0.18f;
+            text.fontSize = 60;
+            text.color = new Color(1f, 0.8f, 0.3f);
+            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            text.font = font;
+            sign.GetComponent<MeshRenderer>().sharedMaterial = font.material;
+
+            GameObject spot = new GameObject("Trade Spot");
+            spot.transform.SetParent(stall.transform, false);
+            spot.transform.localPosition = new Vector3(x, 0.9f, 77.8f);
+            return spot.transform;
+        }
+
+        private static Material SavedMaterial(string name, Color color, bool glows)
+        {
+            string path = "Assets/_Project/Materials/" + name + ".mat";
+            Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = color };
+                if (glows)
+                {
+                    material.EnableKeyword("_EMISSION");
+                    material.SetColor("_EmissionColor", color * 2f);
+                }
+
+                AssetDatabase.CreateAsset(material, path);
+            }
+
+            return material;
         }
 
         private static void AddLight(Transform parent, Vector3 position, float range)

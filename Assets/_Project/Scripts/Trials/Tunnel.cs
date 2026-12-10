@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using SurvivalGame.AI;
 using SurvivalGame.CameraRig;
 using SurvivalGame.Combat;
+using SurvivalGame.Economy;
+using SurvivalGame.Inventory;
 using SurvivalGame.Player;
 using Unity.Netcode;
 using UnityEngine;
@@ -21,7 +23,7 @@ namespace SurvivalGame.Trials
     /// Through (doorway walled up, far exit open). The host sets the mode and the side the nook bends to; the rest
     /// follows on every computer. Each computer moves the characters it owns; the host moves mobs.
     /// </summary>
-    public class Tunnel : NetworkBehaviour
+    public class Tunnel : NetworkBehaviour, IInteractable
     {
         /// <summary>Everything that exists for one of the two bends.</summary>
         [Serializable]
@@ -30,7 +32,9 @@ namespace SurvivalGame.Trials
             [SerializeField] private GameObject _root;
             [SerializeField] private Transform _hidden;
             [SerializeField] private GameObject _innerDoor;
+            [SerializeField] private Transform _stall;
 
+            public Transform Stall => _stall;
             public GameObject Root => _root;
             public Transform Hidden => _hidden;
             public GameObject InnerDoor => _innerDoor;
@@ -51,6 +55,9 @@ namespace SurvivalGame.Trials
 
         private readonly NetworkVariable<bool> _turnRight = new NetworkVariable<bool>();
         private readonly NetworkVariable<byte> _mode = new NetworkVariable<byte>();
+        private readonly NetworkVariable<int> _stockSeed = new NetworkVariable<int>();
+        private System.Collections.Generic.List<ShopCatalog.Offer> _offers;
+        private int _offersSeed = -1;
         private readonly Dictionary<int, Vector3> _lastLocal = new Dictionary<int, Vector3>();
 
         public static IReadOnlyList<Tunnel> All => ActiveTunnels;
@@ -74,6 +81,9 @@ namespace SurvivalGame.Trials
 
         /// <summary>The last way point, just beyond the far exit.</summary>
         public int ExitIndex => 9;
+
+        /// <summary>The middle of the hall's entrance, in the hidden corridor (the merchant stands just past it).</summary>
+        public Vector3 HallPoint => RoutePoint(HallIndex);
 
         /// <summary>A point just beyond the far exit.</summary>
         public Vector3 ExitOutside => transform.TransformPoint(0f, 0f, _thickness + 2.5f);
@@ -185,6 +195,7 @@ namespace SurvivalGame.Trials
             {
                 _turnRight.Value = turnRight;
                 _mode.Value = (byte)mode;
+                _stockSeed.Value = UnityEngine.Random.Range(1, 1000000);
             }
         }
 
@@ -200,11 +211,85 @@ namespace SurvivalGame.Trials
         private void OnEnable()
         {
             ActiveTunnels.Add(this);
+            PlayerInteractor.Register(this);
         }
 
         private void OnDisable()
         {
             ActiveTunnels.Remove(this);
+            PlayerInteractor.Unregister(this);
+        }
+
+        // ---------- The merchant ----------
+
+        /// <summary>Black market 1 is in the city wall tunnels, black market 2 in the colosseum ones.</summary>
+        public int MarketNumber => _group == TunnelGroup.Colosseum ? 2 : 1;
+
+        /// <summary>The merchant is in the hall whenever the labyrinth can be entered (not while it loops).</summary>
+        public bool MerchantOpen => IsSpawned && Mode != TunnelMode.Loop;
+
+        /// <summary>Where the merchant stands (the active bend's stall).</summary>
+        public Transform StallTransform
+        {
+            get
+            {
+                Transform stall = (_turnRight.Value ? _right : _left).Stall;
+                return stall != null ? stall : transform;
+            }
+        }
+
+        /// <summary>What this merchant sells, the same on every computer.</summary>
+        public System.Collections.Generic.List<ShopCatalog.Offer> GetOffers(ItemDatabase database)
+        {
+            int seed = _stockSeed.Value * 31 + (_turnRight.Value ? 1 : 0);
+            if (_offers == null || _offersSeed != seed)
+            {
+                _offers = ShopCatalog.BuildOffers(database, MarketNumber, _stockSeed.Value);
+                _offersSeed = seed;
+            }
+
+            return _offers;
+        }
+
+        Transform IInteractable.Transform => StallTransform;
+
+        public bool CanInteract => MerchantOpen;
+
+        public bool IsAvailableTo(PlayerInventory player)
+        {
+            return MerchantOpen && SpaceOf(player.Position) == 2;
+        }
+
+        public string GetPrompt(PlayerInventory player)
+        {
+            return "Trade with the merchant";
+        }
+
+        public string GetDetails(PlayerInventory player)
+        {
+            return MarketNumber == 1 ? "Black market" : "Black market, better stock";
+        }
+
+        public void SetHighlighted(bool isHighlighted)
+        {
+        }
+
+        public void Interact(PlayerInventory player)
+        {
+            if (IsServer && IsAvailableTo(player))
+            {
+                OpenShopRpc(player.NetworkObjectId);
+            }
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        private void OpenShopRpc(ulong playerObjectId)
+        {
+            PlayerCredits local = PlayerCredits.Local;
+            if (local != null && local.NetworkObjectId == playerObjectId)
+            {
+                MerchantUi.Open(this);
+            }
         }
 
         public override void OnNetworkSpawn()
