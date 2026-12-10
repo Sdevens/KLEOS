@@ -35,6 +35,15 @@ namespace SurvivalGame.Magic
         /// <summary>What everyone is told when it is won (the signal), without the direction.</summary>
         public abstract string SignalText { get; }
 
+        /// <summary>
+        /// False while the challenge can't be done at all (the stag only at night, the mirrors only by day, Zeus only in a
+        /// storm). Its hint is not shown then, so nobody is told about a challenge they can't start.
+        /// </summary>
+        public virtual bool AvailableNow => true;
+
+        /// <summary>When it can be done, for the journal while it is not available ("only at night").</summary>
+        public virtual string WaitText => string.Empty;
+
         /// <summary>Simple enough for bots to try sometimes.</summary>
         public virtual bool BotFriendly => false;
 
@@ -46,6 +55,14 @@ namespace SurvivalGame.Magic
 
         /// <summary>Where the sigil rises when it is won. Only valid when built.</summary>
         public abstract Vector3 RewardPoint { get; }
+
+        /// <summary>
+        /// Places nothing else should be put on (loose sigils, the owl): the middle by default. Only valid when built.
+        /// </summary>
+        public virtual System.Collections.Generic.IEnumerable<Vector3> KeepClearPoints()
+        {
+            yield return Center;
+        }
 
         /// <summary>Where the dev panel puts you to try it.</summary>
         public virtual Vector3 DevSpot => Center;

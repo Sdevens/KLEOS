@@ -36,6 +36,8 @@ namespace SurvivalGame.Magic
         public override God God => God.Zeus;
         public override int Trial => 2;
         public override string Title => "The Altar of Zeus";
+        public override bool AvailableNow => SkyClock.IsStorm;
+        public override string WaitText => "only during a storm";
         public override string Hint => "during a storm, call on Zeus at the Acropolis altar and survive his lightning for 25 s.";
         public override string SignalText => "Thunder shakes the whole island from the Acropolis: someone has won the sigil of Zeus";
         public override Vector3 RewardPoint => _altar != null ? _altar.transform.position + Vector3.up * 0.9f : Center;

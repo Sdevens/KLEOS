@@ -97,7 +97,9 @@ namespace SurvivalGame.Magic
         private static Vector3 ObolSpot(int seed)
         {
             System.Random random = new System.Random(seed);
-            float angle = (float)random.NextDouble() * 360f;
+            // Near one of the four main avenues (0, 90, 180, 270 degrees), never in a district: the districts sit at
+            // 45, 135, 225 and 315 degrees and each holds a challenge of its own.
+            float angle = random.Next(4) * 90f + ((float)random.NextDouble() * 2f - 1f) * 25f;
             float radius = 170f + (float)random.NextDouble() * 170f;
             Vector3 guess = Quaternion.Euler(0f, angle, 0f) * Vector3.forward * radius;
             return ChallengeKit.Walkable(guess + Vector3.up * 5f, 25f) + Vector3.up * 0.1f;

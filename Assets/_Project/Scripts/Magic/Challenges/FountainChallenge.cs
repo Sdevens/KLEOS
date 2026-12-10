@@ -14,7 +14,9 @@ namespace SurvivalGame.Magic
     {
         private const int Valves = 3;
         private const float ValveRadius = 300f;
-        private static readonly float[] ValveAngles = { 20f, 140f, 260f };
+        // On the main avenues (north, south, west), between the districts: the old 140 degrees put a valve on the
+        // slope of the Acropolis, inside Zeus's challenge.
+        private static readonly float[] ValveAngles = { 0f, 180f, 270f };
         private static readonly Color Bronze = new Color(0.72f, 0.5f, 0.25f);
         private static readonly Color Water = new Color(0.35f, 0.65f, 1f);
 

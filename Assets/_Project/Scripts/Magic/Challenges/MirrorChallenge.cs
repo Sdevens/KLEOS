@@ -78,6 +78,8 @@ namespace SurvivalGame.Magic
         public override God God => God.Apollo;
         public override int Trial => 1;
         public override string Title => "The Mirrors of Phoibeion";
+        public override bool AvailableNow => SkyClock.IsDay && !SkyClock.IsStorm;
+        public override string WaitText => "only by day, without a storm";
         public override string Hint => "by day, grab a bronze mirror (E) and turn it with the mouse: send the sunbeam to mirror 1, 2, 3, then onto the Sun Court altar.";
         public override string SignalText => "A beam of light rises from the Sun Column of Phoibeion: someone has won Apollo's sigil";
         public override Vector3 RewardPoint => _altarTop;

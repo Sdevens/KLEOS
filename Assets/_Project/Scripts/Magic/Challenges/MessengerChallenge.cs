@@ -30,6 +30,15 @@ namespace SurvivalGame.Magic
         public override bool BotFriendly => true;
         public override Vector3 RewardPoint => _beacon != null ? _beacon.transform.position + Vector3.up * 0.6f : Center;
 
+        public override System.Collections.Generic.IEnumerable<Vector3> KeepClearPoints()
+        {
+            yield return Center;
+            if (_beacon != null)
+            {
+                yield return _beacon.transform.position;
+            }
+        }
+
         protected override Transform FindAnchor()
         {
             return ChallengeKit.Find("Outskirts", "Herm Shrine", "Herm Pillar");

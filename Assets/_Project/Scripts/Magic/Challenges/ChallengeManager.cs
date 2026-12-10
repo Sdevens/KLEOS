@@ -105,6 +105,40 @@ namespace SurvivalGame.Magic
             return null;
         }
 
+        /// <summary>
+        /// True when a point is within `radius` of any challenge's place (its middle, and its extra spots such as the
+        /// owl's perch). Used to keep loose sigils and the owl from landing on top of another challenge.
+        /// </summary>
+        public static bool IsNearChallenge(Vector3 point, float radius, GodChallenge except = null)
+        {
+            ChallengeManager manager = Instance;
+            if (manager == null)
+            {
+                return false;
+            }
+
+            float r2 = radius * radius;
+            foreach (GodChallenge challenge in manager._challenges)
+            {
+                if (challenge == except || !challenge.IsBuilt)
+                {
+                    continue;
+                }
+
+                foreach (Vector3 spot in challenge.KeepClearPoints())
+                {
+                    Vector3 d = spot - point;
+                    d.y = 0f;
+                    if (d.sqrMagnitude < r2)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>Host only.</summary>
         public void ServerWrite(int index, ChallengeSync s)
         {
@@ -385,7 +419,7 @@ namespace SurvivalGame.Magic
                 }
 
                 bool open = s.State == ChallengeStatus.Ready || s.State == ChallengeStatus.Active;
-                if (open && !_hinted.Contains(i) && (local.transform.position - challenge.Center).sqrMagnitude < _hintDistance * _hintDistance)
+                if (open && challenge.AvailableNow && !_hinted.Contains(i) && (local.transform.position - challenge.Center).sqrMagnitude < _hintDistance * _hintDistance)
                 {
                     _hinted.Add(i);
                     HudMessages.Notify($"{challenge.Title}: {challenge.Hint}", HudTone.Gold);

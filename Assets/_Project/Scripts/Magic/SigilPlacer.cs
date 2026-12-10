@@ -24,18 +24,41 @@ namespace SurvivalGame.Magic
         private const int OutskirtsMinimum = 4;
         private const int CityCount = 2;
 
+        // Loose blessings keep this far from any challenge's place and from each other.
+        private const float ClearOfChallenges = 40f;
+        private const float ClearOfEachOther = 25f;
+
+        private static readonly List<Vector3> Placed = new List<Vector3>();
         private static int _passiveTurn;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
             _passiveTurn = 0;
+            Placed.Clear();
+        }
+
+        /// <summary>True when a loose blessing was placed within `radius` of the point this round.</summary>
+        public static bool IsNearPlaced(Vector3 point, float radius)
+        {
+            foreach (Vector3 spot in Placed)
+            {
+                Vector3 d = spot - point;
+                d.y = 0f;
+                if (d.sqrMagnitude < radius * radius)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>A new round.</summary>
         public static void Reset()
         {
             _passiveTurn = Random.Range(0, Passives.Length);
+            Placed.Clear();
         }
 
         public static void OnTrialStart(int trial)
@@ -124,8 +147,16 @@ namespace SurvivalGame.Magic
             Shuffle(spots);
             Shuffle(extra);
             spots.AddRange(extra);
-            for (int i = 0; i < count && i < spots.Count; i++)
+            int given = 0;
+            for (int i = 0; given < count && i < spots.Count; i++)
             {
+                if (IsNearPlaced(spots[i], ClearOfEachOther))
+                {
+                    continue;
+                }
+
+                given++;
+                Placed.Add(spots[i]);
                 God god = Passives[_passiveTurn % Passives.Length];
                 _passiveTurn++;
                 Give(god, spots[i] + Vector3.up * 0.3f);
@@ -140,7 +171,8 @@ namespace SurvivalGame.Magic
                 foreach (LootChest chest in LootChest.All)
                 {
                     if (chest != null && landmark.Contains(chest.transform.position) &&
-                        NavMesh.SamplePosition(chest.transform.position + chest.transform.forward * 1.2f, out NavMeshHit near, 3f, NavMesh.AllAreas))
+                        NavMesh.SamplePosition(chest.transform.position + chest.transform.forward * 1.2f, out NavMeshHit near, 3f, NavMesh.AllAreas) &&
+                        IsClear(near.position))
                     {
                         spot = near.position;
                         return true;
@@ -148,14 +180,29 @@ namespace SurvivalGame.Magic
                 }
             }
 
-            if (NavMesh.SamplePosition(landmark.transform.position, out NavMeshHit hit, 14f, NavMesh.AllAreas))
+            // The middle first, then a ring round it: districts and sights hold challenges, so the blessing moves aside.
+            for (int i = 0; i <= 8; i++)
             {
-                spot = hit.position;
-                return true;
+                Vector3 guess = landmark.transform.position;
+                if (i > 0)
+                {
+                    guess += Quaternion.Euler(0f, i * 45f, 0f) * Vector3.forward * Mathf.Max(landmark.Radius * 0.7f, ClearOfChallenges);
+                }
+
+                if (NavMesh.SamplePosition(guess, out NavMeshHit hit, 14f, NavMesh.AllAreas) && IsClear(hit.position))
+                {
+                    spot = hit.position;
+                    return true;
+                }
             }
 
             spot = Vector3.zero;
             return false;
+        }
+
+        private static bool IsClear(Vector3 point)
+        {
+            return !ChallengeManager.IsNearChallenge(point, ClearOfChallenges) && !IsNearPlaced(point, ClearOfEachOther);
         }
 
         private static void Shuffle(List<Vector3> list)

@@ -17,7 +17,9 @@ namespace SurvivalGame.Magic
     /// </summary>
     public class StagChallenge : GodChallenge
     {
-        private const float HomeRadius = 80f;
+        private const float HomeRadius = 60f;
+        // The stag lives on the mountain's slopes, well away from Apollo's Sun Court on the summit.
+        private const float SlopeOffset = 75f;
         private const float FleeFrom = 26f;
         private const float FleeSpeed = 9.5f;
         private const float WalkSpeed = 2.2f;
@@ -35,15 +37,28 @@ namespace SurvivalGame.Magic
         public override string Hint => "at night a silver stag of Artemis roams this mountain. Strike it once.";
         public override string SignalText => "A moonbeam falls on the mountain of Phoibeion: someone has won Artemis's sigil";
         public override Vector3 RewardPoint => _vanished;
+        public override bool AvailableNow => SkyClock.IsNight;
+        public override string WaitText => "only at night";
 
         protected override Transform FindAnchor()
         {
             return ChallengeKit.Find("Outskirts", "Phoibeion", "Phoibeion (Landmark)");
         }
 
+        // Down the slope toward the middle of the island, so it never shares a place with the mirrors.
+        protected override Vector3 AnchorPoint(Transform anchor)
+        {
+            Vector3 inward = -anchor.position;
+            inward.y = 0f;
+            Vector3 point = anchor.position + inward.normalized * SlopeOffset;
+            return ChallengeKit.Walkable(ChallengeKit.Ground(point, 80f), 25f);
+        }
+
         protected override void Build(Transform holder, Transform anchor)
         {
-            _home = anchor;
+            _home = new GameObject("Stag Home").transform;
+            _home.SetParent(holder, false);
+            _home.position = AnchorPoint(anchor);
         }
 
         protected override void Draw(ChallengeSync s)
