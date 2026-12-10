@@ -69,6 +69,7 @@ namespace SurvivalGame.EditorTools
             so.FindProperty("_right._innerDoor").objectReferenceValue = rightDoor;
             so.FindProperty("_outerDoor").objectReferenceValue = outer;
             so.FindProperty("_thickness").floatValue = thickness;
+            so.FindProperty("_layoutVersion").intValue = TunnelLayout.Version;
             so.ApplyModifiedPropertiesWithoutUndo();
 
             PrefabUtility.SaveAsPrefabAsset(root, path);
@@ -108,20 +109,20 @@ namespace SurvivalGame.EditorTools
             hiddenRoot.transform.localPosition = new Vector3(0f, -hiddenDepth, 0f);
             hiddenRoot.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
             hidden = hiddenRoot.transform;
-            BuildShell(hiddenRoot.transform, TunnelLayout.HiddenBoxes(side, thickness), -32f, 32f, -2f, 124f, false,
+            BuildShell(hiddenRoot.transform, TunnelLayout.HiddenBoxes(side, thickness), -32f, 32f, -2f, TunnelLayout.HiddenMaxZ + 2f, false,
                 TunnelLayout.HallHeight, stone);
 
             // The same lights in the entrance copy as in the real nook, so the swap shows no change.
             AddLight(hiddenRoot.transform, new Vector3(0f, 3.2f, 6f), 12f);
             AddLight(hiddenRoot.transform, new Vector3(TunnelLayout.Span * side, 3.2f, 10f), 12f);
-            AddLight(hiddenRoot.transform, new Vector3(TunnelLayout.Span * side, 3.2f, 30f), 12f);
-            AddLight(hiddenRoot.transform, new Vector3(TunnelLayout.Span * side, 3.2f, 52f), 12f);
-            foreach (float x in new[] { 8f, -4f, -16f })
+            AddLight(hiddenRoot.transform, new Vector3(TunnelLayout.Span * side, 3.2f, TunnelLayout.CorridorEndZ - 8f), 12f);
+            foreach (float x in new[] { TunnelLayout.HallToX - 4f, TunnelLayout.StallX, TunnelLayout.HallFromX + 4f })
             {
                 AddLight(hiddenRoot.transform, new Vector3(x * side, 6.5f, TunnelLayout.HallZ), 16f);
             }
 
-            AddLight(hiddenRoot.transform, new Vector3(-20f * side, 3.2f, 86f), 12f);
+            AddLight(hiddenRoot.transform, new Vector3(TunnelLayout.PassageX * side, 3.2f,
+                (TunnelLayout.HallZ + TunnelLayout.HallHalfDepth + TunnelLayout.PassageEndZ) * 0.5f), 12f);
             Vector2 shift = TunnelLayout.ExitCopyShift(side, thickness);
             AddLight(hiddenRoot.transform, new Vector3(0f + shift.x, 3.2f, thickness - 6f + shift.y), 12f);
             AddLight(hiddenRoot.transform, new Vector3(-TunnelLayout.Span * side + shift.x, 3.2f, thickness - 10f + shift.y), 12f);
@@ -139,7 +140,7 @@ namespace SurvivalGame.EditorTools
         {
             GameObject stall = new GameObject("Merchant Stall");
             stall.transform.SetParent(parent, false);
-            float x = -4f * side, z = 79.6f;
+            float x = TunnelLayout.StallX * side, z = TunnelLayout.StallZ;
 
             Material wood = SavedMaterial("MerchantWood", new Color(0.36f, 0.24f, 0.14f), false);
             Material cloth = SavedMaterial("MerchantCloth", new Color(0.45f, 0.08f, 0.1f), false);

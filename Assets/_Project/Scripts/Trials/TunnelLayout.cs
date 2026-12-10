@@ -26,12 +26,29 @@ namespace SurvivalGame.Trials
         public const float Span = 12f;           // across, from corner to corner
         public const float BlockHalfWidth = 16f; // the gate fills the wall this far to each side
 
-        public const float HallZ = 76f;          // middle of the hall along z
+        /// <summary>
+        /// Bump when the shape changes: the editor then rebuilds the tunnel prefabs once on its own
+        /// (TunnelPrefabUpgrade). 2: the hidden route was shortened from about 145 m to about 80 m.
+        /// </summary>
+        public const int Version = 2;
+
+        public const float HallZ = 40f;          // middle of the hall along z
         public const float HallHalfDepth = 6f;
         public const float HallHeight = 8f;
-        public const float CorridorEndZ = 70f;   // the long straight corridor ends where the hall begins
-        public const float PassageEndZ = 100f;   // the passage ends where the exit nook copy begins
-        public const float HiddenMaxZ = 122f;
+        public const float CorridorEndZ = 34f;   // the straight corridor ends where the hall begins
+        public const float PassageEndZ = 56f;    // the passage ends where the exit nook copy begins
+        public const float HiddenMaxZ = PassageEndZ + 22f;
+
+        /// <summary>Where the passage out of the hall runs (times the bend side): close to the corridor, so the hall is a short crossing.</summary>
+        public const float PassageX = -4f;
+
+        /// <summary>The hall reaches this far on each side (times the bend side).</summary>
+        public const float HallFromX = PassageX - 6f;
+        public const float HallToX = 18f;
+
+        /// <summary>The merchant's table, against the hall's far wall halfway along the crossing (x times the bend side).</summary>
+        public const float StallX = (Span + PassageX) * 0.5f;
+        public const float StallZ = HallZ + HallHalfDepth - 2.4f;
 
         /// <summary>One open box in the gate frame: x0..x1, z0..z1 and its ceiling height.</summary>
         public struct Box
@@ -61,7 +78,8 @@ namespace SurvivalGame.Trials
         /// <summary>Where the exit nook copy is moved to inside the hidden corridor.</summary>
         public static Vector2 ExitCopyShift(float side, float thickness)
         {
-            return new Vector2(-8f * side, PassageEndZ - (thickness - Leg * 2f));
+            // The copy's far leg (at -Span) is moved onto the passage's line.
+            return new Vector2((PassageX + Span) * side, PassageEndZ - (thickness - Leg * 2f));
         }
 
         /// <summary>The entrance nook's boxes.</summary>
@@ -103,9 +121,9 @@ namespace SurvivalGame.Trials
                 // The long corridor, straight on from the second corner.
                 new Box(far - w, far + w, Leg - w, CorridorEndZ, Height),
                 // The hall: where the merchant will stand.
-                new Box(-22f * side, 14f * side, CorridorEndZ, HallZ + HallHalfDepth, HallHeight),
+                new Box(HallFromX * side, HallToX * side, CorridorEndZ, HallZ + HallHalfDepth, HallHeight),
                 // The passage to the exit copy.
-                new Box(-20f * side - w, -20f * side + w, HallZ + HallHalfDepth, PassageEndZ, Height),
+                new Box(PassageX * side - w, PassageX * side + w, HallZ + HallHalfDepth, PassageEndZ, Height),
             };
 
             foreach (Box box in ExitBoxes(side, thickness))
@@ -138,7 +156,7 @@ namespace SurvivalGame.Trials
         /// <summary>The sealed door across the hidden passage, until the far exits open.</summary>
         public static Vector3 InnerDoorSpot(float side)
         {
-            return new Vector3(-20f * side, Height * 0.5f, 91f);
+            return new Vector3(PassageX * side, Height * 0.5f, (HallZ + HallHalfDepth + PassageEndZ) * 0.5f);
         }
     }
 }

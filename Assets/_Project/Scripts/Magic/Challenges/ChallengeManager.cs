@@ -173,6 +173,23 @@ namespace SurvivalGame.Magic
 
         private void ServerFrame()
         {
+            // A paused solo game: challenge timers (the message run, the bellows, Zeus's storm) wait.
+            float paused = GamePause.PausedDelta;
+            if (paused > 0f)
+            {
+                for (int i = 0; i < _states.Count; i++)
+                {
+                    ChallengeSync held = _states[i];
+                    if (held.Until > 0.0 && held.State != ChallengeStatus.Won)
+                    {
+                        held.Until += paused;
+                        _states[i] = held;
+                    }
+                }
+
+                return;
+            }
+
             int trial = CurrentTrial();
             if (trial != _trial)
             {

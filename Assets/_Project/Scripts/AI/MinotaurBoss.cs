@@ -260,6 +260,14 @@ namespace SurvivalGame.AI
                 return;
             }
 
+            // A paused solo game: the attack being wound up waits too.
+            float paused = SurvivalGame.Match.GamePause.PausedDelta;
+            if (paused > 0f)
+            {
+                _actionStart.Value += paused;
+                return;
+            }
+
             if (_health.IsDead)
             {
                 if (!_announcedDeath)

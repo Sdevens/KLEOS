@@ -716,6 +716,24 @@ namespace SurvivalGame.Trials
                 return;
             }
 
+            // A paused solo game: every deadline waits (they are kept in network time, which never stops).
+            float paused = GamePause.PausedDelta;
+            if (paused > 0f)
+            {
+                if (HasClock)
+                {
+                    _phaseEnd.Value += paused;
+                }
+
+                if (_shrinkStart.Value > 0.0)
+                {
+                    _shrinkStart.Value += paused;
+                }
+
+                _sealedAt += paused;
+                return;
+            }
+
             UpdateBotAreas();
             UpdateDamage();
             if (_frozen && HasClock)

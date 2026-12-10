@@ -158,6 +158,23 @@ namespace SurvivalGame.World
             }
         }
 
+        // A paused solo game: the sun and any storm wait too (they run on network time, which never stops).
+        private void Update()
+        {
+            float paused = SurvivalGame.Match.GamePause.PausedDelta;
+            if (!IsSpawned || !IsServer || paused <= 0f)
+            {
+                return;
+            }
+
+            _anchorTime.Value += paused;
+            if (_stormEnd.Value > 0.0)
+            {
+                _stormStart.Value += paused;
+                _stormEnd.Value += paused;
+            }
+        }
+
         public override void OnDestroy()
         {
             if (Instance == this)

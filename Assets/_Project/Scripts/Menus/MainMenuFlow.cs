@@ -297,11 +297,13 @@ namespace SurvivalGame.Menus
                 _paused = true;
                 _savedScale = Time.timeScale > 0f ? Time.timeScale : 1f;
                 Time.timeScale = 0f;
+                GamePause.IsPaused = true;
             }
             else if (!wantPause && _paused)
             {
                 _paused = false;
                 Time.timeScale = _savedScale;
+                GamePause.IsPaused = false;
             }
         }
 

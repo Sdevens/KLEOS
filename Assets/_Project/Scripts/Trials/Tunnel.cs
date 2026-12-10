@@ -50,6 +50,8 @@ namespace SurvivalGame.Trials
         [Header("Shape (set by the tunnel builder)")]
         [Tooltip("Thickness of the wall this gate fills, in meters (even).")]
         [SerializeField, Min(24f)] private float _thickness = 24f;
+        [Tooltip("The TunnelLayout.Version this prefab was built with; the editor rebuilds older ones on its own.")]
+        [SerializeField] private int _layoutVersion;
         [Tooltip("How far below the gate the hidden corridor lies, in meters. Each gate has its own level.")]
         [SerializeField, Min(50f)] private float _hiddenDepth = 250f;
 
@@ -92,6 +94,8 @@ namespace SurvivalGame.Trials
         public Vector3 HallPoint => RoutePoint(HallIndex);
 
         /// <summary>A point just beyond the far exit.</summary>
+        public int LayoutVersion => _layoutVersion;
+
         public Vector3 ExitOutside => transform.TransformPoint(0f, 0f, _thickness + 2.5f);
 
         /// <summary>The way a person stands when put out of the far exit (facing away from the entrance).</summary>
@@ -156,8 +160,8 @@ namespace SurvivalGame.Trials
                 case 2: return WorldPoint(TunnelLayout.Span * 0.5f * s + 1.5f * s, TunnelLayout.Leg, false);
                 case 3: return WorldPoint(TunnelLayout.Span * s, TunnelLayout.Leg, true);
                 case 4: return WorldPoint(TunnelLayout.Span * s, TunnelLayout.HallZ, true);
-                case 5: return WorldPoint(-20f * s, TunnelLayout.HallZ, true);
-                case 6: return WorldPoint(-20f * s, passageMiddle.y, true);
+                case 5: return WorldPoint(TunnelLayout.PassageX * s, TunnelLayout.HallZ, true);
+                case 6: return WorldPoint(TunnelLayout.PassageX * s, passageMiddle.y, true);
                 case 7: return WorldPoint(passageMiddle.x + 1.5f * s, passageMiddle.y, true);
                 case 8: return WorldPoint(0f, _thickness - TunnelLayout.Leg, false);
                 default: return ExitOutside;
