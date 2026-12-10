@@ -93,7 +93,8 @@ namespace SurvivalGame.UI
 
         private void LateUpdate()
         {
-            bool isVisible = _bow != null && !_health.IsDead && SurvivalGame.Menus.GameSettings.ShowCrosshair;
+            bool isVisible = _bow != null && !_health.IsDead && SurvivalGame.Menus.GameSettings.ShowCrosshair &&
+                !SurvivalGame.Economy.MerchantUi.IsShown;
             _root.gameObject.SetActive(isVisible);
             if (!isVisible)
             {

@@ -112,6 +112,9 @@ namespace SurvivalGame.Magic
 
         public PlayerInventory Inventory => _inventory;
 
+        /// <summary>Raised on every computer when a spell slot changes (equip, unequip, move).</summary>
+        public event System.Action SlotsChanged;
+
         /// <summary>The sigil in a slot, or null.</summary>
         public ItemDefinition GetSigil(int slot)
         {
@@ -193,10 +196,18 @@ namespace SurvivalGame.Magic
             {
                 gameObject.AddComponent<SigilGlow>();
             }
+
+            _slots.OnListChanged += HandleSlotsChanged;
+        }
+
+        private void HandleSlotsChanged(NetworkListEvent<ushort> change)
+        {
+            SlotsChanged?.Invoke();
         }
 
         public override void OnNetworkDespawn()
         {
+            _slots.OnListChanged -= HandleSlotsChanged;
             if (Local == this)
             {
                 Local = null;
@@ -215,12 +226,33 @@ namespace SurvivalGame.Magic
 
         // ---------- Equipping ----------
 
-        /// <summary>Owner's screen: puts the sigil in this pouch square on a spell slot.</summary>
-        public void RequestEquip(int pouchIndex)
+        /// <summary>
+        /// Owner's screen: puts the sigil in this pouch square on a spell slot: the slot given, else the first free
+        /// one, else the selected one (its old sigil goes back to the pouch).
+        /// </summary>
+        public void RequestEquip(int pouchIndex, int slot = -1)
         {
             if (IsOwner)
             {
-                EquipRpc(pouchIndex);
+                EquipRpc(pouchIndex, slot, _selected);
+            }
+        }
+
+        /// <summary>Owner's screen: moves a sigil to another spell slot (swapping with what is there).</summary>
+        public void RequestMove(int from, int to)
+        {
+            if (IsOwner && from != to && from >= 0 && from < SlotCount && to >= 0 && to < SlotCount)
+            {
+                MoveRpc(from, to);
+            }
+        }
+
+        /// <summary>Owner's screen: throws the sigil on this slot onto the ground.</summary>
+        public void RequestDrop(int slot)
+        {
+            if (IsOwner && GetSigil(slot) != null)
+            {
+                DropRpc(slot);
             }
         }
 
@@ -234,10 +266,34 @@ namespace SurvivalGame.Magic
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
-        private void EquipRpc(int pouchIndex)
+        private void EquipRpc(int pouchIndex, int slot, int selected)
         {
             ItemStack stack = _inventory.GetPouchStack(pouchIndex);
-            ServerEquip(_inventory.Database.Get(stack.ItemId));
+            ServerEquip(_inventory.Database.Get(stack.ItemId), slot, selected);
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        private void MoveRpc(int from, int to)
+        {
+            if (from < 0 || from >= SlotCount || to < 0 || to >= SlotCount || from == to || _health.IsDead)
+            {
+                return;
+            }
+
+            (_slots[from], _slots[to]) = (_slots[to], _slots[from]);
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        private void DropRpc(int slot)
+        {
+            ItemDefinition item = GetSigil(slot);
+            if (item == null || _health.IsDead || _inventory.IsLocked)
+            {
+                return;
+            }
+
+            _slots[slot] = 0;
+            _inventory.ServerThrow(item, 1);
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
@@ -255,15 +311,22 @@ namespace SurvivalGame.Magic
             }
         }
 
-        /// <summary>Host only: equips a sigil from the pouch. It goes in the first free slot, else it replaces the selected one.</summary>
-        public bool ServerEquip(ItemDefinition item)
+        /// <summary>
+        /// Host only: equips a sigil from the pouch on `slot` (-1: the first free slot, else `selected`, the slot the
+        /// owner has chosen; the host does not know the owner's choice otherwise).
+        /// </summary>
+        public bool ServerEquip(ItemDefinition item, int slot = -1, int selected = -1)
         {
             if (!IsServer || item == null || !item.IsSigil || _health.IsDead || FindSlot(item.God) >= 0)
             {
                 return false;
             }
 
-            int slot = -1;
+            if (slot >= SlotCount)
+            {
+                slot = -1;
+            }
+
             for (int i = 0; i < SlotCount && slot < 0; i++)
             {
                 if (_slots[i] == 0)
@@ -274,7 +337,7 @@ namespace SurvivalGame.Magic
 
             if (slot < 0)
             {
-                slot = Mathf.Clamp(_selected, 0, SlotCount - 1);
+                slot = Mathf.Clamp(selected >= 0 ? selected : _selected, 0, SlotCount - 1);
             }
 
             if (!_inventory.TryRemove(item, 1))

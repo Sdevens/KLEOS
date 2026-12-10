@@ -27,6 +27,12 @@ namespace SurvivalGame.UI
         private Camera _camera;
         private readonly RaycastHit[] _hits = new RaycastHit[8];
 
+        /// <summary>
+        /// Labels under this object are hidden (set by the merchant screen to the stall being traded at, so its big
+        /// sign never shows behind the window).
+        /// </summary>
+        public static Transform Suppressed { get; set; }
+
         /// <summary>True while the camera has a clear view of the label.</summary>
         public bool IsClear => _isClear;
 
@@ -118,7 +124,8 @@ namespace SurvivalGame.UI
                 _isClear = CheckLineOfSight();
             }
 
-            _alpha = Mathf.MoveTowards(_alpha, _isClear ? 1f : 0f, Time.deltaTime / FadeSeconds);
+            bool shown = _isClear && (Suppressed == null || !transform.IsChildOf(Suppressed));
+            _alpha = Mathf.MoveTowards(_alpha, shown ? 1f : 0f, Time.deltaTime / FadeSeconds);
             if (_group != null)
             {
                 _group.alpha = _alpha;

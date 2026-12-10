@@ -46,6 +46,12 @@ namespace SurvivalGame.Crafting
         /// <summary>Raised on every computer when a craft starts, finishes or is cancelled.</summary>
         public event Action StateChanged;
 
+        /// <summary>
+        /// Owner only: a craft ended. True when the result was made; false when it was refused, cancelled or spoiled
+        /// (used by Craft Max to start the next one or stop).
+        /// </summary>
+        public event Action<bool> Finished;
+
         public RecipeBook Book => _book;
 
         public bool IsCrafting => _isCrafting.Value;
@@ -125,8 +131,14 @@ namespace SurvivalGame.Crafting
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
         private void CraftRpc(ushort idA, ushort countA, ushort idB, ushort countB)
         {
-            if (_isCrafting.Value || _inventory.IsLocked || _health.IsDead || _combat.Action != CombatAction.Idle)
+            if (_isCrafting.Value)
             {
+                return;
+            }
+
+            if (_inventory.IsLocked || _health.IsDead || _combat.Action != CombatAction.Idle)
+            {
+                FinishedRpc(false);
                 return;
             }
 
@@ -134,6 +146,7 @@ namespace SurvivalGame.Crafting
             ItemDefinition itemB = _inventory.Database.Get(idB);
             if (_book.Find(itemA, countA, itemB, countB, out _, out _) == null || !HasMaterials(itemA, countA, itemB, countB))
             {
+                FinishedRpc(false);
                 return;
             }
 
@@ -149,7 +162,17 @@ namespace SurvivalGame.Crafting
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
         private void CancelRpc()
         {
-            _isCrafting.Value = false;
+            if (_isCrafting.Value)
+            {
+                _isCrafting.Value = false;
+                FinishedRpc(false);
+            }
+        }
+
+        [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server)]
+        private void FinishedRpc(bool made)
+        {
+            Finished?.Invoke(made);
         }
 
         private void Update()
@@ -165,6 +188,7 @@ namespace SurvivalGame.Crafting
             if (_health.IsDead || wasHurt || _combat.Action == CombatAction.Staggered)
             {
                 _isCrafting.Value = false;
+                FinishedRpc(false);
                 return;
             }
 
@@ -182,6 +206,7 @@ namespace SurvivalGame.Crafting
             Recipe recipe = _book.Find(_itemA, _countA, _itemB, _countB, out ItemDefinition result, out int resultCount);
             if (recipe == null || !HasMaterials(_itemA, _countA, _itemB, _countB))
             {
+                FinishedRpc(false);
                 return;
             }
 
@@ -205,6 +230,8 @@ namespace SurvivalGame.Crafting
             {
                 _inventory.Add(result, resultCount);
             }
+
+            FinishedRpc(true);
         }
 
         // Takes a material out of the pouch. The weapon being sharpened is skipped: it was swapped already.

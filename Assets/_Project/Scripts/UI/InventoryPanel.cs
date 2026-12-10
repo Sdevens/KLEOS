@@ -37,6 +37,7 @@ namespace SurvivalGame.UI
         private const int PouchColumns = 6;
         private const float CraftSlotSize = 66f;
         private const float RecipeRowHeight = 54f;
+        private const float SpellSlotSize = 68f;
 
         private static readonly Color WindowColor = new Color(0.07f, 0.08f, 0.11f, 0.55f);
         private static readonly Color Gold = new Color(0.9f, 0.7f, 0.2f);
@@ -64,6 +65,7 @@ namespace SurvivalGame.UI
         private readonly ItemDefinition[] _craftItems = new ItemDefinition[2];
         private readonly int[] _craftCounts = new int[2];
         private readonly List<RecipeRow> _recipeRows = new List<RecipeRow>();
+        private readonly InventorySlotView[] _spellSlots = new InventorySlotView[SurvivalGame.Magic.PlayerMagic.SlotCount];
 
         private Font _font;
         private GameObject _root;
@@ -85,6 +87,18 @@ namespace SurvivalGame.UI
         private Button _craftButton;
         private Text _craftButtonLabel;
         private Button _clearButton;
+        private Button _craftMaxButton;
+        private Text _craftMaxLabel;
+        private Text _recipeHeader;
+        private GameObject _recipeNote;
+        private Text _recipeNoteText;
+        private Text _spellInfo;
+        private SurvivalGame.Magic.PlayerMagic _magic;
+
+        // Craft Max: how many more crafts to start after the one running, and with what.
+        private int _queueLeft;
+        private readonly ItemDefinition[] _queueItems = new ItemDefinition[2];
+        private readonly int[] _queueCounts = new int[2];
         private Text _craftStatus;
         private RectTransform _craftProgress;
 
@@ -122,6 +136,7 @@ namespace SurvivalGame.UI
             LocalPlayer.Despawned += Detach;
             _splitSlider.onValueChanged.AddListener(HandleSplitAmount);
             _craftButton.onClick.AddListener(HandleCraftButton);
+            _craftMaxButton.onClick.AddListener(HandleCraftMaxButton);
             _clearButton.onClick.AddListener(ClearCraftSlots);
             _toggleAction.Enable();
             ForEachSlot(slot => Listen(slot, true));
@@ -140,6 +155,7 @@ namespace SurvivalGame.UI
             IsShown = false;
             _splitSlider.onValueChanged.RemoveListener(HandleSplitAmount);
             _craftButton.onClick.RemoveListener(HandleCraftButton);
+            _craftMaxButton.onClick.RemoveListener(HandleCraftMaxButton);
             _clearButton.onClick.RemoveListener(ClearCraftSlots);
             _toggleAction.Disable();
             Unsubscribe();
@@ -217,7 +233,14 @@ namespace SurvivalGame.UI
             if (_crafting != null)
             {
                 _crafting.StateChanged += Refresh;
+                _crafting.Finished += HandleCraftFinished;
                 BuildRecipeRows();
+            }
+
+            _magic = player.GetComponent<SurvivalGame.Magic.PlayerMagic>();
+            if (_magic != null)
+            {
+                _magic.SlotsChanged += Refresh;
             }
         }
 
@@ -241,9 +264,17 @@ namespace SurvivalGame.UI
                 if (_crafting != null)
                 {
                     _crafting.StateChanged -= Refresh;
+                    _crafting.Finished -= HandleCraftFinished;
+                }
+
+                if (_magic != null)
+                {
+                    _magic.SlotsChanged -= Refresh;
                 }
 
                 _crafting = null;
+                _magic = null;
+                _queueLeft = 0;
                 _inventory = null;
             }
         }
@@ -271,9 +302,21 @@ namespace SurvivalGame.UI
             _window.anchoredPosition = new Vector2(-20f, 0f);
             _window.localScale = new Vector3(WindowScale, WindowScale, 1f);
             _window.sizeDelta = new Vector2(WindowWidth, WindowHeight);
-            Outline outline = window.gameObject.AddComponent<Outline>();
-            outline.effectColor = new Color(Gold.r, Gold.g, Gold.b, 0.55f);
-            outline.effectDistance = new Vector2(2f, -2f);
+            // A thin gold frame. (An Outline effect copies the whole see-through window in gold behind it, tinting it tan.)
+            Color frame = new Color(Gold.r, Gold.g, Gold.b, 0.6f);
+            Vector2[] mins = { new Vector2(0f, 1f), Vector2.zero, Vector2.zero, new Vector2(1f, 0f) };
+            Vector2[] maxs = { Vector2.one, new Vector2(1f, 0f), new Vector2(0f, 1f), Vector2.one };
+            Vector2[] offMin = { new Vector2(0f, -2f), Vector2.zero, Vector2.zero, new Vector2(-2f, 0f) };
+            Vector2[] offMax = { Vector2.zero, new Vector2(0f, 2f), new Vector2(2f, 0f), Vector2.zero };
+            for (int i = 0; i < 4; i++)
+            {
+                Image strip = MakeImage(_window, "Frame", frame);
+                strip.raycastTarget = false;
+                strip.rectTransform.anchorMin = mins[i];
+                strip.rectTransform.anchorMax = maxs[i];
+                strip.rectTransform.offsetMin = offMin[i];
+                strip.rectTransform.offsetMax = offMax[i];
+            }
 
             MakeLabel(_window, "Title", "INVENTORY", new Vector2(-460f, 290f), new Vector2(400f, 36f), 26,
                 FontStyle.Bold, Color.white, TextAnchor.MiddleLeft);
@@ -290,8 +333,8 @@ namespace SurvivalGame.UI
             Divider(new Vector2(408f, -12f), new Vector2(2f, 540f));
 
             MakeLabel(_window, "Footer",
-                "Drag to move   |   Shift+Click to equip or take off   |   Right-click to split a stack   |   " +
-                "Click a recipe to fill the slots   |   Drag out of the window to drop",
+                "Drag to move   |   Shift+Click: equip, take off, or send a material to crafting   |   " +
+                "Right-click to split a stack   |   Drag out of the window to drop",
                 new Vector2(0f, -298f), new Vector2(1300f, 24f), 13, FontStyle.Normal, Muted, TextAnchor.MiddleCenter);
 
             // The icon that follows the mouse; always on top.
@@ -337,10 +380,24 @@ namespace SurvivalGame.UI
                     FontStyle.Bold, Gold, TextAnchor.MiddleCenter);
             }
 
-            _pouchHeader = MakeHeader("POUCH", new Vector2(-490f, 92f), 540f);
+            // Spells: the three sigil slots, handled like the rest of your gear.
+            MakeHeader("SPELLS", new Vector2(-490f, 96f), 540f);
+            for (int i = 0; i < _spellSlots.Length; i++)
+            {
+                InventorySlotView slot = InventorySlotView.Create(_window, "Spell " + (i + 1), SpellSlotSize, _font);
+                ((RectTransform)slot.transform).anchoredPosition = new Vector2(-420f + i * 90f, 40f);
+                slot.SetCaption("Spell " + (i + 1));
+                _spellSlots[i] = slot;
+            }
+
+            _spellInfo = MakeLabel(_window, "Spell Info", string.Empty, new Vector2(-55f, 40f), new Vector2(210f, 70f), 13,
+                FontStyle.Normal, Muted, TextAnchor.MiddleLeft);
+            _spellInfo.supportRichText = true;
+
+            _pouchHeader = MakeHeader("POUCH", new Vector2(-490f, -12f), 540f);
 
             // The pouch: a scrolling grid.
-            MakeScrollView("Pouch View", new Vector2(540f, 340f), new Vector2(-220f, -102f), out _pouchContent);
+            MakeScrollView("Pouch View", new Vector2(540f, 238f), new Vector2(-220f, -153f), out _pouchContent);
             _pouchView = (RectTransform)_pouchContent.parent.parent;
 
             GridLayoutGroup grid = _pouchContent.gameObject.AddComponent<GridLayoutGroup>();
@@ -379,9 +436,11 @@ namespace SurvivalGame.UI
                 FontStyle.Normal, Muted, TextAnchor.MiddleCenter);
             _craftStatus.supportRichText = true;
 
-            _craftButton = MakeButton("Craft Button", "Craft", new Vector2(196f, 88f), new Vector2(200f, 34f),
+            _craftButton = MakeButton("Craft Button", "Craft 1", new Vector2(150f, 88f), new Vector2(104f, 34f),
                 new Color(0.62f, 0.45f, 0.1f), out _craftButtonLabel);
-            _clearButton = MakeButton("Clear Button", "Clear", new Vector2(346f, 88f), new Vector2(84f, 34f),
+            _craftMaxButton = MakeButton("Craft Max Button", "Craft Max", new Vector2(262f, 88f), new Vector2(112f, 34f),
+                new Color(0.5f, 0.36f, 0.08f), out _craftMaxLabel);
+            _clearButton = MakeButton("Clear Button", "Clear", new Vector2(355f, 88f), new Vector2(62f, 34f),
                 new Color(0.3f, 0.33f, 0.42f), out _);
 
             // Fills up while a craft is under way.
@@ -395,7 +454,7 @@ namespace SurvivalGame.UI
             Stretch(_craftProgress);
             _craftProgress.anchorMax = new Vector2(0f, 1f);
 
-            MakeHeader("RECIPES", new Vector2(96f, 34f), 292f);
+            _recipeHeader = MakeHeader("RECIPES", new Vector2(96f, 34f), 292f);
             MakeScrollView("Recipe View", new Vector2(292f, 282f), new Vector2(242f, -131f), out _recipeContent);
 
             VerticalLayoutGroup list = _recipeContent.gameObject.AddComponent<VerticalLayoutGroup>();
@@ -406,6 +465,15 @@ namespace SurvivalGame.UI
             list.childForceExpandWidth = true;
             list.childForceExpandHeight = false;
             _recipeContent.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            // Shown at the top of the list when nothing uses what is in the slots.
+            _recipeNote = new GameObject("No Recipe Note", typeof(RectTransform), typeof(LayoutElement));
+            _recipeNote.transform.SetParent(_recipeContent, false);
+            _recipeNote.GetComponent<LayoutElement>().preferredHeight = 54f;
+            _recipeNoteText = MakeRowText(_recipeNote.transform, "Text", 13, FontStyle.Italic, TextAnchor.MiddleCenter,
+                Vector2.zero, Vector2.one, new Vector2(6f, 0f), new Vector2(-6f, 0f));
+            _recipeNoteText.color = Warning;
+            _recipeNote.SetActive(false);
         }
 
         private void BuildDetailsColumn()
@@ -676,6 +744,11 @@ namespace SurvivalGame.UI
             {
                 action(slot);
             }
+
+            foreach (InventorySlotView slot in _spellSlots)
+            {
+                action(slot);
+            }
         }
 
         private void Listen(InventorySlotView slot, bool isListening)
@@ -749,6 +822,8 @@ namespace SurvivalGame.UI
                 _armorSlots[i].Show(_inventory.GetWorn(ArmorOrder[i]), 1, false);
             }
 
+            RefreshSpells();
+
             float reduction = _inventory.ArmorReduction;
             _armorSummary.text = reduction > 0f
                 ? $"Armor\n<color=#E6B333>{reduction * 100f:0}%</color> less damage"
@@ -786,6 +861,30 @@ namespace SurvivalGame.UI
             ShowDetails();
         }
 
+        // The spell slots: the sigil on each, the chosen one lit, and a line about Favor and keys.
+        private void RefreshSpells()
+        {
+            int bound = 0;
+            for (int i = 0; i < _spellSlots.Length; i++)
+            {
+                ItemDefinition sigil = _magic != null ? _magic.GetSigil(i) : null;
+                _spellSlots[i].Show(sigil, sigil != null ? 1 : 0, sigil != null && _magic.SelectedSlot == i);
+                _spellSlots[i].SetCaption(sigil != null ? SurvivalGame.Magic.SpellBook.Get(sigil.God).Name : "Spell " + (i + 1));
+                bound += sigil != null ? 1 : 0;
+            }
+
+            if (_magic == null)
+            {
+                _spellInfo.text = string.Empty;
+                return;
+            }
+
+            string keys = $"<color=#E6B333>{KeyNames.Of("CycleSpell")}</color> next spell, <color=#E6B333>{KeyNames.Of("CastSpell")}</color> casts";
+            _spellInfo.text = bound == 0
+                ? "No spells yet.\nShift+Click a sigil, or drag it onto a spell slot."
+                : $"Favor <color=#E6B333>{HudLayout.Roman(_magic.Favor)}</color>   Ichor {Mathf.RoundToInt(_magic.IchorMax)}\n{keys}";
+        }
+
         // ---------- Crafting ----------
 
         // The slots keep their contents between visits, but can never hold more than is carried.
@@ -817,13 +916,18 @@ namespace SurvivalGame.UI
             _resultSlot.Show(match != null ? result : null, resultCount, false);
             _resultSlot.ShowAlwaysCount(match != null);
 
+            int max = match != null ? MaxCrafts() : 0;
             _craftButton.interactable = crafting || match != null;
-            _craftButtonLabel.text = crafting ? "Cancel" : "Craft";
+            _craftButtonLabel.text = crafting ? "Cancel" : "Craft 1";
+            _craftMaxButton.interactable = !crafting && max > 1;
+            _craftMaxLabel.text = crafting && _queueLeft > 0 ? $"{_queueLeft} more" : max > 1 ? $"Craft Max ({max})" : "Craft Max";
             _clearButton.interactable = !crafting && (_craftItems[0] != null || _craftItems[1] != null);
 
             if (crafting)
             {
-                _craftStatus.text = "Crafting...  you can walk, but not fight.";
+                _craftStatus.text = _queueLeft > 0
+                    ? $"Crafting...  {_queueLeft} more after this one. You can walk, but not fight."
+                    : "Crafting...  you can walk, but not fight.";
             }
             else if (!string.IsNullOrEmpty(_craftNote))
             {
@@ -835,7 +939,7 @@ namespace SurvivalGame.UI
             }
             else if (_craftItems[0] == null && _craftItems[1] == null)
             {
-                _craftStatus.text = "Click a recipe below, or drag materials in. Click a slot for +1, right-click for -1.";
+                _craftStatus.text = "Click a recipe, Shift+Click a material, or drag it in. Click a slot for +1, right-click -1.";
             }
             else
             {
@@ -849,6 +953,32 @@ namespace SurvivalGame.UI
         // Recipes you can make now are bright; the rest are dim and say what is missing.
         private void RefreshRecipeRows()
         {
+            // With something in the slots, only the recipes that use all of it are listed.
+            ItemDefinition first = _craftItems[0] ?? _craftItems[1];
+            ItemDefinition second = _craftItems[0] != null ? _craftItems[1] : null;
+            int shown = 0;
+            foreach (RecipeRow row in _recipeRows)
+            {
+                bool visible = (first == null || Uses(row.Recipe, first)) && (second == null || Uses(row.Recipe, second));
+                row.Background.gameObject.SetActive(visible);
+                shown += visible ? 1 : 0;
+            }
+
+            if (first == null)
+            {
+                _recipeHeader.text = "RECIPES";
+            }
+            else
+            {
+                string names = second != null ? $"{first.DisplayName} + {second.DisplayName}" : first.DisplayName;
+                _recipeHeader.text = $"RECIPES WITH {names.ToUpperInvariant()}";
+            }
+
+            _recipeNote.SetActive(first != null && shown == 0);
+            _recipeNoteText.text = second != null
+                ? $"No recipe uses {first.DisplayName} with {second.DisplayName}."
+                : first != null ? $"No recipe uses {first.DisplayName}." : string.Empty;
+
             foreach (RecipeRow row in _recipeRows)
             {
                 string missing = row.Recipe.DescribeMissing(_inventory);
@@ -862,6 +992,35 @@ namespace SurvivalGame.UI
                     ? $"<color=#C9CEDA>{detail}</color>"
                     : $"<color=#7B8090>{detail}</color>\n<color=#E6806B>Missing: {missing}</color>";
             }
+        }
+
+        // A recipe uses an item when it is one of its inputs, or the weapon a sharpening recipe works on.
+        private static bool Uses(Recipe recipe, ItemDefinition item)
+        {
+            foreach (ItemAmount input in recipe.Inputs)
+            {
+                if (input.Item == item)
+                {
+                    return true;
+                }
+            }
+
+            return recipe.SharpensWeapon && item.SharpenedVersion != null;
+        }
+
+        // How many times what is in the slots can be crafted with what you carry.
+        private int MaxCrafts()
+        {
+            int max = int.MaxValue;
+            for (int i = 0; i < _craftItems.Length; i++)
+            {
+                if (_craftItems[i] != null && _craftCounts[i] > 0)
+                {
+                    max = Mathf.Min(max, _inventory.CountForCrafting(_craftItems[i]) / _craftCounts[i]);
+                }
+            }
+
+            return max == int.MaxValue ? 0 : max;
         }
 
         private void UpdateProgressBar()
@@ -1083,13 +1242,57 @@ namespace SurvivalGame.UI
 
             if (_crafting.IsCrafting)
             {
+                // Cancel stops the whole run of Craft Max too.
+                _queueLeft = 0;
                 _crafting.RequestCancel();
             }
             else
             {
-                _craftNote = null;
-                _crafting.RequestCraft(_craftItems[0], _craftCounts[0], _craftItems[1], _craftCounts[1]);
+                StartCrafting(1);
             }
+        }
+
+        // Crafts as many as the materials allow, one after another; Cancel stops the run.
+        private void HandleCraftMaxButton()
+        {
+            if (_crafting != null && !_crafting.IsCrafting)
+            {
+                StartCrafting(MaxCrafts());
+            }
+        }
+
+        private void StartCrafting(int times)
+        {
+            if (times < 1)
+            {
+                return;
+            }
+
+            _craftNote = null;
+            for (int i = 0; i < _craftItems.Length; i++)
+            {
+                _queueItems[i] = _craftItems[i];
+                _queueCounts[i] = _craftCounts[i];
+            }
+
+            _queueLeft = times - 1;
+            _crafting.RequestCraft(_queueItems[0], _queueCounts[0], _queueItems[1], _queueCounts[1]);
+            RefreshCrafting();
+        }
+
+        // The host says a craft ended: start the next one of a Craft Max run, or stop it.
+        private void HandleCraftFinished(bool made)
+        {
+            if (!made || _queueLeft <= 0 || _crafting == null)
+            {
+                _queueLeft = 0;
+                Refresh();
+                return;
+            }
+
+            _queueLeft--;
+            _crafting.RequestCraft(_queueItems[0], _queueCounts[0], _queueItems[1], _queueCounts[1]);
+            Refresh();
         }
 
         // ---------- Quick equip (Shift+click) ----------
@@ -1105,8 +1308,18 @@ namespace SurvivalGame.UI
             int fromLoadout = System.Array.IndexOf(_loadoutSlots, slot);
             int fromArmor = System.Array.IndexOf(_armorSlots, slot);
             int fromPouch = _pouchSlots.IndexOf(slot);
+            int fromSpell = System.Array.IndexOf(_spellSlots, slot);
 
-            if (fromLoadout >= 0)
+            if (fromSpell >= 0)
+            {
+                _magic?.RequestUnequip(fromSpell);
+            }
+            else if (fromPouch >= 0 && slot.Item.Type == ItemType.Material)
+            {
+                // Materials go to the crafting squares; everything else keeps the quick equip.
+                SendToCrafting(slot.Item);
+            }
+            else if (fromLoadout >= 0)
             {
                 _inventory.Unequip(fromLoadout);
             }
@@ -1136,6 +1349,35 @@ namespace SurvivalGame.UI
             }
 
             FinishSplit();
+        }
+
+        // Shift+click on a pouch material: into the square already holding it (one more), else the first empty
+        // square (as many as its first recipe asks for).
+        private void SendToCrafting(ItemDefinition item)
+        {
+            if (_crafting == null || _crafting.IsCrafting)
+            {
+                return;
+            }
+
+            int index = System.Array.IndexOf(_craftItems, item);
+            if (index >= 0)
+            {
+                _craftNote = null;
+                _craftCounts[index] = Mathf.Min(_craftCounts[index] + 1, _inventory.CountForCrafting(item));
+                RefreshCrafting();
+                return;
+            }
+
+            index = System.Array.IndexOf(_craftItems, null);
+            if (index < 0)
+            {
+                _craftNote = "Both crafting slots are in use. Shift+Click one to empty it.";
+                RefreshCrafting();
+                return;
+            }
+
+            PutInCraftSlot(index, item, DefaultCraftAmount(item));
         }
 
         // A stack of the same heal with room, else an empty square that fits, else the first square that fits.
@@ -1180,7 +1422,7 @@ namespace SurvivalGame.UI
                 return;
             }
 
-            if (_split == slot || slot.Item == null || slot.Count < 2)
+            if (_split == slot || slot.Item == null || slot.Count < 2 || System.Array.IndexOf(_spellSlots, slot) >= 0)
             {
                 _split = null;
             }
@@ -1258,8 +1500,9 @@ namespace SurvivalGame.UI
                 return;
             }
 
+            bool isSpellSlot = _hovered != null && System.Array.IndexOf(_spellSlots, _hovered) >= 0;
             bool isEquipped = _hovered != null && (System.Array.IndexOf(_loadoutSlots, _hovered) >= 0 ||
-                System.Array.IndexOf(_armorSlots, _hovered) >= 0);
+                System.Array.IndexOf(_armorSlots, _hovered) >= 0 || isSpellSlot);
             string body = ItemInfo.Describe(item, _inventory, _bow, isEquipped);
 
             int carried = _inventory.GetTotal(item);
@@ -1268,7 +1511,11 @@ namespace SurvivalGame.UI
                 body += $"\n\nYou carry {carried}.";
             }
             bool isCraftSlot = _hovered != null && System.Array.IndexOf(_craftSlots, _hovered) >= 0;
-            if (isEquipped)
+            if (isSpellSlot)
+            {
+                body += "\n\nShift+Click or drag to the pouch to unbind it. Drag onto another spell slot to reorder, or out of the window to drop it.";
+            }
+            else if (isEquipped)
             {
                 body += "\n\nShift+Click to take it off.";
             }
@@ -1276,9 +1523,13 @@ namespace SurvivalGame.UI
             {
                 body += "\n\nRight-click takes one out. Shift+Click empties the slot.";
             }
+            else if (_hovered != _resultSlot && item.Type == ItemType.Material)
+            {
+                body += "\n\nShift+Click to put it in a crafting slot.";
+            }
             else if (_hovered != _resultSlot && (item.IsArmor || item.CanBeEquipped || item.IsSigil))
             {
-                body += item.IsSigil ? "\n\nShift+Click to bind it to a spell slot (R picks the spell, F casts)." : "\n\nShift+Click to equip it.";
+                body += item.IsSigil ? "\n\nShift+Click to bind it to a spell slot, or drag it onto one." : "\n\nShift+Click to equip it.";
             }
 
             SetDetails(item, DescribeType(item), body);
@@ -1363,6 +1614,43 @@ namespace SurvivalGame.UI
             bool inWindow = RectTransformUtility.RectangleContainsScreenPoint(_window, point);
             bool inPouch = RectTransformUtility.RectangleContainsScreenPoint(_pouchView, point);
             int fromCraft = System.Array.IndexOf(_craftSlots, _dragged);
+            int fromSpell = System.Array.IndexOf(_spellSlots, _dragged);
+            int toSpell = FindSlotAt(_spellSlots, point);
+
+            if (fromSpell >= 0)
+            {
+                // A bound sigil: onto another spell slot reorders, onto the pouch unbinds, outside drops it.
+                if (_magic != null)
+                {
+                    if (!inWindow)
+                    {
+                        _magic.RequestDrop(fromSpell);
+                    }
+                    else if (toSpell >= 0 && toSpell != fromSpell)
+                    {
+                        _magic.RequestMove(fromSpell, toSpell);
+                    }
+                    else if (inPouch)
+                    {
+                        _magic.RequestUnequip(fromSpell);
+                    }
+                }
+
+                StopDragging();
+                return;
+            }
+
+            if (fromPouch >= 0 && toSpell >= 0)
+            {
+                if (_dragged.Item != null && _dragged.Item.IsSigil)
+                {
+                    _magic?.RequestEquip(fromPouch, toSpell);
+                }
+
+                FinishSplit();
+                StopDragging();
+                return;
+            }
 
             if (fromCraft >= 0)
             {

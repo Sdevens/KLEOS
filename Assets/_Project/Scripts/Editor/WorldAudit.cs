@@ -95,6 +95,8 @@ namespace SurvivalGame.EditorTools
             AuditSpawnRing(wallMouths);
             AuditOutskirts(outskirts, wallMouths);
             AuditCity(city, cityEntries, arenaEntries);
+            AuditWallSightLines("City wall", IslandBuilder.CityRadius + 30f, IslandBuilder.CityRadius - IslandBuilder.WallThickness - 30f, 30f);
+            AuditWallSightLines("Colosseum wall", 140f, 60f, 46f);
             string report = Report();
             if (fix)
             {
@@ -119,6 +121,53 @@ namespace SurvivalGame.EditorTools
             }
 
             return report;
+        }
+
+        // ---------- Walls ----------
+
+        /// <summary>
+        /// The city wall and the colosseum must hide what is behind them: the only way through is a tunnel doorway,
+        /// and a doorway leads into a bent nook, not a straight hole. Lines are cast straight across the wall every
+        /// 0.1 degrees, from just above the ground up to `height`; a line that touches nothing is a see-through gap.
+        /// </summary>
+        private static void AuditWallSightLines(string kind, float outer, float inner, float height)
+        {
+            int mask = Physics.DefaultRaycastLayers & ~LayerMask.GetMask("Character", "Ignore Raycast");
+            float lastGap = -10f;
+            for (int step = 0; step < 3600; step++)
+            {
+                float angle = step * 0.1f;
+                float rad = angle * Mathf.Deg2Rad;
+                Vector3 dir = new Vector3(Mathf.Sin(rad), 0f, Mathf.Cos(rad));
+                Vector3 outside = dir * outer, inside = dir * inner;
+                // The lower side: a roof or a raised street on one side must not lift the lines over a gap.
+                float ground = Mathf.Min(GroundAt(outside), GroundAt(inside));
+                Count(kind);
+                for (float y = 0.5f; y <= height; y += 1.5f)
+                {
+                    Vector3 a = outside + Vector3.up * (ground + y), b = inside + Vector3.up * (ground + y);
+                    if (Physics.Linecast(a, b, mask, QueryTriggerInteraction.Ignore) || Physics.Linecast(b, a, mask, QueryTriggerInteraction.Ignore))
+                    {
+                        continue;
+                    }
+
+                    // One problem per opening, not one per line through it.
+                    if (angle - lastGap > 1f)
+                    {
+                        Add(kind, $"Gap at {angle:0.0} deg", $"see-through opening {y:0.0} m above the ground: nothing blocks the view across the wall",
+                            (outside + inside) * 0.5f + Vector3.up * (ground + y));
+                    }
+
+                    lastGap = angle;
+                    break;
+                }
+            }
+        }
+
+        private static float GroundAt(Vector3 point)
+        {
+            return Physics.Raycast(point + Vector3.up * 300f, Vector3.down, out RaycastHit hit, 600f, Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore) ? hit.point.y : 0f;
         }
 
         // ---------- Outskirts ----------

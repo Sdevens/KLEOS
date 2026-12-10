@@ -51,7 +51,7 @@ namespace SurvivalGame.Economy
             }
 
             bool menuOpen = MenuManager.Instance != null && MenuManager.Instance.IsOpen;
-            bool isShown = local != null && !menuOpen && !InventoryPanel.IsShown;
+            bool isShown = local != null && !menuOpen && !InventoryPanel.IsShown && !MerchantUi.IsShown; // the merchant screen shows them itself
             if (_chip.activeSelf != isShown)
             {
                 _chip.SetActive(isShown);

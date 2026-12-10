@@ -6,8 +6,9 @@ namespace SurvivalGame.Combat
 {
     /// <summary>
     /// Shows the weapons a character is not holding, each in the right holster: daggers in sheaths
-    /// and swords in scabbards at the hips, the axe on the hip, spear, staff and bow on the back.
-    /// Slot 1's weapon sits on the right, slot 2's on the left (mirrored). A weapon being drawn or
+    /// and swords in scabbards at the hips, angled down and back; the axe through a loop at the back of the belt;
+    /// spear, staff and bow across the back. Slot 1's weapon sits on the right, slot 2's on the left (mirrored).
+    /// Stowed models are drawn smaller than in the hand so they fit the slim body. A weapon being drawn or
     /// stowed travels between its holster and the hand (see <see cref="PlayerVisuals"/>), and
     /// appears here again once it is away. Looks only, and works for other players too.
     /// </summary>
@@ -27,6 +28,12 @@ namespace SurvivalGame.Combat
         [Tooltip("Where the bow rests when stowed, relative to the feet. It hangs on the back.")]
         [SerializeField] private Vector3 _bowPosition = new Vector3(0f, 1.15f, -0.32f);
         [SerializeField] private Vector3 _bowAngles = new Vector3(0f, 0f, 22f);
+
+        [Tooltip("Stowed blades and the axe are drawn this much smaller than in the hand (the hand model is enlarged " +
+            "for reach), so they fit the body.")]
+        [SerializeField, Range(0.4f, 1f)] private float _stowedScale = 0.72f;
+        [Tooltip("The same for the spear and staff on the back.")]
+        [SerializeField, Range(0.4f, 1f)] private float _stowedPoleScale = 0.8f;
 
         private readonly ItemDefinition[] _shownItems = new ItemDefinition[TrackedSlots];
         private readonly Transform[] _models = new Transform[TrackedSlots];
@@ -144,6 +151,13 @@ namespace SurvivalGame.Combat
             _usesPose[slot] = true;
             _models[slot] = WeaponModelBuilder.BuildWeapon(item.MeleeWeapon, _parent, null);
             _holsters[slot] = BuildHolster(item.WeaponType, item.MeleeWeapon);
+
+            // Smaller than the in-hand model, holster and all, so a stowed weapon sits at the hip or across the back
+            // instead of reaching the ground.
+            bool isPole = item.WeaponType == WeaponType.Spear || item.WeaponType == WeaponType.Staff;
+            float scale = (isPole ? _stowedPoleScale : _stowedScale) * item.MeleeWeapon.VisualScale;
+            _models[slot].localScale = Vector3.one * scale;
+            _holsters[slot].localScale = Vector3.one * scale;
         }
 
         // The sheath, scabbard or loop that holds the weapon. It stays when the weapon is drawn.

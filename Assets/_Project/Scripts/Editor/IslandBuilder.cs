@@ -348,12 +348,50 @@ namespace SurvivalGame.EditorTools
                 piece.transform.rotation = Quaternion.Euler(0f, angle, 0f);
             }
 
+            BuildGateFillers(wall.transform, stone);
+
             // Each gate fills the wall's thickness: a doorway on the outer face (r = 400), the exit on the inner face.
             float gate = CityRadius;
             TrialWorldBuilder.PlaceGate(wall.transform, "Tunnel N", new Vector3(0f, 0f, gate), 180f, TunnelGroup.CityWall, 0);
             TrialWorldBuilder.PlaceGate(wall.transform, "Tunnel S", new Vector3(0f, 0f, -gate), 0f, TunnelGroup.CityWall, 1);
             TrialWorldBuilder.PlaceGate(wall.transform, "Tunnel E", new Vector3(gate, 0f, 0f), 270f, TunnelGroup.CityWall, 2);
             TrialWorldBuilder.PlaceGate(wall.transform, "Tunnel W", new Vector3(-gate, 0f, 0f), 90f, TunnelGroup.CityWall, 3);
+        }
+
+        /// <summary>
+        /// A raised wall piece over a gate reaches past the side of the gate block, which left a strip on each side
+        /// with neither gate nor wall under it: an opening straight through the wall. This fills it from the ground
+        /// to the raised wall (only outside the block, so the hidden nooks inside it stay clear).
+        /// </summary>
+        public static void BuildGateFillers(Transform parent, Material stone)
+        {
+            float middle = CityRadius - WallThickness * 0.5f;
+            foreach (float gateAngle in new[] { 0f, 90f, 180f, 270f })
+            {
+                float rad = gateAngle * Mathf.Deg2Rad;
+                Vector3 radial = new Vector3(Mathf.Sin(rad), 0f, Mathf.Cos(rad));
+                Vector3 lateral = new Vector3(Mathf.Cos(rad), 0f, -Mathf.Sin(rad));
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    float from = TrialWorldBuilder.TunnelBlockHalfWidth - 0.2f;
+                    const float width = 6f;
+                    Vector3 center = radial * middle + lateral * (side * (from + width * 0.5f));
+                    float low = float.MaxValue;
+                    foreach (float r in new[] { -0.5f, 0f, 0.5f })
+                    {
+                        foreach (float l in new[] { -0.5f, 0.5f })
+                        {
+                            Vector3 p = center + radial * (r * WallThickness) + lateral * (l * width);
+                            low = Mathf.Min(low, WorldHeight(p.x, p.z));
+                        }
+                    }
+
+                    float bottom = low - 3f, top = TrialWorldBuilder.GateHeight + 1f;
+                    GameObject filler = TrialWorldBuilder.Cube(parent, "Wall Beside Gate",
+                        new Vector3(center.x, (bottom + top) * 0.5f, center.z), new Vector3(width, top - bottom, WallThickness + 0.5f), stone);
+                    filler.transform.rotation = Quaternion.Euler(0f, gateAngle, 0f);
+                }
+            }
         }
 
         // Network objects made by script have no unique id until their scene is checked; do it before saving.

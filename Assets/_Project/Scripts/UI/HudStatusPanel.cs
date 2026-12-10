@@ -93,7 +93,7 @@ namespace SurvivalGame.UI
 
             SetActive(_panel, hasTrial && !menuOpen);
             SetActive(_timeBack.gameObject, hasTrial && !menuOpen && trials.HasClock);
-            SetActive(_objective.gameObject, hasTrial && !menuOpen && !InventoryPanel.IsShown);
+            SetActive(_objective.gameObject, hasTrial && !menuOpen && !InventoryPanel.IsShown && !SurvivalGame.Economy.MerchantUi.IsShown);
 
             string status = hasTrial || menuOpen ? string.Empty : HudMessages.MatchStatus;
             SetText(_matchStatus, status);

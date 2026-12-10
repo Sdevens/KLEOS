@@ -817,6 +817,15 @@ namespace SurvivalGame.Inventory
         // ---------- Helpers ----------
 
         // Host only: tosses a stack on the ground in front of the player.
+        /// <summary>Host only: throws something this character holds outside the pouch (a spell slot's sigil) onto the ground.</summary>
+        public void ServerThrow(ItemDefinition item, int count)
+        {
+            if (IsServer && item != null && count > 0)
+            {
+                Throw(new ItemStack(_database.GetId(item), count));
+            }
+        }
+
         private void Throw(ItemStack stack)
         {
             // A little scatter, so repeated drops don't hide inside each other.

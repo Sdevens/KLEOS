@@ -94,7 +94,7 @@ namespace SurvivalGame.Combat
 
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
 
-        /// <summary>Makes the main hand's blade glow, from 0 (not at all) to 1 (fully charged).</summary>
+        /// <summary>Makes the blade in each hand glow (both when dual wielding), from 0 (not at all) to 1 (fully charged).</summary>
         public void SetBladeGlow(float amount, Color glow)
         {
             for (int i = 0; i < _bladeRenderers.Count; i++)
@@ -185,7 +185,7 @@ namespace SurvivalGame.Combat
                     Destroy(_offModel.gameObject);
                 }
 
-                _offModel = off != null ? WeaponModelBuilder.BuildWeapon(off.MeleeWeapon, _offHand, null) : null;
+                RebuildOff(off);
             }
 
             _sword.SetActive(main != null);
@@ -199,25 +199,53 @@ namespace SurvivalGame.Combat
                 Destroy(_mainModel.gameObject);
             }
 
-            _bladeRenderers.Clear();
-            _bladeColors.Clear();
             _scratch.Clear();
             _mainModel = main != null ? WeaponModelBuilder.BuildWeapon(main.MeleeWeapon, _sword.transform, _scratch) : null;
+            CollectBlades(main, _scratch);
+        }
 
-            // Remember each glowing piece's own colour so charging can fade back to it.
-            WeaponShapePart[] parts = main != null ? main.MeleeWeapon.Shape : null;
-            int blade = 0;
-            if (parts != null)
+        private void RebuildOff(ItemDefinition off)
+        {
+            _scratch.Clear();
+            _offModel = off != null ? WeaponModelBuilder.BuildWeapon(off.MeleeWeapon, _offHand, _scratch) : null;
+            CollectBlades(off, _scratch);
+        }
+
+        // Remember each glowing piece's own colour so charging can fade back to it. Pieces of a model that has
+        // been replaced are destroyed, so the lists drop them first.
+        private void CollectBlades(ItemDefinition weapon, List<Renderer> built)
+        {
+            for (int i = _bladeRenderers.Count - 1; i >= 0; i--)
             {
-                foreach (WeaponShapePart part in parts)
+                if (_bladeRenderers[i] == null || IsBeingDestroyed(_bladeRenderers[i]))
                 {
-                    if (part.IsBlade && blade < _scratch.Count)
-                    {
-                        _bladeRenderers.Add(_scratch[blade++]);
-                        _bladeColors.Add(part.Color);
-                    }
+                    _bladeRenderers.RemoveAt(i);
+                    _bladeColors.RemoveAt(i);
                 }
             }
+
+            WeaponShapePart[] parts = weapon != null ? weapon.MeleeWeapon.Shape : null;
+            int blade = 0;
+            if (parts == null)
+            {
+                return;
+            }
+
+            foreach (WeaponShapePart part in parts)
+            {
+                if (part.IsBlade && blade < built.Count)
+                {
+                    _bladeRenderers.Add(built[blade++]);
+                    _bladeColors.Add(part.Color);
+                }
+            }
+        }
+
+        // Destroy() takes effect at the end of the frame; a model being replaced is no longer under either hand's model.
+        private bool IsBeingDestroyed(Renderer renderer)
+        {
+            Transform t = renderer.transform;
+            return (_mainModel == null || !t.IsChildOf(_mainModel)) && (_offModel == null || !t.IsChildOf(_offModel));
         }
 
         private static bool IsMeleeItem(ItemDefinition item)

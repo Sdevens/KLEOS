@@ -313,8 +313,8 @@ MonoBehaviour:
   _throwReaction: 1
   _switchTime: 0.45
   _holsterPose:
-    HandPosition: {x: 0.34, y: 0.95, z: 0.1}
-    BladeAngles: {x: 70, y: 0, z: 0}
+    HandPosition: {x: 0.31, y: 0.95, z: 0.06}
+    BladeAngles: {x: 132, y: 0, z: 90}
   _restPose:
     HandPosition: {x: 0.6, y: 1, z: 0.3}
     BladeAngles: {x: -45, y: 0, z: 0}

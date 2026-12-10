@@ -82,7 +82,7 @@ namespace SurvivalGame.UI
             bool busyScreen = menuOpen || InventoryPanel.IsShown || SurvivalGame.Economy.MerchantUi.IsShown;
 
             UpdateBanner(busyScreen);
-            _toastRoot.SetActive(!menuOpen);
+            _toastRoot.SetActive(!menuOpen && !SurvivalGame.Economy.MerchantUi.IsShown);
             UpdateToasts();
         }
 

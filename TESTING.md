@@ -9,7 +9,7 @@ How to read this file
   of rendered UI) and never by a person using keys and mouse. Treat those as the highest priority.
 - **[not checked]** means it could not be checked at all without a second person, a gamepad, a real internet connection, or a
   real build.
-- Last updated: 2026-12-10 (world expansion: four towns, roads, sights, hidden grottos, city districts, longer trials, closing Trial 3 arena).
+- Last updated: 2026-12-10 (UI fixes batch: merchant screen, crafting quick-use, spells in the inventory, dual-wield charge glow, gaps beside the city gates, stowed weapons).
 
 Every test starts from the editor: open `Scenes/TestMap`, press Play. You land on the title screen.
 **F1 opens the developer panel**, also on the title screen. Its "Start an offline lobby (no internet)" button is the quickest way
@@ -17,7 +17,45 @@ to test lobby features alone.
 
 ---
 
-## 00. World expansion and pacing (new) [script]
+## 000. UI fixes batch (new) [script]
+Checked by script, with screenshots at 1920x1080 and 2560x1440: merchant and inventory layouts; a sell confirm on an
+equipped item; Feather then Wood Shift+clicked into crafting; Craft Max making 6 arrow packs in a row; moving, unbinding,
+equipping and dropping spells; both short swords glowing while charging; stowed weapons looked at from behind and the side;
+the world audit's new wall check (0 gaps, and it finds a gap when one filler is hidden).
+
+### Merchant screen
+- [ ] F1 "Go to the merchant", E at the stall. Every buy row shows its price on the right in one straight column; every sell row shows "+N" (what you get).
+- [ ] Nothing is cut off at the right edge of a row or at the bottom of the window; icons are whole; all text is easy to read.
+- [ ] The big "BLACK MARKET" sign above the stall disappears while the screen is open and comes back when you close it.
+- [ ] The window does not cover the hotbar or the spell bar. Credits appear once (top right of the window); the credits chip under the minimap hides while trading. The crosshair hides too.
+- [ ] Sell list: "IN YOUR POUCH" first (one click sells one, Shift+click the stack), then "EQUIPPED IN YOUR LOADOUT". Clicking an equipped item once only turns the row amber and asks to confirm; clicking it again within 4 s sells it.
+- [ ] A long list shows a scrollbar and a "more below - scroll down" strip at its bottom; the strip goes away at the end of the list.
+- [ ] Try a smaller window (for example 1280x720 in the Game view): still fits.
+
+### Crafting quick-use
+- [ ] Tab, Shift+click a material in the pouch (Feather): it goes into the first empty crafting square. Shift+click it again: +1 in the same square. Shift+click Wood: it goes in the second square.
+- [ ] With one material in a square the recipe list only shows recipes that use it ("RECIPES WITH FEATHER"); with both filled, only the matching one. Empty squares show every recipe.
+- [ ] Shift+click a crafting square: it empties (unchanged). Shift+click a weapon, armor or heal in the pouch: still equips it.
+- [ ] Craft 1 makes one. Craft Max (N) makes N one after another with the progress bar ("N more after this one"); Cancel stops the rest. Taking damage cancels.
+
+### Spells in the inventory
+- [ ] Tab: a SPELLS row under the loadout shows the 3 spell slots (sigil, spell name, the selected one in gold), with Favor, ichor and the R/F keys beside it.
+- [ ] Hover a spell slot: the details column describes it. Drag a sigil from the pouch onto a spell slot: it is equipped there. Drag between spell slots: they swap. Drag one onto the pouch (or Shift+click it): it is unbound. Drag one out of the window: it drops on the ground.
+
+### Dual wield charge glow
+- [ ] Two short swords in slots 1 and 2, hold left click for a heavy attack: both blades glow as the charge builds.
+
+### Gaps beside the city gates
+- [ ] Walk along the outside of the city wall at each of the 4 gates: only the tunnel doorway is open; the stone either side of the gate block is solid, with no view through to the city.
+- [ ] KLEOS > Audit World: "City wall" and "Colosseum wall" show 0 problems.
+
+### Stowed weapons
+- [ ] Two short swords in the loadout, holding the bow: they hang at both hips, angled down and back, not upright, not oversized, not through the body or each other.
+- [ ] Dagger, bronze sword: same at the hip. Wood axe (when not in hand): at the back of the belt. Spear and staff: across the back. Bow: on the back.
+
+---
+
+## 00. World expansion and pacing [script]
 Checked by script: the world audit reports 0 problems; each town was viewed from the air; a solo run started with a
 12:00 clock; walking into Sitaria showed its name; a Trial 3 with 3 bots shrank the ring, burned the player outside it
 and the bots walked inside the last 12 m. Nobody has walked the towns by hand yet.
