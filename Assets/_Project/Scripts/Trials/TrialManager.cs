@@ -32,9 +32,9 @@ namespace SurvivalGame.Trials
 
         [Header("Durations, in seconds")]
         [Tooltip("Trial 1 in the Outskirts: about 12 minutes, time to reach a god town and explore.")]
-        [SerializeField, Min(5f)] private float _trial1Seconds = 720f;
+        [SerializeField, Min(5f)] private float _trial1Seconds = 600f;
         [Tooltip("Trial 2 in the City: about 10 minutes across its districts.")]
-        [SerializeField, Min(5f)] private float _trial2Seconds = 600f;
+        [SerializeField, Min(5f)] private float _trial2Seconds = 420f;
         [Tooltip("How long the entrances stay open after a trial ends.")]
         [SerializeField, Min(5f)] private float _windowSeconds = 60f;
         [Tooltip("The window is stretched so the farthest living contestant can reach a tunnel: straight distance x detour / run speed + spare time. Not shortened by the timer scale.")]
@@ -50,6 +50,8 @@ namespace SurvivalGame.Trials
         [SerializeField, Min(1f)] private float _startCountdownSeconds = 3f;
         [Tooltip("In a solo match, surviving this long in the colosseum is a win.")]
         [SerializeField, Min(5f)] private float _soloWinSeconds = 120f;
+        [Tooltip("How long the Trial 2 storm lasts (it starts at a random moment in the first half of the trial).")]
+        [SerializeField, Min(10f)] private float _stormSeconds = 150f;
 
         [Header("Trial III: the closing arena (not in a solo boss fight)")]
         [Tooltip("Trial 3 has no time limit; after this long the arena starts to shrink.")]
@@ -564,6 +566,10 @@ namespace SurvivalGame.Trials
             _phase.Value = (byte)TrialPhase.Inactive;
             _phaseEnd.Value = 0.0;
             _soloWon = false;
+            if (SkyClock.Instance != null)
+            {
+                SkyClock.Instance.ServerReset();
+            }
             MobSpawner.Paused = false;
 
             yield return UnloadScene(_cityScene);
@@ -606,6 +612,11 @@ namespace SurvivalGame.Trials
                 _jumpTo = 0;
                 StartCoroutine(JumpRoutine(trial));
                 return;
+            }
+
+            if (SkyClock.Instance != null)
+            {
+                SkyClock.Instance.ServerPlanMatch(SecondsToFinale(1));
             }
 
             SetPhase(TrialPhase.Trial1, _trial1Seconds);
@@ -1006,6 +1017,56 @@ namespace SurvivalGame.Trials
             if (soloBoss)
             {
                 BossFight.Begin();
+            }
+
+            UpdateSky(trial);
+        }
+
+        // The sky: the final trial gets its sunrise or sunset, Trial 2 gets a storm (Zeus's altar needs one).
+        private void UpdateSky(TrialPhase trial)
+        {
+            SkyClock sky = SkyClock.Instance;
+            if (sky == null)
+            {
+                return;
+            }
+
+            if (trial == TrialPhase.Trial2)
+            {
+                sky.ServerAim(SecondsToFinale(2));
+                float length = _trial2Seconds * _durationScale;
+                sky.ServerStorm(UnityEngine.Random.Range(Mathf.Min(45f, length * 0.2f), Mathf.Max(50f, length * 0.45f)), _stormSeconds);
+            }
+            else if (trial == TrialPhase.Trial3)
+            {
+                sky.ServerClearStorm();
+                sky.ServerAimFinale(_match.IsSolo);
+            }
+        }
+
+        // About how long from the start of this trial until the final one begins, plus its lead-in.
+        private float SecondsToFinale(int fromTrial)
+        {
+            float between = _windowSeconds + 50f + _startCountdownSeconds;
+            float seconds = fromTrial <= 1
+                ? (_trial1Seconds + _trial2Seconds) * _durationScale + between * 2f
+                : _trial2Seconds * _durationScale + between;
+            return seconds + 120f;
+        }
+
+        /// <summary>Host only (dev panel): start the Trial 2 storm now, wherever the match is.</summary>
+        public void DevStorm(bool on)
+        {
+            if (IsServer && SkyClock.Instance != null)
+            {
+                if (on)
+                {
+                    SkyClock.Instance.ServerStorm(0f, _stormSeconds);
+                }
+                else
+                {
+                    SkyClock.Instance.ServerClearStorm();
+                }
             }
         }
 

@@ -378,6 +378,7 @@ namespace SurvivalGame.DevTools
             }
 
             DrawMagicTools();
+            DevWorldTools.DrawSky();
         }
 
         // Solo run: one human, no bots. Start at any trial, and test the Minotaur.
