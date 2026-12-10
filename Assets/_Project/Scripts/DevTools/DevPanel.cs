@@ -348,6 +348,52 @@ namespace SurvivalGame.DevTools
             {
                 GoToMerchant(trials);
             }
+
+            DrawMagicTools();
+        }
+
+        // Sigils, Favor and ichor: everything needed to test each spell alone.
+        private void DrawMagicTools()
+        {
+            SurvivalGame.Magic.PlayerMagic magic = _player != null ? _player.GetComponent<SurvivalGame.Magic.PlayerMagic>() : null;
+            if (magic == null)
+            {
+                return;
+            }
+
+            GUILayout.Space(8f);
+            GUILayout.Label($"MAGIC   Favor {magic.Favor}   Ichor {magic.Ichor:0}/{magic.IchorMax:0}");
+            GUILayout.BeginHorizontal();
+            for (int favor = 1; favor <= 5; favor++)
+            {
+                if (GUILayout.Button($"Favor {favor}"))
+                {
+                    magic.ServerSetFavor(favor);
+                }
+            }
+
+            GUILayout.EndHorizontal();
+            if (GUILayout.Button("Fill ichor and clear cooldowns"))
+            {
+                magic.ServerFillIchor();
+            }
+
+            GUILayout.Label("Give and equip a sigil:");
+            GUILayout.BeginHorizontal();
+            foreach (ItemDefinition item in _player.Inventory.Database.Items)
+            {
+                if (item != null && item.IsSigil && GUILayout.Button(item.God.ToString()))
+                {
+                    _player.Inventory.Add(item, 1);
+                    magic.ServerEquip(item);
+                }
+            }
+
+            GUILayout.EndHorizontal();
+            if (GUILayout.Button("Put the Zeus sigil on a temple altar in the City"))
+            {
+                SurvivalGame.Magic.SigilPlacer.PlaceUnique(SurvivalGame.Magic.God.Zeus);
+            }
         }
 
         private void GoToMerchant(TrialManager trials)

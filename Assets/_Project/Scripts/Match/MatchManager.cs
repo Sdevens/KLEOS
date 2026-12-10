@@ -404,6 +404,7 @@ namespace SurvivalGame.Match
         {
             ClearPickups();
             SurvivalGame.Economy.PlayerCredits.ServerResetAll();
+            SurvivalGame.Magic.PlayerMagic.ServerResetAll();
 
             foreach (LootChest chest in LootChest.All)
             {

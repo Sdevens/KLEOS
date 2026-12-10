@@ -92,6 +92,11 @@ namespace SurvivalGame.Combat
                 return HitOutcome.Ignored;
             }
 
+            if (hit.IsMagic)
+            {
+                return ReceiveMagic(hit, out damageDealt);
+            }
+
             HitOutcome outcome = ResolveDefense(hit);
             if (outcome == HitOutcome.Parried)
             {
@@ -118,6 +123,24 @@ namespace SurvivalGame.Combat
 
             return outcome;
         }
+
+        // A weapon block only covers part of a spell; there is no parry and no stamina cost.
+        private HitOutcome ReceiveMagic(in HitInfo hit, out float damageDealt)
+        {
+            bool blocked = IsBlocking(hit);
+            float taken = blocked ? 1f - _combat.Weapon.BlockReduction * MagicBlockShare : 1f;
+            damageDealt = hit.Damage * taken * (1f - _inventory.ArmorReduction);
+            _health.ApplyDamage(damageDealt);
+            if (hit.Reaction != HitReaction.None)
+            {
+                _combat.React(blocked ? hit.Reaction.Reduced() : hit.Reaction);
+            }
+
+            return blocked ? HitOutcome.Blocked : HitOutcome.Hit;
+        }
+
+        /// <summary>How much of a weapon's normal block reduction works against magic.</summary>
+        private const float MagicBlockShare = 0.4f;
 
         public override HitOutcome GuessOutcome(in HitInfo hit)
         {

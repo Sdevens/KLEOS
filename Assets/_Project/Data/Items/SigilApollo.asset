@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d43de3124102564e98a5e4fcb496c14, type: 3}
+  m_Name: SigilApollo
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Inventory.ItemDefinition
+  _displayName: Sigil of Apollo
+  _description: 'A carved stone sigil of Apollo. Tap R: a fast bolt of sunlight.
+
+
+    Tap R to fire a bolt.
+
+    Common.'
+  _color: {r: 1, g: 0.9, b: 0.3, a: 1}
+  _icon: {fileID: 4001913159028248248, guid: 77060e2fb6c851c4fb42bf1bf2c66844, type: 3}
+  _model: {fileID: 5977881483459318162, guid: 9f09f5503b139a04383c7b89b6450259, type: 3}
+  _type: 5
+  _maxStack: 1
+  _weaponType: 0
+  _meleeWeapon: {fileID: 0}
+  _armorSlot: 0
+  _damageReduction: 0
+  _wornShape: []
+  _sharpenedVersion: {fileID: 0}
+  _damageMultiplier: 1
+  _god: 2
+  _sigilClass: 0
+  _healAmount: 0
+  _healDuration: 3

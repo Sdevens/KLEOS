@@ -59,6 +59,27 @@ namespace SurvivalGame.Economy
                 }
             }
 
+            // A sigil of a god it does not have yet (while a spell slot is free), then a blessing of Favor.
+            SurvivalGame.Magic.PlayerMagic magic = bot.GetComponent<SurvivalGame.Magic.PlayerMagic>();
+            if (magic != null)
+            {
+                for (int i = 0; i < offers.Count; i++)
+                {
+                    ItemDefinition item = offers[i].Item;
+                    if (item.IsSigil && magic.FindSlot(item.God) < 0 && magic.FindSlot(SurvivalGame.Magic.God.None) >= 0 &&
+                        wallet.Credits >= offers[i].Price && wallet.ServerBuy(tunnel, i, out _))
+                    {
+                        magic.ServerEquip(item);
+                    }
+                }
+
+                int blessing = FindOffer(offers, "BlessingOfFavor", wallet.Credits);
+                if (blessing >= 0)
+                {
+                    wallet.ServerBuy(tunnel, blessing, out _);
+                }
+            }
+
             // An upgraded version of a weapon it already carries.
             for (int i = 0; i < offers.Count; i++)
             {

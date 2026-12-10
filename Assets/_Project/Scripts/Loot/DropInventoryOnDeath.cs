@@ -49,8 +49,15 @@ namespace SurvivalGame.Loot
             else if (!_inventory.IsLocked)
             {
                 _inventory.IsLocked = true;
-                ItemPickup.Scatter(_inventory.PickupPrefab, _inventory.TakeEverything(), _inventory.Position,
-                    transform.forward, _dropRadius, 360f);
+                // Sigils on the spell slots drop too.
+                var dropped = _inventory.TakeEverything();
+                SurvivalGame.Magic.PlayerMagic magic = GetComponent<SurvivalGame.Magic.PlayerMagic>();
+                if (magic != null)
+                {
+                    dropped.AddRange(magic.TakeEquipped());
+                }
+
+                ItemPickup.Scatter(_inventory.PickupPrefab, dropped, _inventory.Position, transform.forward, _dropRadius, 360f);
             }
         }
     }

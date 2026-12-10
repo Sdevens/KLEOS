@@ -74,6 +74,12 @@ namespace SurvivalGame.Economy
             new Line("Feather", 4, 4, 0.6f, 0.6f),
             new Line("Herb", 6, 3, 0.6f, 0.6f),
             new Line("MetalScrap", 12, 2, 0.7f, 0.7f),
+            new Line("SigilHephaestus", 90, 1, 0.5f, 0.5f),
+            new Line("SigilApollo", 80, 1, 0.5f, 0.5f),
+            new Line("SigilHermes", 70, 1, 0.5f, 0.5f),
+            new Line("SigilDemeter", 85, 1, 0.5f, 0.5f),
+            new Line("SigilZeus", 400, 1, 0f, 0f),
+            new Line("BlessingOfFavor", 120, 1, 0.9f, 1f),
         };
 
         /// <summary>What one of this item costs to buy. Items not listed are cheap.</summary>

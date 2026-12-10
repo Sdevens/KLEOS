@@ -1,5 +1,6 @@
 using System;
 using SurvivalGame.Inventory;
+using SurvivalGame.Magic;
 using SurvivalGame.Player;
 using SurvivalGame.Trials;
 using Unity.Netcode;
@@ -125,6 +126,21 @@ namespace SurvivalGame.Economy
             {
                 message = "Not enough credits.";
                 return false;
+            }
+
+            if (offer.Item.Type == ItemType.Blessing)
+            {
+                PlayerMagic magic = GetComponent<PlayerMagic>();
+                if (magic == null || magic.Favor >= 5)
+                {
+                    message = "Your Favor is already at its highest.";
+                    return false;
+                }
+
+                _credits.Value -= offer.Price;
+                magic.ServerAddFavor(1);
+                message = $"The gods smile on you. Favor {magic.Favor}";
+                return true;
             }
 
             _credits.Value -= offer.Price;

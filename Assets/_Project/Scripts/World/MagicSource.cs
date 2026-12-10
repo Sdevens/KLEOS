@@ -1,10 +1,11 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace SurvivalGame.World
 {
     /// <summary>
-    /// A glowing green stone a satyr guards. It does nothing yet (magic comes later); it only
-    /// pulses so it can be spotted. Looks only. It stays after its satyr has gone.
+    /// A glowing green stone a satyr guards. It pulses so it can be spotted, and touching it
+    /// grants +1 Favor once per match (PlayerMagic does the touching). It stays after its satyr has gone.
     /// </summary>
     public class MagicSource : MonoBehaviour
     {
@@ -17,7 +18,22 @@ namespace SurvivalGame.World
         [SerializeField, Min(0f)] private float _pulseSpeed = 2f;
         [SerializeField, Range(0f, 1f)] private float _pulseDepth = 0.3f;
 
+        private static readonly List<MagicSource> ActiveSources = new List<MagicSource>();
+
+        /// <summary>Every source in the world. Touching one gives a player +1 Favor, once per match.</summary>
+        public static IReadOnlyList<MagicSource> All => ActiveSources;
+
         private MaterialPropertyBlock _properties;
+
+        private void OnEnable()
+        {
+            ActiveSources.Add(this);
+        }
+
+        private void OnDisable()
+        {
+            ActiveSources.Remove(this);
+        }
         private float _phase;
 
         private void Awake()

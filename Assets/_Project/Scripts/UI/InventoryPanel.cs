@@ -1114,6 +1114,10 @@ namespace SurvivalGame.UI
                 {
                     _inventory.EquipArmor(fromPouch);
                 }
+                else if (item.IsSigil)
+                {
+                    SurvivalGame.Magic.PlayerMagic.Local?.RequestEquip(fromPouch);
+                }
                 else if (item.CanBeEquipped)
                 {
                     int target = FindLoadoutTarget(item);
@@ -1274,9 +1278,9 @@ namespace SurvivalGame.UI
             {
                 body += "\n\nRight-click takes one out. Shift+Click empties the slot.";
             }
-            else if (_hovered != _resultSlot && (item.IsArmor || item.CanBeEquipped))
+            else if (_hovered != _resultSlot && (item.IsArmor || item.CanBeEquipped || item.IsSigil))
             {
-                body += "\n\nShift+Click to equip it.";
+                body += item.IsSigil ? "\n\nShift+Click to bind it to a spell slot (T picks the slot, R casts)." : "\n\nShift+Click to equip it.";
             }
 
             SetDetails(item, DescribeType(item), body);

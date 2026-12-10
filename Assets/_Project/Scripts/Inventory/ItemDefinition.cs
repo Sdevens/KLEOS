@@ -40,6 +40,10 @@ namespace SurvivalGame.Inventory
         [Tooltip("Multiplies the damage this weapon deals. Sharpened weapons use 1.1.")]
         [SerializeField, Min(0.1f)] private float _damageMultiplier = 1f;
 
+        [Header("Sigils only")]
+        [SerializeField] private SurvivalGame.Magic.God _god;
+        [SerializeField] private SurvivalGame.Magic.SigilClass _sigilClass;
+
         [Header("Consumables only")]
         [Tooltip("Health restored in total.")]
         [SerializeField, Min(0f)] private float _healAmount;
@@ -78,6 +82,9 @@ namespace SurvivalGame.Inventory
         public bool IsArmor => _type == ItemType.Armor && _armorSlot != ArmorSlot.None;
         public ItemDefinition SharpenedVersion => _sharpenedVersion;
         public float DamageMultiplier => _damageMultiplier;
+        public bool IsSigil => _type == ItemType.Sigil && _god != SurvivalGame.Magic.God.None;
+        public SurvivalGame.Magic.God God => _god;
+        public SurvivalGame.Magic.SigilClass SigilClass => _sigilClass;
         public float HealAmount => _healAmount;
         public float HealDuration => _healDuration;
 

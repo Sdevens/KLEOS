@@ -12,5 +12,9 @@ namespace SurvivalGame.Inventory
         Material,
         Consumable,
         Armor,
+        /// <summary>A carved stone sigil: one god, one spell.</summary>
+        Sigil,
+        /// <summary>Bought from a merchant and used up on the spot (the blessing of Favor).</summary>
+        Blessing,
     }
 }

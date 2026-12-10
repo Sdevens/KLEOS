@@ -354,6 +354,7 @@ namespace SurvivalGame.Trials
             }
 
             SetPhase(TrialPhase.Trial1, _trial1Seconds);
+            SurvivalGame.Magic.SigilPlacer.OnTrialStart(1);
         }
 
         /// <summary>Host only: the round is over; the clock stops.</summary>
@@ -685,6 +686,8 @@ namespace SurvivalGame.Trials
                 MobSpawnManager.Instance.Restart();
             }
 
+            SurvivalGame.Magic.PlayerMagic.ServerAddFavorToAll(1);
+            SurvivalGame.Magic.SigilPlacer.OnTrialStart(trial == TrialPhase.Trial2 ? 2 : 3);
             SetPhase(trial, trial == TrialPhase.Trial2 ? _trial2Seconds : _match.IsSolo ? _soloWinSeconds : 0f);
         }
 

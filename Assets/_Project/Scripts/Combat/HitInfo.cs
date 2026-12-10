@@ -8,8 +8,9 @@ namespace SurvivalGame.Combat
     public readonly struct HitInfo
     {
         public HitInfo(float damage, Vector3 direction, float knockback, bool breaksBlock, float treeDamage = 0f,
-            HitReaction reaction = HitReaction.None)
+            HitReaction reaction = HitReaction.None, bool isMagic = false)
         {
+            IsMagic = isMagic;
             Damage = damage;
             Direction = direction;
             Knockback = knockback;
@@ -34,5 +35,8 @@ namespace SurvivalGame.Combat
         public HitReaction Reaction { get; }
 
         public bool Chops => TreeDamage > 0f;
+
+        /// <summary>Spells: they can be dodged, but never parried, and a weapon block only takes part of them away.</summary>
+        public bool IsMagic { get; }
     }
 }

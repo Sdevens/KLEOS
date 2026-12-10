@@ -1588,6 +1588,8 @@ GameObject:
   - component: {fileID: 3434825300947479426}
   - component: {fileID: 1771272661746959218}
   - component: {fileID: 4281679155491113630}
+  - component: {fileID: 6143168902891618448}
+  - component: {fileID: 5449948034202862239}
   m_Layer: 6
   m_Name: Player
   m_TagString: Player
@@ -2578,6 +2580,48 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _startingCredits: 0
   _tradeRange: 6
+--- !u!114 &6143168902891618448
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7349328444242265439}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ba712cf5577bf8489781cb6fb44f14a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Magic.PlayerMagic
+  ShowTopMostFoldoutHeaderGroup: 1
+  _beamTick: 0.1
+  _beamWalkShare: 0.45
+  _fullCharge: 2.5
+  _refillDelay: 1
+  _wallMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  _vineRadius: 2.2
+  _rootSeconds: 3.5
+  _vineLifetime: 8
+  _burnDamage: 25
+  _revealEvery: 25
+  _revealSeconds: 4
+--- !u!114 &5449948034202862239
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7349328444242265439}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7316c920c7c38084a9d4ab1a75ef00ef, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Bots.BotMagic
+  _decideEvery: 0.25
+  _sightMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
 --- !u!1 &7358893926971283764
 GameObject:
   m_ObjectHideFlags: 0

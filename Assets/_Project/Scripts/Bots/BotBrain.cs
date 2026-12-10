@@ -96,6 +96,7 @@ namespace SurvivalGame.Bots
         private BotBody _body;
         private BotMelee _melee;
         private BotArcher _archer;
+        private BotMagic _botMagic;
 
         private BotDifficulty _difficulty = BotDifficulty.Normal;
         private Goal _goal;
@@ -147,6 +148,7 @@ namespace SurvivalGame.Bots
             _body = GetComponent<BotBody>();
             _melee = GetComponent<BotMelee>();
             _archer = GetComponent<BotArcher>();
+            _botMagic = GetComponent<BotMagic>();
         }
 
         /// <summary>Host only.</summary>
@@ -175,6 +177,10 @@ namespace SurvivalGame.Bots
             }
 
             Act();
+            if (_botMagic != null)
+            {
+                _botMagic.Tick(_goal == Goal.Fight || _goal == Goal.Retreat ? _enemy : null, _goal == Goal.Retreat);
+            }
         }
 
         private void Rest()
@@ -189,6 +195,10 @@ namespace SurvivalGame.Bots
             _archer.Stop();
             _body.Stop();
             _controls.ReleaseAll();
+            if (_botMagic != null)
+            {
+                _botMagic.Stop();
+            }
         }
 
         // ---------- Deciding ----------
@@ -196,6 +206,10 @@ namespace SurvivalGame.Bots
         private void Think()
         {
             EquipFromPouch();
+            if (_botMagic != null)
+            {
+                _botMagic.Equip();
+            }
 
             HitTarget rival = FindRival(_sightRange, true);
             HitTarget mob = FindMobThreat();

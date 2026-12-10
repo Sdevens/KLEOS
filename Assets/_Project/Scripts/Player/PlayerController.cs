@@ -89,6 +89,24 @@ namespace SurvivalGame.Player
         /// <summary>When true the player cannot walk, jump or crouch (staggered or dead).</summary>
         public bool InputLocked { get; set; }
 
+        /// <summary>Walking speed share while channeling a beam. Set by the magic script, 1 otherwise.</summary>
+        public float MagicSpeedMultiplier { get; set; } = 1f;
+
+        private float _rootedUntil;
+
+        /// <summary>True while vines hold this character in place: no walking, no jumping.</summary>
+        public bool IsRooted => Time.time < _rootedUntil;
+
+        /// <summary>Owner only: holds the character in place for this long (zero lets go).</summary>
+        public void Root(float seconds)
+        {
+            _rootedUntil = seconds > 0f ? Time.time + seconds : 0f;
+            if (seconds > 0f)
+            {
+                _horizontalVelocity = Vector3.zero;
+            }
+        }
+
         /// <summary>When false the player cannot sprint (attacking or blocking).</summary>
         public bool SprintAllowed { get; set; } = true;
 
@@ -322,7 +340,7 @@ namespace SurvivalGame.Player
                 move.y = 1f;
             }
 
-            MoveInput = InputLocked
+            MoveInput = InputLocked || IsRooted
                 ? Vector2.zero
                 : Vector2.ClampMagnitude(move, 1f);
 
@@ -367,7 +385,7 @@ namespace SurvivalGame.Player
             _stamina.SetSprinting(IsFullSprint);
 
             float speed = _isCrouching.Value ? _crouchSpeed : IsFullSprint ? _sprintSpeed : IsSprinting ? _runSpeed : _walkSpeed;
-            _horizontalVelocity = Vector3.MoveTowards(_horizontalVelocity, direction * (speed * SpeedMultiplier),
+            _horizontalVelocity = Vector3.MoveTowards(_horizontalVelocity, direction * (speed * SpeedMultiplier * MagicSpeedMultiplier),
                 _acceleration * Time.deltaTime);
         }
 
@@ -386,7 +404,7 @@ namespace SurvivalGame.Player
                 _coyoteTimer -= Time.deltaTime;
             }
 
-            bool canJump = IsGrounded && !InputLocked && !_isCrouching.Value && _dashTimer <= 0f;
+            bool canJump = IsGrounded && !InputLocked && !IsRooted && !_isCrouching.Value && _dashTimer <= 0f;
             if (canJump && _controls.Jump.WasPressedThisFrame)
             {
                 _verticalVelocity = GetLaunchSpeed(_jumpHeight);

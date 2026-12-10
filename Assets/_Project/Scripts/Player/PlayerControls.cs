@@ -50,6 +50,12 @@ namespace SurvivalGame.Player
         /// <summary>G: drops the item in hand.</summary>
         public ControlButton DropItem { get; } = new ControlButton();
 
+        /// <summary>R: casts the selected spell (hold for a beam).</summary>
+        public ControlButton CastSpell { get; } = new ControlButton();
+
+        /// <summary>T: selects the next spell.</summary>
+        public ControlButton CycleSpell { get; } = new ControlButton();
+
         /// <summary>The movement keys: x is left/right, y is back/forward.</summary>
         public Vector2 Move
         {
@@ -97,6 +103,8 @@ namespace SurvivalGame.Player
             Throw.Bind(_inputActions.FindAction("Player/Throw", true));
             Interact.Bind(_inputActions.FindAction("Player/Interact", true));
             DropItem.Bind(_inputActions.FindAction("Player/DropItem", true));
+            CastSpell.Bind(_inputActions.FindAction("Player/CastSpell", true));
+            CycleSpell.Bind(_inputActions.FindAction("Player/CycleSpell", true));
         }
 
         public override void OnNetworkDespawn()
@@ -121,6 +129,8 @@ namespace SurvivalGame.Player
             Throw.Unbind();
             Interact.Unbind();
             DropItem.Unbind();
+            CastSpell.Unbind();
+            CycleSpell.Unbind();
         }
 
         /// <summary>Bots only: which way to walk, relative to the way the body faces.</summary>
@@ -138,6 +148,7 @@ namespace SurvivalGame.Player
             Jump.Hold(false);
             Attack.Hold(false);
             Block.Hold(false);
+            CastSpell.Hold(false);
         }
     }
 }

@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d43de3124102564e98a5e4fcb496c14, type: 3}
+  m_Name: BlessingOfFavor
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Inventory.ItemDefinition
+  _displayName: Blessing of Favor
+  _description: 'A prayer bought from the black market. Raises your Favor by one (up to 5): stronger spells, a bigger ichor pool, faster refill. Used at once.'
+  _color: {r: 1, g: 0.85, b: 0.4, a: 1}
+  _icon: {fileID: 3684257950784854040, guid: e27fc10196b5f804095246e8bf5860b4, type: 3}
+  _model: {fileID: 1410512936235586908, guid: 2bb9ecb547398ec43b10d85cb2c0cf16, type: 3}
+  _type: 6
+  _maxStack: 5
+  _weaponType: 0
+  _meleeWeapon: {fileID: 0}
+  _armorSlot: 0
+  _damageReduction: 0
+  _wornShape: []
+  _sharpenedVersion: {fileID: 0}
+  _damageMultiplier: 1
+  _god: 0
+  _sigilClass: 0
+  _healAmount: 0
+  _healDuration: 3
