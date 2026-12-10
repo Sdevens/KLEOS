@@ -124,6 +124,7 @@ namespace SurvivalGame.Menus
                 yield return null;
             }
 
+            yield return MenuBackdrop.UnloadWorld();
             NetworkManager network = NetworkManager.Singleton;
             if (network == null)
             {
@@ -148,6 +149,7 @@ namespace SurvivalGame.Menus
             LoadingOverlay.Instance.Hold(LoadKey, "host.creating");
             try
             {
+                await RunRoutine(MenuBackdrop.UnloadWorld());
                 RelayConnection relay = FindAnyObjectByType<RelayConnection>();
                 Mode = SessionMode.Host;
                 JoinCode = await relay.HostAsync();
@@ -173,6 +175,7 @@ namespace SurvivalGame.Menus
             LoadingOverlay.Instance.Hold(LoadKey, "join.connecting");
             try
             {
+                await RunRoutine(MenuBackdrop.UnloadWorld());
                 RelayConnection relay = FindAnyObjectByType<RelayConnection>();
                 Mode = SessionMode.Client;
                 JoinCode = code;
@@ -192,6 +195,20 @@ namespace SurvivalGame.Menus
                 onError?.Invoke(Loc.F("join.failed", exception.Message));
                 return false;
             }
+        }
+
+        // Lets async code wait for a coroutine (the menu's world unloading).
+        private Task RunRoutine(IEnumerator routine)
+        {
+            TaskCompletionSource<bool> done = new TaskCompletionSource<bool>();
+            StartCoroutine(Finish(routine, done));
+            return done.Task;
+        }
+
+        private static IEnumerator Finish(IEnumerator routine, TaskCompletionSource<bool> done)
+        {
+            yield return routine;
+            done.TrySetResult(true);
         }
 
         private void Fail(string message)

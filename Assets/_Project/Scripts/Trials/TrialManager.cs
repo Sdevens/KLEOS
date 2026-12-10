@@ -454,9 +454,17 @@ namespace SurvivalGame.Trials
             }
         }
 
+        /// <summary>
+        /// True on the island map (TestMap: it has a <see cref="WorldLayout"/>). Elsewhere (the Sandbox training yard)
+        /// no trial scenes are loaded and no trials run: loading the Outskirts there put whole towns floating in the
+        /// sky, because the island's terrain lives in TestMap.
+        /// </summary>
+        public bool IsIslandMap { get; private set; }
+
         public override void OnNetworkSpawn()
         {
             Instance = this;
+            IsIslandMap = FindAnyObjectByType<WorldLayout>() != null;
             _phase.OnValueChanged += HandlePhaseChanged;
             _sectionStart.OnValueChanged += HandleSectionChanged;
             _sectionCount.OnValueChanged += HandleSectionChanged;
@@ -526,6 +534,12 @@ namespace SurvivalGame.Trials
 
             int count = MapSections.ForcedCount > 0 ? MapSections.ForcedCount : characters;
             count = Mathf.Clamp(count, 2, MapSections.Total);
+            if (!IsIslandMap)
+            {
+                // The training yard has no sections: everything stays open (and no mist walls appear in the sky).
+                count = MapSections.Total;
+            }
+
             _sectionStart.Value = (byte)UnityEngine.Random.Range(0, MapSections.Total);
             _sectionCount.Value = (byte)count;
             MapSections.SetSpawnShift(UnityEngine.Random.Range(0, count));
@@ -571,6 +585,12 @@ namespace SurvivalGame.Trials
                 SkyClock.Instance.ServerReset();
             }
             MobSpawner.Paused = false;
+            if (!IsIslandMap)
+            {
+                _busy = false;
+                done?.Invoke();
+                yield break;
+            }
 
             yield return UnloadScene(_cityScene);
             bool firstLoad = !SceneManager.GetSceneByName(_outskirtsScene).isLoaded;
@@ -597,6 +617,11 @@ namespace SurvivalGame.Trials
             }
 
             _soloWon = false;
+            if (!IsIslandMap)
+            {
+                return;
+            }
+
             _cityReady = false;
             _exitsOpen = false;
             _soloRun.Value = _match.IsSolo;
@@ -1092,7 +1117,7 @@ namespace SurvivalGame.Trials
         /// </summary>
         public void DevStartAt(int trial)
         {
-            if (IsServer && !_busy)
+            if (IsServer && !_busy && IsIslandMap)
             {
                 StartCoroutine(DevStartRoutine(Mathf.Clamp(trial, 1, 3)));
             }

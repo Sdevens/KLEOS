@@ -129,6 +129,7 @@ namespace SurvivalGame.Menus
             // Loading
             { "loading", "Loading..." },
             { "loading.menu", "Returning to the menu..." },
+            { "loading.world", "Raising the island..." },
             { "loading.match", "Entering the arena..." },
             { "loading.trial", "The next trial awaits..." },
             { "loading.practice", "Preparing the training yard..." },

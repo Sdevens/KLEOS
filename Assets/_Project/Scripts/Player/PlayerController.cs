@@ -47,6 +47,11 @@ namespace SurvivalGame.Player
         [Tooltip("How quickly knockback fades. Higher means shorter slides.")]
         [SerializeField, Min(0.1f)] private float _knockbackFriction = 20f;
 
+        [Header("Steps")]
+        [Tooltip("Tallest ledge the player walks or runs straight up without jumping, in meters. Temple steps are " +
+                 "0.4 to 0.6 m (the builders' marble steps), so this must stay above that.")]
+        [SerializeField, Min(0f)] private float _stepHeight = 0.62f;
+
         [Header("Jumping")]
         [SerializeField, Min(0f)] private float _jumpHeight = 1.2f;
         [SerializeField] private float _gravity = -20f;
@@ -182,6 +187,8 @@ namespace SurvivalGame.Player
             _look = GetComponent<PlayerLook>();
             _controls = GetComponent<PlayerControls>();
 
+            // The prefab's own step offset (0.3) was too low for the temple steps; this value always wins.
+            _controller.stepOffset = Mathf.Min(_stepHeight, _crouchingHeight - 0.05f);
             ApplyHeight(_standingHeight);
         }
 
