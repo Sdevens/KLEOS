@@ -37,6 +37,7 @@ namespace SurvivalGame.UI
         private const int PouchColumns = 6;
         private const float CraftSlotSize = 66f;
         private const float RecipeRowHeight = 54f;
+        private const float RecipeButtonsWidth = 74f;
         private const float SpellSlotSize = 68f;
 
         private static readonly Color WindowColor = new Color(0.07f, 0.08f, 0.11f, 0.55f);
@@ -54,6 +55,10 @@ namespace SurvivalGame.UI
             public Image Icon;
             public Text Name;
             public Text Detail;
+            public Button Make;
+            public Button All;
+            public Text AllLabel;
+            public int Order;
         }
 
         [SerializeField] private InputActionAsset _inputActions;
@@ -536,13 +541,97 @@ namespace SurvivalGame.UI
                 row.Icon.rectTransform.anchoredPosition = new Vector2(26f, 0f);
 
                 row.Name = MakeRowText(background.transform, "Name", 15, FontStyle.Bold, TextAnchor.LowerLeft,
-                    new Vector2(0f, 0.55f), new Vector2(1f, 1f), new Vector2(52f, 0f), new Vector2(-6f, -3f));
+                    new Vector2(0f, 0.55f), new Vector2(1f, 1f), new Vector2(52f, 0f), new Vector2(-RecipeButtonsWidth, -3f));
                 row.Name.text = recipe.DisplayName;
-                row.Detail = MakeRowText(background.transform, "Detail", 11, FontStyle.Normal, TextAnchor.UpperLeft,
-                    new Vector2(0f, 0f), new Vector2(1f, 0.55f), new Vector2(52f, 3f), new Vector2(-6f, 0f));
+                row.Detail = MakeRowText(background.transform, "Detail", 12, FontStyle.Normal, TextAnchor.UpperLeft,
+                    new Vector2(0f, 0f), new Vector2(1f, 0.55f), new Vector2(52f, 3f), new Vector2(-RecipeButtonsWidth, 0f));
                 row.Detail.supportRichText = true;
+
+                // One click crafts: Make (one) and All (as many as the pouch allows), right on the row.
+                row.Make = MakeRowButton(background.transform, "Make", new Vector2(-58f, 12f), new Color(0.62f, 0.45f, 0.1f), out _);
+                row.Make.onClick.AddListener(() => QuickCraft(captured, false));
+                row.All = MakeRowButton(background.transform, "All", new Vector2(-58f, -12f), new Color(0.42f, 0.32f, 0.1f), out row.AllLabel);
+                row.All.onClick.AddListener(() => QuickCraft(captured, true));
+                row.Order = _recipeRows.Count;
                 _recipeRows.Add(row);
             }
+        }
+
+        // A small button on the right of a recipe row.
+        private Button MakeRowButton(Transform row, string text, Vector2 position, Color color, out Text label)
+        {
+            Image background = MakeImage(row, text + " Button", color);
+            RectTransform rect = background.rectTransform;
+            rect.anchorMin = rect.anchorMax = new Vector2(1f, 0.5f);
+            rect.sizeDelta = new Vector2(RecipeButtonsWidth - 16f, 21f);
+            rect.anchoredPosition = position;
+            Button button = background.gameObject.AddComponent<Button>();
+            button.targetGraphic = background;
+            ColorBlock colors = button.colors;
+            colors.highlightedColor = new Color(1.3f, 1.3f, 1.3f, 1f);
+            colors.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
+            colors.disabledColor = new Color(0.4f, 0.4f, 0.4f, 0.35f);
+            button.colors = colors;
+            label = MakeLabel(background.transform, "Label", text, Vector2.zero, Vector2.zero, 13, FontStyle.Bold, Color.white,
+                TextAnchor.MiddleCenter);
+            Stretch(label.rectTransform);
+            return button;
+        }
+
+        // Make / All on a recipe row: fill the squares from the recipe and start at once.
+        private void QuickCraft(Recipe recipe, bool all)
+        {
+            if (_crafting == null || _crafting.IsCrafting)
+            {
+                return;
+            }
+
+            FillFromRecipe(recipe);
+            if (string.IsNullOrEmpty(_craftNote))
+            {
+                StartCrafting(all ? MaxCrafts() : 1);
+
+                // The run carries its own copy of the ingredients; the squares empty so the whole list stays in view.
+                ClearSlotData();
+                RefreshCrafting();
+            }
+        }
+
+        // How many times a recipe can be made from what is carried (sharpening: once at a time).
+        private int CraftableCount(Recipe recipe)
+        {
+            if (!recipe.CanCraft(_inventory))
+            {
+                return 0;
+            }
+
+            int count = int.MaxValue;
+            foreach (ItemAmount input in recipe.Inputs)
+            {
+                count = Mathf.Min(count, _inventory.CountForCrafting(input.Item) / Mathf.Max(1, input.Count));
+            }
+
+            return recipe.SharpensWeapon ? Mathf.Min(1, count) : count == int.MaxValue ? 1 : count;
+        }
+
+        // "Wood 3/1  +  Feather 0/1": what you have of each ingredient against what one craft needs, green or red.
+        private string DescribeHaveNeed(Recipe recipe)
+        {
+            System.Collections.Generic.List<string> parts = new System.Collections.Generic.List<string>();
+            foreach (ItemAmount input in recipe.Inputs)
+            {
+                int have = _inventory.CountForCrafting(input.Item);
+                string color = have >= input.Count ? "8FDB8F" : "E6806B";
+                parts.Add($"{input.Item.DisplayName} <color=#{color}>{have}/{input.Count}</color>");
+            }
+
+            if (recipe.SharpensWeapon)
+            {
+                bool blade = _inventory.FindSharpenable(-1) != null;
+                parts.Add(blade ? "<color=#8FDB8F>a blade</color>" : "<color=#E6806B>a blade weapon</color>");
+            }
+
+            return string.Join("  +  ", parts);
         }
 
         private Text MakeRowText(Transform parent, string objectName, int fontSize, FontStyle style, TextAnchor alignment,
@@ -939,7 +1028,7 @@ namespace SurvivalGame.UI
             }
             else if (_craftItems[0] == null && _craftItems[1] == null)
             {
-                _craftStatus.text = "Click a recipe, Shift+Click a material, or drag it in. Click a slot for +1, right-click -1.";
+                _craftStatus.text = "Make on a recipe crafts one, All as many as you can. Or fill the squares yourself and Craft.";
             }
             else
             {
@@ -979,18 +1068,28 @@ namespace SurvivalGame.UI
                 ? $"No recipe uses {first.DisplayName} with {second.DisplayName}."
                 : first != null ? $"No recipe uses {first.DisplayName}." : string.Empty;
 
+            // Recipes you can make now come first (in book order), the rest after them.
+            bool busy = _crafting != null && _crafting.IsCrafting;
+            int makeable = 0;
             foreach (RecipeRow row in _recipeRows)
             {
-                string missing = row.Recipe.DescribeMissing(_inventory);
-                bool canMake = missing.Length == 0;
+                makeable += CraftableCount(row.Recipe) > 0 ? 1 : 0;
+            }
+
+            int nextMakeable = 1, nextOther = 1 + makeable;
+            foreach (RecipeRow row in _recipeRows)
+            {
+                int count = CraftableCount(row.Recipe);
+                bool canMake = count > 0;
+                row.Background.transform.SetSiblingIndex(canMake ? nextMakeable++ : nextOther++);
 
                 row.Background.color = canMake ? new Color(0.9f, 0.7f, 0.2f, 0.2f) : new Color(1f, 1f, 1f, 0.05f);
                 row.Icon.color = canMake ? Color.white : new Color(1f, 1f, 1f, 0.35f);
-                row.Name.color = canMake ? Color.white : new Color(1f, 1f, 1f, 0.4f);
-                string detail = row.Recipe.DescribeInputs();
-                row.Detail.text = canMake
-                    ? $"<color=#C9CEDA>{detail}</color>"
-                    : $"<color=#7B8090>{detail}</color>\n<color=#E6806B>Missing: {missing}</color>";
+                row.Name.color = canMake ? Color.white : new Color(1f, 1f, 1f, 0.45f);
+                row.Detail.text = DescribeHaveNeed(row.Recipe);
+                row.Make.interactable = canMake && !busy;
+                row.All.interactable = count > 1 && !busy;
+                row.AllLabel.text = count > 1 ? $"All ({count})" : "All";
             }
         }
 
@@ -1496,7 +1595,7 @@ namespace SurvivalGame.UI
                     ? "Your pouch is empty.\n\nWalk over items or press E to pick them up."
                     : "Hover an item to read about it.\n\nShift+Click an item in the pouch to equip it.\n\n" +
                     "Weapons and heals go in the loadout, armor goes on your body.\n\n" +
-                    "Crafting: click a recipe, then Craft.";
+                    "Crafting: press Make on a recipe (All makes as many as you can).";
                 return;
             }
 

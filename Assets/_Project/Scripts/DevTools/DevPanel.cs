@@ -24,7 +24,7 @@ namespace SurvivalGame.DevTools
     {
         private const string TimeMessage = "KleosDevTimeScale";
         private const float SlowScale = 0.25f;
-        private const float Width = 300f;
+        private const float Width = 380f;
 
         // The screen height the panel is laid out for; it scales with taller screens.
         private const float ReferenceHeight = 800f;
@@ -167,30 +167,150 @@ namespace SurvivalGame.DevTools
                 return;
             }
 
-            GUILayout.BeginArea(new Rect(10f, 200f, Width, Screen.height / scale - 210f), GUI.skin.box);
-            _scroll = GUILayout.BeginScrollView(_scroll);
+            float height = Screen.height / scale - 20f;
+            GUILayout.BeginArea(new Rect(10f, 10f, Width, height), GUI.skin.box);
+            GUILayout.BeginHorizontal();
             GUILayout.Label("DEVELOPER TOOLS  (F1 closes)");
+            if (GUILayout.Button("Close all", GUILayout.Width(80f)))
+            {
+                OpenSections.Clear();
+                SaveSections();
+            }
 
-            _hitboxes.enabled = GUILayout.Toggle(_hitboxes.enabled, " Show hitboxes");
-            AimCamera.MovePreview = GUILayout.Toggle(AimCamera.MovePreview, " Move preview camera (side view of swings)");
+            GUILayout.EndHorizontal();
+            _scroll = GUILayout.BeginScrollView(_scroll);
 
             MatchManager match = MatchManager.Instance;
-            DevNetworkTools.Draw(match);
-            GUILayout.Space(8f);
-            if (match != null && match.IsServer)
+            bool host = match != null && match.IsServer;
+            if (host)
             {
-                DrawHostTools(match);
+                DrawQuick(match);
             }
             else
             {
-                GUILayout.Label("Everything else is host only.");
+                GUILayout.Label("Most tools are host only.");
+            }
+
+            if (Section("VIEW AND PLAYER"))
+            {
+                _hitboxes.enabled = GUILayout.Toggle(_hitboxes.enabled, " Show hitboxes");
+                AimCamera.MovePreview = GUILayout.Toggle(AimCamera.MovePreview, " Move preview camera (side view of swings)");
+                if (host)
+                {
+                    DrawPlayerTools();
+                }
+            }
+
+            if (host)
+            {
+                DrawHostTools(match);
+            }
+
+            if (Section("NETWORK, STATS AND BATCHES"))
+            {
+                DevNetworkTools.Draw(match);
             }
 
             GUILayout.EndScrollView();
             GUILayout.EndArea();
         }
 
-        private void DrawHostTools(MatchManager match)
+        // ---------- Sections ----------
+
+        private const string SectionsKey = "KleosDevSections";
+        private static HashSet<string> _openSections;
+
+        private static HashSet<string> OpenSections
+        {
+            get
+            {
+                if (_openSections == null)
+                {
+                    _openSections = new HashSet<string>(PlayerPrefs.GetString(SectionsKey, "TRIALS").Split('|'));
+                    _openSections.Remove(string.Empty);
+                }
+
+                return _openSections;
+            }
+        }
+
+        private static void SaveSections()
+        {
+            PlayerPrefs.SetString(SectionsKey, string.Join("|", OpenSections));
+        }
+
+        // A category header that opens and closes on click; true while it is open.
+        private static bool Section(string name)
+        {
+            bool open = OpenSections.Contains(name);
+            GUILayout.Space(4f);
+            if (GUILayout.Button((open ? "[-]  " : "[+]  ") + name, GUI.skin.box, GUILayout.ExpandWidth(true)))
+            {
+                open = !open;
+                if (open)
+                {
+                    OpenSections.Add(name);
+                }
+                else
+                {
+                    OpenSections.Remove(name);
+                }
+
+                SaveSections();
+            }
+
+            return open;
+        }
+
+        // The tools used most, always at the top.
+        private void DrawQuick(MatchManager match)
+        {
+            TrialManager trials = TrialManager.Instance;
+            GUILayout.Label("QUICK");
+            if (trials != null)
+            {
+                string clock = trials.HasClock ? $"  {Mathf.CeilToInt(trials.Remaining)} s" : string.Empty;
+                GUILayout.Label($"{trials.Phase}{clock}   Alive {match.AliveCount}/{match.ContestantCount}   Damage {(Health.DamageEnabled ? "ON" : "OFF")}");
+            }
+
+            GUILayout.BeginHorizontal();
+            _godMode = GUILayout.Toggle(_godMode, " God mode");
+            _player.Health.PreventDamage = _godMode;
+            if (GUILayout.Button("Refill HP/stamina"))
+            {
+                _player.Health.RestoreFull();
+                _player.Stamina.RestoreFull();
+            }
+
+            GUILayout.EndHorizontal();
+            if (trials != null && GUILayout.Button("End this step now (trial / window / tunnel / countdown)"))
+            {
+                trials.DevForceEnd();
+            }
+
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Add 3 bots"))
+            {
+                for (int i = 0; i < 3; i++)
+                {
+                    SpawnBot(match);
+                }
+            }
+
+            if (GUILayout.Button("Kill all bots"))
+            {
+                KillBots(match, 999);
+            }
+
+            if (GUILayout.Button("Spartoi"))
+            {
+                SpawnSpartoi();
+            }
+
+            GUILayout.EndHorizontal();
+        }
+
+        private void DrawPlayerTools()
         {
             bool slow = GUILayout.Toggle(_slowMotion, " Slow motion (0.25x)");
             if (slow != _slowMotion)
@@ -200,57 +320,125 @@ namespace SurvivalGame.DevTools
 
             _godMode = GUILayout.Toggle(_godMode, " God mode (you take no damage)");
             _player.Health.PreventDamage = _godMode;
-
             if (GUILayout.Button("Refill health and stamina"))
             {
                 _player.Health.RestoreFull();
                 _player.Stamina.RestoreFull();
             }
+        }
 
-            GUILayout.Space(8f);
-            GUILayout.Label($"Bot difficulty: {match.Bots.Difficulty}");
-            match.Bots.Difficulty = (BotDifficulty)GUILayout.SelectionGrid((int)match.Bots.Difficulty,
-                new[] { "Easy", "Normal", "Hard" }, 3);
-
-            if (GUILayout.Button("Spawn bot in front of me"))
+        private void SpawnSpartoi()
+        {
+            MobBrain prefab = MobSpawnManager.Instance != null ? MobSpawnManager.Instance.AnyMobPrefab() : null;
+            if (prefab != null)
             {
-                SpawnBot(match);
+                MobSpawnManager.Instance.SpawnMob(prefab, FindSpotAhead(7f), Quaternion.LookRotation(-_player.transform.forward));
             }
-
-            if (GUILayout.Button("Remove newest bot"))
+            else if (MobSpawner.All.Count > 0)
             {
-                match.Bots.RemoveBot();
+                MobSpawner.All[0].SpawnMob(FindSpotAhead(7f), Quaternion.LookRotation(-_player.transform.forward));
             }
+        }
 
-            if (GUILayout.Button("Spawn Spartoi (hostile) in front of me"))
+        private void DrawHostTools(MatchManager match)
+        {
+            TrialManager trials = TrialManager.Instance;
+            if (Section("BOTS AND MOBS"))
             {
-                MobBrain prefab = MobSpawnManager.Instance != null ? MobSpawnManager.Instance.AnyMobPrefab() : null;
-                if (prefab != null)
+                GUILayout.Label($"Bot difficulty: {match.Bots.Difficulty}");
+                match.Bots.Difficulty = (BotDifficulty)GUILayout.SelectionGrid((int)match.Bots.Difficulty,
+                    new[] { "Easy", "Normal", "Hard" }, 3);
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Spawn bot ahead"))
                 {
-                    MobSpawnManager.Instance.SpawnMob(prefab, FindSpotAhead(7f),
-                        Quaternion.LookRotation(-_player.transform.forward));
+                    SpawnBot(match);
                 }
-                else if (MobSpawner.All.Count > 0)
+
+                if (GUILayout.Button("Remove newest bot"))
                 {
-                    MobSpawner.All[0].SpawnMob(FindSpotAhead(7f), Quaternion.LookRotation(-_player.transform.forward));
+                    match.Bots.RemoveBot();
+                }
+
+                GUILayout.EndHorizontal();
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Kill 1 bot"))
+                {
+                    KillBots(match, 1);
+                }
+
+                int target = trials != null ? trials.EndsAtPlayersLeft : 0;
+                if (target > 0 && GUILayout.Button($"Kill until {target + 1} left"))
+                {
+                    KillBots(match, match.AliveCount - (target + 1));
+                }
+
+                GUILayout.EndHorizontal();
+                if (GUILayout.Button("Spawn Spartoi (hostile) in front of me"))
+                {
+                    SpawnSpartoi();
+                }
+
+                if (GUILayout.Button("Spawn satyr + Magic Source far ahead") && SatyrSpawner.Instance != null)
+                {
+                    SatyrSpawner.Instance.SpawnAt(FindSpotAhead(60f));
                 }
             }
 
-            if (GUILayout.Button("Spawn satyr + Magic Source far ahead") && SatyrSpawner.Instance != null)
+            if (trials != null)
             {
-                SatyrSpawner.Instance.SpawnAt(FindSpotAhead(60f));
+                if (Section("TRIALS"))
+                {
+                    DrawTrialTools(match, trials);
+                }
+
+                if (Section("MAP SECTIONS"))
+                {
+                    DrawSectionTools(trials);
+                }
+
+                if (Section("SOLO RUN AND MINOTAUR"))
+                {
+                    DrawSoloTools(trials, match);
+                }
+
+                if (Section("TUNNELS AND MERCHANT"))
+                {
+                    DrawTunnelTools(trials);
+                }
             }
 
-            DrawTrialTools(match);
-
-            GUILayout.Space(8f);
-            GUILayout.Label("Give item (one per click):");
-            foreach (ItemDefinition item in _player.Inventory.Database.Items)
+            if (Section("MAGIC"))
             {
-                if (GUILayout.Button(item.DisplayName))
+                DrawMagicTools();
+            }
+
+            if (Section("SKY AND CHALLENGES"))
+            {
+                DevWorldTools.DrawSky();
+                DevWorldTools.DrawChallenges();
+            }
+
+            if (Section("GIVE ITEM"))
+            {
+                GUILayout.Label("One per click:");
+                int shown = 0;
+                GUILayout.BeginHorizontal();
+                foreach (ItemDefinition item in _player.Inventory.Database.Items)
                 {
-                    _player.Inventory.Add(item, 1);
+                    if (shown > 0 && shown % 2 == 0)
+                    {
+                        GUILayout.EndHorizontal();
+                        GUILayout.BeginHorizontal();
+                    }
+
+                    shown++;
+                    if (GUILayout.Button(item.DisplayName, GUILayout.Width(Width * 0.5f - 22f)))
+                    {
+                        _player.Inventory.Add(item, 1);
+                    }
                 }
+
+                GUILayout.EndHorizontal();
             }
         }
 
@@ -258,16 +446,8 @@ namespace SurvivalGame.DevTools
         private static readonly string[] TimerSpeedNames = { "1x", "0.5x", "0.25x", "0.1x" };
 
         // Everything for testing the trials and the steps between them without a full match.
-        private void DrawTrialTools(MatchManager match)
+        private void DrawTrialTools(MatchManager match, TrialManager trials)
         {
-            TrialManager trials = TrialManager.Instance;
-            if (trials == null)
-            {
-                return;
-            }
-
-            GUILayout.Space(8f);
-            GUILayout.Label("TRIALS");
             string clock = trials.HasClock ? $"  {Mathf.CeilToInt(trials.Remaining)} s left" : string.Empty;
             string trigger = trials.EndsAtPlayersLeft > 0 ? $"  (ends at {trials.EndsAtPlayersLeft} left)" : string.Empty;
             GUILayout.Label($"{trials.Phase}{clock}\nAlive {match.AliveCount} of {match.ContestantCount}{trigger}  " +
@@ -285,7 +465,7 @@ namespace SurvivalGame.DevTools
 
             GUILayout.EndHorizontal();
 
-            if (GUILayout.Button("End this step now (trial / window / tunnel / countdown)"))
+            if (GUILayout.Button("End this step now"))
             {
                 trials.DevForceEnd();
             }
@@ -296,12 +476,14 @@ namespace SurvivalGame.DevTools
                 trials.DevCloseArena();
             }
 
+            GUILayout.BeginHorizontal();
             if (GUILayout.Button("Skip the timer"))
             {
                 trials.DevSkipTimer();
             }
 
-            trials.Frozen = GUILayout.Toggle(trials.Frozen, " Freeze the trial timer");
+            trials.Frozen = GUILayout.Toggle(trials.Frozen, " Freeze timer");
+            GUILayout.EndHorizontal();
             int speed = 0;
             for (int i = 0; i < TimerSpeeds.Length; i++)
             {
@@ -317,38 +499,10 @@ namespace SurvivalGame.DevTools
             {
                 trials.DurationScale = TimerSpeeds[picked];
             }
+        }
 
-            GUILayout.Label("Players:");
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Add 3 bots"))
-            {
-                for (int i = 0; i < 3; i++)
-                {
-                    SpawnBot(match);
-                }
-            }
-
-            if (GUILayout.Button("Kill 1 bot"))
-            {
-                KillBots(match, 1);
-            }
-
-            GUILayout.EndHorizontal();
-            int target = trials.EndsAtPlayersLeft;
-            if (target > 0 && GUILayout.Button($"Kill bots until {target + 1} are left (one before the trigger)"))
-            {
-                KillBots(match, match.AliveCount - (target + 1));
-            }
-
-            if (GUILayout.Button("Kill all bots"))
-            {
-                KillBots(match, 999);
-            }
-
-            DrawSectionTools(trials);
-            DrawSoloTools(trials, match);
-
-            GUILayout.Label("Tunnels:");
+        private void DrawTunnelTools(TrialManager trials)
+        {
             if (GUILayout.Button("Walk me to the nearest tunnel mouth"))
             {
                 MoveToTunnel(trials, false);
@@ -359,7 +513,6 @@ namespace SurvivalGame.DevTools
                 MoveToTunnel(trials, true);
             }
 
-            GUILayout.Label("Credits and merchant:");
             SurvivalGame.Economy.PlayerCredits wallet = _player != null ? _player.GetComponent<SurvivalGame.Economy.PlayerCredits>() : null;
             GUILayout.Label($"You have {(wallet != null ? wallet.Credits : 0)} credits");
             GUILayout.BeginHorizontal();
@@ -372,21 +525,15 @@ namespace SurvivalGame.DevTools
             }
 
             GUILayout.EndHorizontal();
-            if (GUILayout.Button("Go to the merchant (opens the nearest tunnel, puts me in its hall)"))
+            if (GUILayout.Button("Go to the merchant (opens the nearest tunnel)"))
             {
                 GoToMerchant(trials);
             }
-
-            DrawMagicTools();
-            DevWorldTools.DrawSky();
-            DevWorldTools.DrawChallenges();
         }
 
         // Solo run: one human, no bots. Start at any trial, and test the Minotaur.
         private void DrawSoloTools(TrialManager trials, MatchManager match)
         {
-            GUILayout.Space(6f);
-            GUILayout.Label("SOLO RUN (one person, no bots)");
             GUILayout.Label($"Solo run now: {(trials.IsSoloRun ? "YES" : "no")}   Trial {SoloDirector.TrialNumber}   " +
                 $"Kills {trials.RunKills}\nMob scale x{SoloDirector.MobCountScale:0.0}  toughness x{SoloDirector.MobToughnessScale:0.00}");
 
@@ -435,7 +582,6 @@ namespace SurvivalGame.DevTools
         // Map sections: how many of the 8 pie slices a round uses, and where the boundaries are.
         private void DrawSectionTools(TrialManager trials)
         {
-            GUILayout.Label("MAP SECTIONS");
             if (MapSections.IsAssigned)
             {
                 List<int> active = MapSections.ActiveSections();
@@ -485,8 +631,7 @@ namespace SurvivalGame.DevTools
                 return;
             }
 
-            GUILayout.Space(8f);
-            GUILayout.Label($"MAGIC   Favor {magic.Favor}   Ichor {magic.Ichor:0}/{magic.IchorMax:0}");
+            GUILayout.Label($"Favor {magic.Favor}   Ichor {magic.Ichor:0}/{magic.IchorMax:0}");
             GUILayout.BeginHorizontal();
             for (int favor = 1; favor <= 5; favor++)
             {
