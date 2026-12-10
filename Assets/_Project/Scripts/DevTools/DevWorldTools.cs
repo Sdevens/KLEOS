@@ -1,11 +1,15 @@
+using SurvivalGame.Magic;
+using SurvivalGame.Player;
 using SurvivalGame.Trials;
+using Unity.Netcode;
 using SurvivalGame.World;
 using UnityEngine;
 
 namespace SurvivalGame.DevTools
 {
     /// <summary>
-    /// The F1 panel's SKY section (time of day, storm). Host only. Drawn by <see cref="DevPanel"/>.
+    /// The F1 panel's SKY section (time of day, storm) and CHALLENGES section (open, visit or win each god's
+    /// challenge). Host only. Drawn by <see cref="DevPanel"/>.
     /// </summary>
     public static class DevWorldTools
     {
@@ -53,6 +57,56 @@ namespace SurvivalGame.DevTools
             }
 
             GUILayout.EndHorizontal();
+        }
+
+        public static void DrawChallenges()
+        {
+            ChallengeManager manager = ChallengeManager.Instance;
+            if (manager == null || !manager.IsSpawned)
+            {
+                return;
+            }
+
+            GUILayout.Space(8f);
+            GUILayout.Label("CHALLENGES   Open = start it now (any trial)   Go = put me there   Win = complete it now");
+            GUILayout.Label("Trial 1 ones need the Outskirts loaded, Trial 2 ones the City (start at Trial 2 first).");
+            foreach (GodChallenge challenge in manager.Challenges)
+            {
+                ChallengeSync s = challenge.State;
+                GUILayout.BeginHorizontal();
+                string where = challenge.IsBuilt ? "" : " (not loaded)";
+                GUILayout.Label($"{challenge.God} (T{challenge.Trial}): {s.State}{where}", GUILayout.Width(250f));
+                if (GUILayout.Button("Open", GUILayout.Width(55f)))
+                {
+                    manager.DevOpen(challenge.God);
+                }
+
+                GUI.enabled = challenge.IsBuilt;
+                if (GUILayout.Button("Go", GUILayout.Width(45f)))
+                {
+                    GoTo(challenge.DevSpot);
+                }
+
+                GUI.enabled = true;
+                if (GUILayout.Button("Win", GUILayout.Width(45f)))
+                {
+                    manager.DevComplete(challenge.God);
+                }
+
+                GUILayout.EndHorizontal();
+            }
+        }
+
+        private static void GoTo(Vector3 point)
+        {
+            NetworkManager network = NetworkManager.Singleton;
+            NetworkObject mine = network != null && network.LocalClient != null ? network.LocalClient.PlayerObject : null;
+            PlayerController body = mine != null ? mine.GetComponent<PlayerController>() : null;
+            if (body != null)
+            {
+                Vector3 spot = ChallengeKit.Walkable(point, 10f) + Vector3.up * 0.2f;
+                body.Teleport(spot, body.transform.rotation);
+            }
         }
     }
 }

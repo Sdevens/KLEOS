@@ -41,6 +41,7 @@ namespace SurvivalGame.Bots
             Loot,
             Roam,
             Tunnel,
+            Challenge,
         }
 
         [Header("Difficulty")]
@@ -88,6 +89,7 @@ namespace SurvivalGame.Bots
         private PlayerBow _playerBow;
         private PlayerInventory _inventory;
         private PlayerInteractor _interactor;
+        private BotChallenges _challenges;
         private PlayerConsumables _consumables;
         private PlayerCrafting _crafting;
         private Recipe _craftRecipe;
@@ -141,6 +143,7 @@ namespace SurvivalGame.Bots
             _playerBow = GetComponent<PlayerBow>();
             _inventory = GetComponent<PlayerInventory>();
             _interactor = GetComponent<PlayerInteractor>();
+            _challenges = new BotChallenges(_identity);
             _consumables = GetComponent<PlayerConsumables>();
             _crafting = GetComponent<PlayerCrafting>();
             _health = GetComponent<Health>();
@@ -257,6 +260,10 @@ namespace SurvivalGame.Bots
             {
                 SetGoal(Goal.Craft, null);
             }
+            else if (_challenges.Wants())
+            {
+                SetGoal(Goal.Challenge, null);
+            }
             else if (TryChooseLoot())
             {
                 SetGoal(Goal.Loot, null);
@@ -351,6 +358,9 @@ namespace SurvivalGame.Bots
                     break;
                 case Goal.Tunnel:
                     GoThroughTunnel();
+                    break;
+                case Goal.Challenge:
+                    DoChallenge();
                     break;
                 default:
                     _body.Stop();
@@ -706,6 +716,38 @@ namespace SurvivalGame.Bots
             _body.Face(offset, Skill.TurnSpeed);
             _interactor.Use(_loot);
             _loot = null;
+            _nextThink = Time.time + 0.5f;
+        }
+
+        // A god challenge: walk to the next prop and press E on it when close.
+        private void DoChallenge()
+        {
+            if (!_challenges.Step(out Vector3 target, out SurvivalGame.Magic.ChallengeProp use))
+            {
+                _body.Stop();
+                _nextThink = 0f;
+                return;
+            }
+
+            Vector3 offset = target - transform.position;
+            offset.y = 0f;
+            float reach = _interactor.Range * 0.7f;
+            if (use == null || offset.magnitude > reach)
+            {
+                if (offset.magnitude < 1f)
+                {
+                    _body.Stop();
+                    return;
+                }
+
+                Vector3 heading = _body.MoveTo(target, offset.magnitude > 6f);
+                _body.Face(heading, Skill.TurnSpeed);
+                return;
+            }
+
+            _body.Stop();
+            _body.Face(offset, Skill.TurnSpeed);
+            _interactor.Use(use);
             _nextThink = Time.time + 0.5f;
         }
 

@@ -1,0 +1,469 @@
+using System.Collections.Generic;
+using SurvivalGame.Combat;
+using SurvivalGame.Match;
+using SurvivalGame.Player;
+using SurvivalGame.Trials;
+using SurvivalGame.UI;
+using Unity.Netcode;
+using UnityEngine;
+
+namespace SurvivalGame.Magic
+{
+    /// <summary>
+    /// Runs the god challenges (<see cref="GodChallenge"/>): opens the Common ones in Trial 1 and the Rare and Unique
+    /// ones in Trial 2, keeps each one's shared state, gives the sigil when one is won (it rises from the altar in
+    /// light) and sends that challenge's signal to everyone (a toast with the direction, and a sight or sound across
+    /// the island, so finishing one is risky). Each challenge can be won once per match.
+    /// Lives on the Match object in TestMap. The host decides; every computer draws.
+    /// </summary>
+    public class ChallengeManager : NetworkBehaviour
+    {
+        [Tooltip("Seconds between the sigil rising and it landing on the altar for the taking.")]
+        [SerializeField, Min(0f)] private float _revealSeconds = 2.4f;
+        [Tooltip("How close you must come before the challenge's hint is shown.")]
+        [SerializeField, Min(1f)] private float _hintDistance = 28f;
+
+        private struct Pending
+        {
+            public float At;
+            public int Index;
+        }
+
+        private readonly List<GodChallenge> _challenges = new List<GodChallenge>();
+        private readonly List<Pending> _pending = new List<Pending>();
+        private readonly HashSet<int> _forced = new HashSet<int>();
+        private readonly Dictionary<int, GameObject> _carried = new Dictionary<int, GameObject>();
+        private readonly HashSet<int> _hinted = new HashSet<int>();
+        private NetworkList<ChallengeSync> _states;
+        private int _trial = -1;
+        private bool _timerShown;
+
+        public static ChallengeManager Instance { get; private set; }
+
+        public IReadOnlyList<GodChallenge> Challenges => _challenges;
+
+        private void Awake()
+        {
+            Instance = this;
+            _states = new NetworkList<ChallengeSync>();
+            Add(new ForgeChallenge());
+            Add(new OrchardChallenge());
+            Add(new MirrorChallenge());
+            Add(new StagChallenge());
+            Add(new MessengerChallenge());
+            Add(new OwlChallenge());
+            Add(new DuelChallenge());
+            Add(new StormChallenge());
+            Add(new FountainChallenge());
+            Add(new CatacombChallenge());
+        }
+
+        private void Add(GodChallenge challenge)
+        {
+            challenge.Attach(this, _challenges.Count);
+            _challenges.Add(challenge);
+        }
+
+        public override void OnNetworkSpawn()
+        {
+            Instance = this;
+            if (IsServer)
+            {
+                _states.Clear();
+                for (int i = 0; i < _challenges.Count; i++)
+                {
+                    _states.Add(new ChallengeSync());
+                }
+            }
+        }
+
+        public override void OnDestroy()
+        {
+            if (Instance == this)
+            {
+                Instance = null;
+            }
+
+            base.OnDestroy();
+        }
+
+        public ChallengeSync Get(int index)
+        {
+            return _states != null && index >= 0 && index < _states.Count ? _states[index] : default;
+        }
+
+        public GodChallenge Find(God god)
+        {
+            foreach (GodChallenge challenge in _challenges)
+            {
+                if (challenge.God == god)
+                {
+                    return challenge;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>Host only.</summary>
+        public void ServerWrite(int index, ChallengeSync s)
+        {
+            // A use that won the challenge has already marked it won; never undo that.
+            if (IsServer && index >= 0 && index < _states.Count && _states[index].State != ChallengeStatus.Won)
+            {
+                _states[index] = s;
+            }
+        }
+
+        // ---------- Every frame ----------
+
+        private void Update()
+        {
+            if (!IsSpawned || _states.Count != _challenges.Count)
+            {
+                return;
+            }
+
+            if (IsServer)
+            {
+                ServerFrame();
+            }
+
+            for (int i = 0; i < _challenges.Count; i++)
+            {
+                _challenges[i].Frame();
+                DrawCarried(i);
+            }
+
+            LocalHints();
+        }
+
+        private void ServerFrame()
+        {
+            int trial = CurrentTrial();
+            if (trial != _trial)
+            {
+                _trial = trial;
+                for (int i = 0; i < _challenges.Count; i++)
+                {
+                    UpdateOpen(i);
+                }
+            }
+
+            for (int i = 0; i < _challenges.Count; i++)
+            {
+                ChallengeSync s = _states[i];
+                if (s.State != ChallengeStatus.Ready && s.State != ChallengeStatus.Active)
+                {
+                    continue;
+                }
+
+                bool changed = false;
+                if (s.Holder != 0)
+                {
+                    PlayerIdentity holder = FindPlayer(s.Holder);
+                    Health health = holder != null ? holder.GetComponent<Health>() : null;
+                    if (health == null || health.IsDead)
+                    {
+                        _challenges[i].OnHolderLost(ref s);
+                        changed = true;
+                    }
+                }
+
+                changed |= _challenges[i].ServerTick(ref s);
+                if (changed && _states[i].State != ChallengeStatus.Won)
+                {
+                    _states[i] = s;
+                }
+            }
+
+            for (int i = _pending.Count - 1; i >= 0; i--)
+            {
+                if (Time.time >= _pending[i].At)
+                {
+                    GodChallenge challenge = _challenges[_pending[i].Index];
+                    SigilPlacer.Give(challenge.God, challenge.RewardPoint + Vector3.up * 0.4f);
+                    _pending.RemoveAt(i);
+                }
+            }
+        }
+
+        // 1 in Trial 1, 2 in Trial 2, else 0 (nothing open).
+        private static int CurrentTrial()
+        {
+            TrialManager trials = TrialManager.Instance;
+            MatchManager match = MatchManager.Instance;
+            if (trials == null || match == null || match.State != MatchState.Playing)
+            {
+                return 0;
+            }
+
+            return trials.Phase == TrialPhase.Trial1 ? 1 : trials.Phase == TrialPhase.Trial2 ? 2 : 0;
+        }
+
+        private void UpdateOpen(int index)
+        {
+            ChallengeSync s = _states[index];
+            if (s.State == ChallengeStatus.Won)
+            {
+                return;
+            }
+
+            bool open = _forced.Contains(index) || (_trial != 0 && _challenges[index].Trial == _trial);
+            if (open && s.State == ChallengeStatus.Dormant)
+            {
+                s = new ChallengeSync { Seed = Random.Range(1, int.MaxValue), State = ChallengeStatus.Ready };
+                _challenges[index].OnOpen(ref s);
+                _states[index] = s;
+            }
+            else if (!open && s.State != ChallengeStatus.Dormant)
+            {
+                _challenges[index].OnHolderLost(ref s);
+                _challenges[index].OnClose();
+                _states[index] = new ChallengeSync();
+            }
+        }
+
+        // ---------- Winning ----------
+
+        /// <summary>Host only: the challenge is won. The sigil rises from its altar, then lands; everyone gets the signal.</summary>
+        public void ServerWin(int index)
+        {
+            if (!IsServer || index < 0 || index >= _challenges.Count || _states[index].State == ChallengeStatus.Won)
+            {
+                return;
+            }
+
+            GodChallenge challenge = _challenges[index];
+            ChallengeSync s = _states[index];
+            challenge.OnHolderLost(ref s);
+            s.State = ChallengeStatus.Won;
+            s.Holder = 0;
+            s.Until = 0.0;
+            _states[index] = s;
+            challenge.OnClose();
+            _forced.Remove(index);
+            _pending.Add(new Pending { At = Time.time + _revealSeconds, Index = index });
+            WonRpc(index, challenge.IsBuilt ? challenge.RewardPoint : Vector3.zero);
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        private void WonRpc(int index, Vector3 reward)
+        {
+            GodChallenge challenge = _challenges[index];
+            SpellBook.Spell spell = SpellBook.Get(challenge.God);
+            if (reward != Vector3.zero)
+            {
+                MagicVisuals.RisingSigil(reward, spell.Color, _revealSeconds + 0.6f);
+                SurvivalGame.World.SynthSounds.PlayAt(SurvivalGame.World.SynthSounds.Chime, reward, 1f);
+            }
+
+            challenge.PlaySignal(reward != Vector3.zero ? reward : challenge.Center);
+            string where = challenge.IsBuilt ? $" (to the {ChallengeKit.Compass(challenge.Center)})" : string.Empty;
+            HudMessages.Notify($"{challenge.SignalText}{where}", HudTone.Gold);
+        }
+
+        /// <summary>Host only: a one-off effect of a challenge, shown on every computer (a splash, a strike...).</summary>
+        public void ServerEffect(int index, int kind, Vector3 point)
+        {
+            if (IsServer)
+            {
+                EffectRpc(index, kind, point);
+            }
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        private void EffectRpc(int index, int kind, Vector3 point)
+        {
+            if (index >= 0 && index < _challenges.Count)
+            {
+                _challenges[index].PlayEffect(kind, point);
+            }
+        }
+
+        // ---------- Messages ----------
+
+        /// <summary>Host only: a short line for one player (ignored for bots).</summary>
+        public void ServerTell(PlayerIdentity player, string text)
+        {
+            if (IsServer && player != null && !player.IsBot)
+            {
+                TellRpc(player.NetworkObjectId, text);
+            }
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        private void TellRpc(ulong playerObject, string text)
+        {
+            PlayerIdentity local = LocalPlayer();
+            if (local != null && local.NetworkObjectId == playerObject)
+            {
+                HudMessages.Notify(text, HudTone.Calm);
+            }
+        }
+
+        private static PlayerIdentity LocalPlayer()
+        {
+            NetworkManager network = NetworkManager.Singleton;
+            NetworkObject mine = network != null && network.LocalClient != null ? network.LocalClient.PlayerObject : null;
+            return mine != null ? mine.GetComponent<PlayerIdentity>() : null;
+        }
+
+        private static PlayerIdentity FindPlayer(ulong objectId)
+        {
+            NetworkManager network = NetworkManager.Singleton;
+            return network != null && network.SpawnManager != null &&
+                network.SpawnManager.SpawnedObjects.TryGetValue(objectId, out NetworkObject found)
+                ? found.GetComponent<PlayerIdentity>() : null;
+        }
+
+        // A hint the first time you come near an open challenge, and the timer of one you are doing.
+        private void LocalHints()
+        {
+            PlayerIdentity local = LocalPlayer();
+            string timer = string.Empty;
+            string title = string.Empty;
+            for (int i = 0; i < _challenges.Count; i++)
+            {
+                GodChallenge challenge = _challenges[i];
+                ChallengeSync s = _states[i];
+                if (local == null || !challenge.IsBuilt)
+                {
+                    continue;
+                }
+
+                bool open = s.State == ChallengeStatus.Ready || s.State == ChallengeStatus.Active;
+                if (open && !_hinted.Contains(i) && (local.transform.position - challenge.Center).sqrMagnitude < _hintDistance * _hintDistance)
+                {
+                    _hinted.Add(i);
+                    HudMessages.Notify($"{challenge.Title}: {challenge.Hint}", HudTone.Gold);
+                }
+
+                if (open && s.Holder == local.NetworkObjectId)
+                {
+                    string label = challenge.TimerLabel(s);
+                    if (!string.IsNullOrEmpty(label))
+                    {
+                        timer = label;
+                        title = challenge.Title;
+                    }
+                }
+            }
+
+            if (!string.IsNullOrEmpty(timer))
+            {
+                HudMessages.Hold("challenge", title, timer, HudTone.Gold, 5);
+                _timerShown = true;
+            }
+            else if (_timerShown)
+            {
+                HudMessages.Release("challenge");
+                _timerShown = false;
+            }
+        }
+
+        // Whatever a holder carries floats over their head, for everyone to see.
+        private void DrawCarried(int index)
+        {
+            ChallengeSync s = _states[index];
+            PlayerIdentity holder = s.Holder != 0 ? FindPlayer(s.Holder) : null;
+            bool shows = holder != null && _challenges[index].ShowsCarried(s, out Color color);
+            _carried.TryGetValue(index, out GameObject shown);
+            if (!shows)
+            {
+                if (shown != null)
+                {
+                    Destroy(shown);
+                    _carried.Remove(index);
+                }
+
+                return;
+            }
+
+            _challenges[index].ShowsCarried(s, out color);
+            if (shown == null)
+            {
+                shown = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                Destroy(shown.GetComponent<Collider>());
+                shown.name = "Carried " + _challenges[index].God;
+                shown.transform.localScale = Vector3.one * 0.45f;
+                shown.GetComponent<Renderer>().sharedMaterial = ChallengeKit.SolidMaterial(color, 2.5f);
+                ChallengeKit.Glow(shown.transform, shown.transform.position, color, 5f, 2f).transform.localPosition = Vector3.zero;
+                _carried[index] = shown;
+            }
+
+            shown.transform.position = holder.transform.position + Vector3.up * (2.35f + 0.08f * Mathf.Sin(Time.time * 4f));
+        }
+
+        // ---------- Rounds and the developer panel (host) ----------
+
+        /// <summary>Host only: a new round: every challenge closes and can be won again.</summary>
+        public static void ServerResetAll()
+        {
+            ChallengeManager manager = Instance;
+            if (manager == null || !manager.IsServer || !manager.IsSpawned)
+            {
+                return;
+            }
+
+            manager._forced.Clear();
+            manager._pending.Clear();
+            manager._trial = -1;
+            for (int i = 0; i < manager._challenges.Count; i++)
+            {
+                ChallengeSync s = manager._states[i];
+                if (s.State != ChallengeStatus.Dormant)
+                {
+                    manager._challenges[i].OnHolderLost(ref s);
+                    manager._challenges[i].OnClose();
+                }
+
+                manager._states[i] = new ChallengeSync();
+            }
+
+            manager.ResetLocalRpc();
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        private void ResetLocalRpc()
+        {
+            _hinted.Clear();
+            SignalEffects.ClearAll();
+        }
+
+        /// <summary>Host only: opens a challenge now, whatever the trial (it stays open until won or a new round).</summary>
+        public void DevOpen(God god)
+        {
+            GodChallenge challenge = Find(god);
+            if (!IsServer || challenge == null)
+            {
+                return;
+            }
+
+            if (_states[challenge.Index].State == ChallengeStatus.Won)
+            {
+                _states[challenge.Index] = new ChallengeSync();
+            }
+
+            _forced.Add(challenge.Index);
+            UpdateOpen(challenge.Index);
+        }
+
+        /// <summary>Host only: wins a challenge now (opening it first if needed).</summary>
+        public void DevComplete(God god)
+        {
+            GodChallenge challenge = Find(god);
+            if (!IsServer || challenge == null)
+            {
+                return;
+            }
+
+            if (_states[challenge.Index].State == ChallengeStatus.Dormant)
+            {
+                DevOpen(god);
+            }
+
+            challenge.DevComplete();
+        }
+    }
+}

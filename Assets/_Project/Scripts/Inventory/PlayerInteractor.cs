@@ -80,7 +80,16 @@ namespace SurvivalGame.Inventory
         /// <summary>Owner only: asks the host to use something.</summary>
         public void Use(IInteractable target)
         {
-            if (IsOwner)
+            if (!IsOwner || target == null)
+            {
+                return;
+            }
+
+            if (target is ISceneInteractable scene)
+            {
+                InteractSceneRpc(scene.InteractId);
+            }
+            else
             {
                 InteractRpc(target.NetworkObject);
             }
@@ -150,6 +159,32 @@ namespace SurvivalGame.Inventory
                 CanReach(interactable.Transform, feet))
             {
                 interactable.Interact(_inventory);
+            }
+        }
+
+        // A prop built on every computer: found by its number, then checked like any other use.
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        private void InteractSceneRpc(int id)
+        {
+            if (_inventory.IsLocked)
+            {
+                return;
+            }
+
+            foreach (IInteractable candidate in Interactables)
+            {
+                if (candidate is ISceneInteractable scene && scene.InteractId == id)
+                {
+                    float reach = _range + _rangeTolerance;
+                    Vector3 feet = _inventory.Position;
+                    if (scene.CanInteract && (scene.Transform.position - feet).sqrMagnitude <= reach * reach &&
+                        CanReach(scene.Transform, feet))
+                    {
+                        scene.Interact(_inventory);
+                    }
+
+                    return;
+                }
             }
         }
 
