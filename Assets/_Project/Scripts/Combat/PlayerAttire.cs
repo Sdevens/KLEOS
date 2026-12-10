@@ -223,10 +223,17 @@ namespace SurvivalGame.Combat
 
             if (slot == ArmorSlot.Legs || slot == ArmorSlot.Boots)
             {
-                // One copy on each leg, so the armor swings and steps with it. Pieces are drawn for the right leg.
-                worn.Models.Add(BuildOnLeg(item, _stance.GetLeg(true), 1f));
-                worn.Models.Add(BuildOnLeg(item, _stance.GetLeg(false), -1f));
+                // One copy on each leg, so the armor swings and steps with it. Pieces are drawn for the right leg; parts
+                // below the knee go on the shin, so they bend with it.
                 worn.BaseScale = new Vector3(0.88f, 1.12f, 0.88f);
+                float knee = -_stance.KneeDepth / worn.BaseScale.y;
+                for (int leg = 0; leg < 2; leg++)
+                {
+                    bool right = leg == 0;
+                    float side = right ? 1f : -1f;
+                    worn.Models.Add(BuildOnLeg(item, _stance.GetLeg(right), side, knee, true));
+                    worn.Models.Add(BuildOnLeg(item, _stance.GetShinArmorAnchor(right), side, knee, false));
+                }
             }
             else if (slot == ArmorSlot.Helmet)
             {
@@ -253,12 +260,18 @@ namespace SurvivalGame.Combat
             }
         }
 
-        private static Transform BuildOnLeg(ItemDefinition item, Transform leg, float side)
+        // The parts of one leg's copy above the knee (on the thigh) or below it (on the shin).
+        private static Transform BuildOnLeg(ItemDefinition item, Transform leg, float side, float kneeY, bool aboveKnee)
         {
-            Transform root = new GameObject(item.DisplayName + " Model").transform;
+            Transform root = new GameObject(item.DisplayName + (aboveKnee ? " Model" : " Model (shin)")).transform;
             root.SetParent(leg, false);
             foreach (WeaponShapePart part in item.WornShape)
             {
+                if (part.Position.y < kneeY == aboveKnee)
+                {
+                    continue;
+                }
+
                 Vector3 position = part.Position;
                 position.x *= side;
                 Vector3 euler = part.Euler;

@@ -136,6 +136,9 @@ namespace SurvivalGame.Player
 
         public bool IsGrounded => _coyoteTimer > 0f;
 
+        /// <summary>On the owner's computer, whether the feet are on the ground; elsewhere null (only the owner knows).</summary>
+        public bool? IsOwnerGrounded => IsSpawned && IsOwner ? IsGrounded : (bool?)null;
+
         public bool IsCrouching => _isCrouching.Value;
 
         /// <summary>Owner only: how fast the body is actually moving.</summary>

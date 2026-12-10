@@ -7,7 +7,9 @@ namespace SurvivalGame.Combat
 {
     /// <summary>
     /// The character's legs and fighting stance. Holds the "body pivot" (torso, visor, tunic and
-    /// armor) and two gray-box legs with feet. While a character is in a fight (swinging, blocking,
+    /// armor) and two gray-box legs with knees and feet, posed from <see cref="Locomotion"/> (stride, knee lift,
+    /// crouch, jumps and landings). The hips drop as far as the knees bend, so the foot that is down stays on the
+    /// ground. While a character is in a fight (swinging, blocking,
     /// or an enemy is close, and for a moment afterwards) the legs step into a stance, left foot
     /// forward and right foot back, and the torso turns sideways, which also keeps the weapons and
     /// swings in clear view. Weapons stay straight ahead because the host checks hits along the
@@ -43,9 +45,10 @@ namespace SurvivalGame.Combat
         [SerializeField, Range(0f, 80f)] private float _footTurn = 25f;
 
         [Header("Walking")]
-        [Tooltip("How far the legs swing when running, in degrees.")]
-        [SerializeField, Range(0f, 70f)] private float _stride = 38f;
-        [SerializeField, Min(0f)] private float _stepRate = 9f;
+        [Tooltip("Share of the leg that is thigh (hip to knee); the rest is shin and foot.")]
+        [SerializeField, Range(0.3f, 0.7f)] private float _thighShare = 0.51f;
+        [Tooltip("How much of the stride is kept in a fighting stance (it is stepping, not striding).")]
+        [SerializeField, Range(0f, 1f)] private float _stanceStride = 0.45f;
 
         [Header("Looks")]
         [SerializeField] private Color _skin = new Color(0.86f, 0.68f, 0.52f);
@@ -54,12 +57,14 @@ namespace SurvivalGame.Combat
         [SerializeField] private Vector3 _footSize = new Vector3(0.2f, 0.1f, 0.32f);
 
         private readonly Transform[] _legs = new Transform[2];
+        private readonly Transform[] _knees = new Transform[2];
+        private readonly Transform[] _ankles = new Transform[2];
+        private readonly Transform[] _shinArmor = new Transform[2];
 
         private PlayerCombat _combat;
         private PlayerController _controller;
         private Health _health;
         private PlayerIdentity _identity;
-        private WeaponMotion _motion;
         private Transform _model;
         private Transform _pivot;
         private Transform _legRoot;
@@ -68,7 +73,7 @@ namespace SurvivalGame.Combat
         private float _lastActive = float.NegativeInfinity;
         private bool _enemyNear;
         private CharacterRig _rig;
-        private float _step;
+        private Locomotion _locomotion;
         private float _dressStart = float.NegativeInfinity;
         private float _dressTime = 0.5f;
 
@@ -89,8 +94,21 @@ namespace SurvivalGame.Combat
             return _legs[isRight ? Right : Left];
         }
 
-        /// <summary>Where in the walking step the legs are (radians). The waddle and arm swing follow it.</summary>
-        public float StepPhase => _step;
+        /// <summary>
+        /// Leg armor below the knee is built under this, so it bends with the shin. It sits at the hip's height when
+        /// the knee is straight, so parts drawn for the whole leg line up.
+        /// </summary>
+        public Transform GetShinArmorAnchor(bool isRight)
+        {
+            Build();
+            return _shinArmor[isRight ? Right : Left];
+        }
+
+        /// <summary>Where along the leg (from the hip, downwards) the knee is, in meters at standing height.</summary>
+        public float KneeDepth => _legSize.y * _thighShare;
+
+        /// <summary>Where in the walking step the legs are (radians).</summary>
+        public float StepPhase => _locomotion != null ? _locomotion.Phase : 0f;
 
         /// <summary>The head and arms of the character.</summary>
         public CharacterRig Rig
@@ -111,7 +129,6 @@ namespace SurvivalGame.Combat
             _controller = GetComponent<PlayerController>();
             _health = GetComponent<Health>();
             _identity = GetComponent<PlayerIdentity>();
-            _motion = GetComponent<WeaponMotion>();
             Build();
         }
 
@@ -156,25 +173,53 @@ namespace SurvivalGame.Combat
 
             _rig.Build(_pivot, _skin);
 
+            _locomotion = GetComponent<Locomotion>();
+            if (_locomotion == null)
+            {
+                _locomotion = gameObject.AddComponent<Locomotion>();
+            }
+
             _legRoot = new GameObject("Legs").transform;
             _legRoot.SetParent(_model, false);
             for (int side = 0; side < 2; side++)
             {
-                _legs[side] = BuildLeg(side == Right ? "Right Leg" : "Left Leg");
+                BuildLeg(side, side == Right ? "Right Leg" : "Left Leg");
             }
         }
 
-        // The leg hangs from the hip, so it swings from the top. Everything is a child of the leg.
-        private Transform BuildLeg(string legName)
+        // Hip (the leg itself) > thigh, knee > shin, ankle > foot. Each joint turns its own part.
+        private void BuildLeg(int side, string legName)
         {
+            float length = _legSize.y;
+            float thigh = length * _thighShare;
+            float shin = length - thigh - _footSize.y;
+
             Transform leg = new GameObject(legName).transform;
             leg.SetParent(_legRoot, false);
-            float height = _legSize.y;
-            WeaponModelBuilder.CreatePart(PrimitiveType.Cylinder, leg, new Vector3(0f, -height * 0.5f, 0f),
-                Quaternion.identity, new Vector3(_legSize.x, height * 0.5f, _legSize.z), _skin);
-            WeaponModelBuilder.CreatePart(PrimitiveType.Cube, leg,
-                new Vector3(0f, -height + _footSize.y * 0.5f, _footSize.z * 0.25f), Quaternion.identity, _footSize, _skin);
-            return leg;
+            WeaponModelBuilder.CreatePart(PrimitiveType.Capsule, leg, new Vector3(0f, -thigh * 0.5f, 0f),
+                Quaternion.identity, new Vector3(_legSize.x * 1.05f, thigh * 0.5f + 0.03f, _legSize.z * 1.05f), _skin);
+
+            Transform knee = new GameObject("Knee").transform;
+            knee.SetParent(leg, false);
+            knee.localPosition = new Vector3(0f, -thigh, 0f);
+            WeaponModelBuilder.CreatePart(PrimitiveType.Capsule, knee, new Vector3(0f, -shin * 0.5f, 0f),
+                Quaternion.identity, new Vector3(_legSize.x * 0.9f, shin * 0.5f + 0.04f, _legSize.z * 0.9f), _skin);
+
+            Transform ankle = new GameObject("Ankle").transform;
+            ankle.SetParent(knee, false);
+            ankle.localPosition = new Vector3(0f, -shin, 0f);
+            WeaponModelBuilder.CreatePart(PrimitiveType.Cube, ankle, new Vector3(0f, -_footSize.y * 0.5f, _footSize.z * 0.25f),
+                Quaternion.identity, _footSize, _skin);
+
+            // Lines up with the hip when the knee is straight (see GetShinArmorAnchor).
+            Transform armor = new GameObject("Shin Armor").transform;
+            armor.SetParent(knee, false);
+            armor.localPosition = new Vector3(0f, thigh, 0f);
+
+            _legs[side] = leg;
+            _knees[side] = knee;
+            _ankles[side] = ankle;
+            _shinArmor[side] = armor;
         }
 
         private void LateUpdate()
@@ -203,38 +248,70 @@ namespace SurvivalGame.Combat
             float dress = Mathf.Clamp01((Time.time - _dressStart) / _dressTime);
             float lean = Mathf.Sin(dress * Mathf.PI) * 16f * (dress < 1f ? 1f : 0f);
 
-            // The torso also rocks with the walk (waddle) and leans with momentum; the rig works those out.
-            _pivot.SetLocalPositionAndRotation(Vector3.up * _rig.Bounce,
-                Quaternion.Euler(lean + _rig.Pitch, _bodyTurn * t, _rig.Roll));
-            UpdateLegs(t, dress < 1f ? Mathf.Sin(dress * Mathf.PI) : 0f);
+            // The legs first: how far the knees bend decides how far the hips (and the torso) drop.
+            float drop = UpdateLegs(t, dress < 1f ? Mathf.Sin(dress * Mathf.PI) : 0f);
+
+            // The torso also bobs, shifts its weight and leans with the stride and with momentum (the rig).
+            _pivot.SetLocalPositionAndRotation(Vector3.up * (_rig.Bounce - drop),
+                Quaternion.Euler(lean + _rig.Pitch, _bodyTurn * t + _rig.Twist, _rig.Roll));
         }
 
-        private void UpdateLegs(float stance, float dressBend)
+        // Poses both legs and returns how far the hips sink so the lower foot touches the ground.
+        private float UpdateLegs(float stance, float dressBend)
         {
             float frac = _controller.StandingFraction;
-            _legRoot.localPosition = Vector3.up * (_legSize.y * frac);
-            _legRoot.localScale = new Vector3(1f, frac, 1f);
+            float length = _legSize.y;
+            float thigh = length * _thighShare;
+            float shin = length - thigh;
+            float hipHeight = length * frac;
+            _legRoot.localScale = Vector3.one;
 
-            // Legs swing while running, and only a little in a stance (it is stepping, not striding).
-            float run = _motion.Run;
-            if (run > 0.05f)
+            // Crouching bends the knees (forward) until the feet reach the ground, instead of squashing the legs.
+            BendTo(hipHeight, thigh, shin, out float baseHip, out float baseKnee);
+
+            float strideShare = 1f - (1f - _stanceStride) * stance;
+            float spread = Mathf.Lerp(_footSpread, _stanceFootSpread, stance);
+            float step = _footStride * stance;
+            float lowest = 0f;
+            for (int side = 0; side < 2; side++)
             {
-                _step += Time.deltaTime * _stepRate * run;
+                bool right = side == Right;
+                float hip = baseHip + _locomotion.HipAngle(right) * strideShare + dressBend * 12f;
+                float knee = baseKnee + _locomotion.KneeAngle(right) * strideShare;
+
+                Transform leg = _legs[side];
+                leg.localPosition = new Vector3(right ? spread : -spread, 0f, right ? -step : step);
+                leg.localRotation = Quaternion.Euler(-hip, _footTurn * stance, 0f);
+                _knees[side].localRotation = Quaternion.Euler(knee, 0f, 0f);
+
+                // The foot stays roughly level with the ground.
+                _ankles[side].localRotation = Quaternion.Euler((hip - knee) * 0.85f, 0f, 0f);
+
+                float reach = thigh * Mathf.Cos(hip * Mathf.Deg2Rad) + shin * Mathf.Cos((hip - knee) * Mathf.Deg2Rad);
+                lowest = Mathf.Max(lowest, reach);
             }
 
-            float swing = Mathf.Sin(_step) * _stride * run * (1f - 0.55f * stance);
-            float spread = Mathf.Lerp(_footSpread, _stanceFootSpread, stance);
-            float stride = _footStride * stance;
-
-            // The left foot leads and the right trails; the feet turn a little with the chest.
-            SetLeg(_legs[Left], -spread, stride, swing, _footTurn * stance, dressBend);
-            SetLeg(_legs[Right], spread, -stride, -swing, _footTurn * stance, dressBend);
+            float drop = Mathf.Max(0f, hipHeight - lowest) * (1f - _locomotion.Airborne);
+            _legRoot.localPosition = Vector3.up * (hipHeight - drop);
+            return drop;
         }
 
-        private static void SetLeg(Transform leg, float x, float z, float swing, float turn, float bend)
+        // Two-bone reach: the hip and knee angles that put the sole straight under the hip at this height.
+        private static void BendTo(float height, float thigh, float shin, out float hip, out float knee)
         {
-            leg.localPosition = new Vector3(x, 0f, z);
-            leg.localRotation = Quaternion.Euler(swing - bend * 12f, turn, 0f);
+            float full = thigh + shin;
+            if (height >= full - 0.001f)
+            {
+                hip = 0f;
+                knee = 0f;
+                return;
+            }
+
+            height = Mathf.Max(height, Mathf.Abs(thigh - shin) + 0.05f);
+            float inner = Mathf.Acos(Mathf.Clamp((thigh * thigh + shin * shin - height * height) / (2f * thigh * shin), -1f, 1f));
+            knee = 180f - inner * Mathf.Rad2Deg;
+            hip = Mathf.Acos(Mathf.Clamp((thigh * thigh + height * height - shin * shin) / (2f * thigh * height), -1f, 1f)) *
+                  Mathf.Rad2Deg;
         }
 
         private bool IsEnemyClose()

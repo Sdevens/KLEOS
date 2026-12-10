@@ -7,11 +7,12 @@ namespace SurvivalGame.Combat
     /// The gray-box character: a slightly oversized round head with a simple face, and two human-length
     /// arms. Together with the human torso (PlayerController, TorsoMesh) and the legs (FightStance) this
     /// is the whole proxy character, built from cubes, spheres and capsules so it can be swapped for
-    /// a real model later. It also works out the placeholder body motion: a walk waddle (the torso
-    /// rocks side to side and bounces with each step) and a lean with momentum (a springy tilt into
-    /// the direction of travel that wobbles when starting and stopping). Arms hold the weapons by
+    /// a real model later. The stride itself (bob, weight shift, lean, shoulder twist, arm swing and elbow bend) comes
+    /// from <see cref="Locomotion"/>; on top of it this adds a lean with momentum (a springy tilt into the direction of
+    /// travel that wobbles a little when starting, stopping and turning). Arms hold the weapons by
     /// reaching for wherever each weapon's hand is, so swings drag the arms along; when empty they
-    /// swing with the walk, and in a fight the free arm is raised in a guard.
+    /// swing with the stride (elbows tucking in at a run), reach up a ladder or onto a ledge, and in a fight the free
+    /// arm is raised in a guard.
     /// Looks only: weapon reach is a weapon stat, not arm length, and hits never use the arms.
     /// Everything here is built under the body pivot of <see cref="FightStance"/>, so it turns with the
     /// stance, and it works for other players and bots on every computer.
@@ -39,23 +40,19 @@ namespace SurvivalGame.Combat
         [Tooltip("How quickly an arm moves between holding something and hanging free, in seconds.")]
         [SerializeField, Min(0.01f)] private float _gripTime = 0.12f;
 
-        [Header("Waddle")]
-        [Tooltip("How far the torso rocks side to side at a full run, in degrees.")]
-        [SerializeField, Range(0f, 25f)] private float _waddleRoll = 7f;
-        [Tooltip("How far the torso rises with each step at a full run, in meters.")]
-        [SerializeField, Min(0f)] private float _bounce = 0.06f;
-
         [Header("Lean with momentum")]
-        [Tooltip("How far the body tips forward at full speed, in degrees.")]
-        [SerializeField, Range(0f, 30f)] private float _leanForward = 12f;
-        [Tooltip("How far the body tips sideways at full speed, in degrees.")]
-        [SerializeField, Range(0f, 30f)] private float _leanSideways = 10f;
+        [Tooltip("How far the body tips into a change of speed, in degrees per (m/s per second).")]
+        [SerializeField, Range(0f, 3f)] private float _accelerationLean = 0.9f;
+        [Tooltip("Most the body tips from speeding up or slowing down, in degrees.")]
+        [SerializeField, Range(0f, 30f)] private float _maxAccelerationLean = 10f;
+        [Tooltip("How far the body leans into a turn or a sidestep at full speed, in degrees.")]
+        [SerializeField, Range(0f, 30f)] private float _leanSideways = 8f;
         [Tooltip("Spring stiffness. Higher snaps to the lean faster.")]
-        [SerializeField, Min(1f)] private float _springStiffness = 140f;
+        [SerializeField, Min(1f)] private float _springStiffness = 160f;
         [Tooltip("Spring damping. Lower wobbles more when starting and stopping.")]
-        [SerializeField, Min(0f)] private float _springDamping = 11f;
-        [Tooltip("Speed that counts as full speed for the lean, in meters per second.")]
-        [SerializeField, Min(0.1f)] private float _fullSpeed = 9f;
+        [SerializeField, Min(0f)] private float _springDamping = 16f;
+        [Tooltip("Speed that counts as full speed for the sideways lean, in meters per second.")]
+        [SerializeField, Min(0.1f)] private float _fullSpeed = 10f;
 
         private readonly Transform[] _shoulders = new Transform[2];
         private readonly Transform[] _armMeshes = new Transform[2];
@@ -65,8 +62,9 @@ namespace SurvivalGame.Combat
 
         private PlayerController _controller;
         private FightStance _stance;
-        private WeaponMotion _motion;
         private WeaponVisuals _weapons;
+        private Locomotion _locomotion;
+        private Vector3 _lastVelocity;
         private Transform _pivot;
         private Transform _head;
         private Vector3 _lastPosition;
@@ -74,27 +72,29 @@ namespace SurvivalGame.Combat
         private float _pitchSpeed;
         private float _roll;
         private float _rollSpeed;
-        private float _waddle;
         private bool _built;
 
         /// <summary>The head. Helmets are fitted to it. Its middle is the middle of the skull.</summary>
         public Transform Head => _head;
 
-        /// <summary>Forward tilt of the torso in degrees, for the pivot.</summary>
-        public float Pitch => _pitch;
+        /// <summary>Forward tilt of the torso in degrees (stride lean plus momentum), for the pivot.</summary>
+        public float Pitch => _pitch + (_locomotion != null ? _locomotion.Lean : 0f);
 
-        /// <summary>Sideways tilt of the torso in degrees (lean plus waddle), for the pivot.</summary>
-        public float Roll => _roll + _waddle;
+        /// <summary>Sideways tilt of the torso in degrees (momentum plus weight shift), for the pivot.</summary>
+        public float Roll => _roll + (_locomotion != null ? _locomotion.Roll : 0f);
 
-        /// <summary>How far the torso is lifted by the walk, in meters.</summary>
-        public float Bounce { get; private set; }
+        /// <summary>Shoulders turning against the hips with the stride, in degrees.</summary>
+        public float Twist => _locomotion != null ? _locomotion.Twist : 0f;
+
+        /// <summary>How far the torso is lifted by the stride, in meters.</summary>
+        public float Bounce => _locomotion != null ? _locomotion.Bounce : 0f;
 
         private void Awake()
         {
             _controller = GetComponent<PlayerController>();
             _stance = GetComponent<FightStance>();
-            _motion = GetComponent<WeaponMotion>();
             _weapons = GetComponent<WeaponVisuals>();
+            _locomotion = GetComponent<Locomotion>();
         }
 
         private void OnEnable()
@@ -186,21 +186,25 @@ namespace SurvivalGame.Combat
             _lastPosition = transform.position;
             moved.y = 0f;
 
-            // A teleport is not a very fast run.
-            Vector3 velocity = Vector3.ClampMagnitude(moved / dt, _fullSpeed * 1.2f);
-            Vector3 local = transform.InverseTransformDirection(velocity);
+            if (_locomotion == null)
+            {
+                _locomotion = GetComponent<Locomotion>();
+            }
 
-            // A springy tilt into the direction of travel; the spring overshoots a little, so the body
-            // wobbles when you start, stop or turn.
-            float pitchTarget = Mathf.Clamp(local.z / _fullSpeed, -1f, 1f) * _leanForward;
-            float rollTarget = -Mathf.Clamp(local.x / _fullSpeed, -1f, 1f) * _leanSideways;
+            // A teleport is not a very fast run.
+            Vector3 velocity = Vector3.ClampMagnitude(moved / dt, _fullSpeed * 1.4f);
+            Vector3 local = transform.InverseTransformDirection(velocity);
+            Vector3 change = (velocity - _lastVelocity) / dt;
+            _lastVelocity = Vector3.Lerp(_lastVelocity, velocity, 1f - Mathf.Exp(-12f * dt));
+            Vector3 localChange = transform.InverseTransformDirection(change);
+
+            // Weight: speeding up tips the body forward, braking throws it back, and strafing or turning leans it into
+            // the curve. The spring overshoots a little, so the body settles with a small wobble.
+            float pitchTarget = Mathf.Clamp(localChange.z * _accelerationLean * 0.1f, -_maxAccelerationLean, _maxAccelerationLean);
+            float rollTarget = -Mathf.Clamp(local.x / _fullSpeed, -1f, 1f) * _leanSideways -
+                               Mathf.Clamp(localChange.x * 0.05f, -1f, 1f) * _leanSideways * 0.5f;
             Spring(ref _pitch, ref _pitchSpeed, pitchTarget, dt);
             Spring(ref _roll, ref _rollSpeed, rollTarget, dt);
-
-            // The waddle follows the legs' step, so the body rocks over whichever foot is down.
-            float run = _motion.Run;
-            _waddle = Mathf.Sin(_stance.StepPhase) * _waddleRoll * run;
-            Bounce = Mathf.Abs(Mathf.Cos(_stance.StepPhase)) * _bounce * run;
         }
 
         private void Spring(ref float value, ref float speed, float target, float dt)
@@ -240,10 +244,18 @@ namespace SurvivalGame.Combat
             shoulder.localPosition = new Vector3(sign * shoulderX, _controller.NeckHeight - 0.1f * frac, 0f);
             Vector3 origin = shoulder.position;
 
-            // Where the hand would be if nothing is held: hanging and swinging with the walk, or raised in a guard.
-            float swing = -Mathf.Sin(_stance.StepPhase) * sign * _armSwing * _motion.Run;
-            Vector3 hang = Quaternion.Euler(swing, 0f, 0f) * new Vector3(sign * 0.12f, -1f, 0.08f).normalized;
-            Vector3 freeTarget = origin + _pivot.TransformDirection(hang) * _armRest;
+            // Where the hand would be if nothing is held: swinging with the stride (elbows tucked in at a run), reaching
+            // up a ladder or onto a ledge, or raised in a guard.
+            bool right = side == Right;
+            float swing = _locomotion != null ? _locomotion.ArmPitch(right) * (_armSwing / 40f) : 0f;
+            float bend = _locomotion != null ? _locomotion.ArmBend : 0f;
+            float raise = _locomotion != null ? _locomotion.ArmRaise(right) : 0f;
+            Vector3 hang = Quaternion.Euler(-swing, 0f, 0f) *
+                           new Vector3(sign * (0.12f + bend * 0.05f), -1f, 0.08f + bend * 0.55f).normalized;
+            Vector3 up = new Vector3(sign * 0.2f, 1f, 0.4f).normalized;
+            hang = Vector3.Slerp(hang, up, raise);
+            float length = _armRest * (1f - 0.4f * bend * (1f - raise)) * (1f + 0.25f * raise);
+            Vector3 freeTarget = origin + _pivot.TransformDirection(hang) * length;
             if (_stance.IsInStance && side == Left)
             {
                 freeTarget = origin + _pivot.TransformDirection(new Vector3(-0.15f, -0.25f, 0.9f).normalized) * _armRest;
@@ -260,7 +272,7 @@ namespace SurvivalGame.Combat
                 : _freeHand[side];
 
             Vector3 offset = hand - origin;
-            float distance = Mathf.Clamp(offset.magnitude, _armRest * 0.9f, _armReach);
+            float distance = Mathf.Clamp(offset.magnitude, _armRest * 0.55f, _armReach);
             if (offset.sqrMagnitude > 0.0001f)
             {
                 shoulder.rotation = Quaternion.LookRotation(offset.normalized, _pivot.up);
