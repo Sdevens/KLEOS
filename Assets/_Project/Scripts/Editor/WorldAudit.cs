@@ -177,6 +177,84 @@ namespace SurvivalGame.EditorTools
                         }
 
                         break;
+                    case "Towns":
+                        foreach (Transform town in root.transform)
+                        {
+                            AuditTown(town, sources);
+                        }
+
+                        break;
+                    case "Wilds":
+                        AuditWilds(root.transform, sources);
+                        break;
+                }
+            }
+        }
+
+        // A god town: every building on the ground and reachable, the chests, the town centre and its shrine spot.
+        private static void AuditTown(Transform town, List<Vector3> sources)
+        {
+            foreach (Transform child in town)
+            {
+                if (child.GetComponent<SurvivalGame.Loot.LootChest>() != null)
+                {
+                    CheckChest("Town chest", child, sources);
+                }
+                else if (child.GetComponent<ShrineSpot>() != null)
+                {
+                    Count("Shrine spot");
+                    CheckReach("Shrine spot", town.name + " " + child.name, child.position, sources, 3f);
+                }
+                else if (child.GetComponent<Landmark>() != null)
+                {
+                    Count("Town");
+                    CheckReach("Town", town.name, child.position, sources, 4f);
+                }
+                else
+                {
+                    CheckStructure("Town building", child, PlacementRules.OutskirtsInner, PlacementRules.PlayableRadius,
+                        1.2f, sources, true, false);
+                }
+            }
+        }
+
+        private static void AuditWilds(Transform wilds, List<Vector3> sources)
+        {
+            foreach (Transform group in wilds)
+            {
+                switch (group.name)
+                {
+                    case "Hidden Spots":
+                        foreach (Transform grotto in group)
+                        {
+                            foreach (Transform part in grotto)
+                            {
+                                if (part.GetComponent<SurvivalGame.Loot.LootChest>() != null)
+                                {
+                                    CheckChest("Grotto chest", part, sources);
+                                }
+                                else if (part.GetComponent<Landmark>() != null)
+                                {
+                                    // The inside of the grotto must be walkable and joined to the island.
+                                    Count("Hidden grotto");
+                                    CheckReach("Hidden grotto", grotto.name, part.position + Vector3.up * 0.3f, sources, 2.5f);
+                                }
+                            }
+                        }
+
+                        break;
+                    case "Roadside Herms":
+                    case "Wild Features":
+                        foreach (Transform feature in group)
+                        {
+                            CheckStructure("Wild feature", feature, 400f, PlacementRules.PlayableRadius, 1.2f, sources, false, false);
+                        }
+
+                        break;
+                    default:
+                        // A big sight (colossus, grove, watchtower, aqueduct, beacon).
+                        CheckStructure("Sight", group, PlacementRules.OutskirtsInner, PlacementRules.PlayableRadius, 1.2f, sources, true, false);
+                        break;
                 }
             }
         }
@@ -211,6 +289,16 @@ namespace SurvivalGame.EditorTools
                                 case "Props":
                                     CheckStructure("City prop", child, IslandBuilder.ColosseumOuter,
                                         IslandBuilder.CityWallInner, 1.2f, cityEntries, false, false);
+                                    break;
+                                case "Districts":
+                                    CheckStructure("District", child, IslandBuilder.ColosseumOuter, IslandBuilder.CityWallInner,
+                                        1.2f, cityEntries, false, false);
+                                    foreach (Landmark place in child.GetComponentsInChildren<Landmark>())
+                                    {
+                                        Count("District centre");
+                                        CheckReach("District centre", place.DisplayName, place.transform.position, cityEntries, 6f);
+                                    }
+
                                     break;
                             }
                         }
@@ -298,7 +386,7 @@ namespace SurvivalGame.EditorTools
 
             // Horizontal limits, measured on every piece (a turned house's bounding box would overstate its reach).
             float farthest = 0f, nearest = float.MaxValue;
-            foreach (Renderer piece in item.GetComponentsInChildren<Renderer>())
+            foreach (Renderer piece in Solid(item))
             {
                 Bounds pb = piece.bounds;
                 for (int corner = 0; corner < 4; corner++)
@@ -339,6 +427,19 @@ namespace SurvivalGame.EditorTools
                 Add(kind, item.name, $"stands on ground {low:0} to {high:0} m (allowed {PlacementRules.LowestGround:0} to {PlacementRules.HighestGround:0})", b.center, Removable(kind, item));
             }
 
+            if (kind == "Town building" || kind == "Sight" || kind == "Wild feature")
+            {
+                // Spread-out groups (a town wall, an orchard, an aqueduct): the ground under each piece is what matters.
+                steepest = 0f;
+                foreach (Renderer piece in Solid(item))
+                {
+                    if (piece.bounds.size.x * piece.bounds.size.z > 4f)
+                    {
+                        steepest = Mathf.Max(steepest, IslandContentBuilder.Slope(piece.bounds.center));
+                    }
+                }
+            }
+
             if (steepest > PlacementRules.WalkableSlope - 5f && b.size.x * b.size.z > 40f)
             {
                 Add(kind, item.name, $"stands on a {steepest:0} degree slope", b.center, Removable(kind, item));
@@ -346,7 +447,7 @@ namespace SurvivalGame.EditorTools
 
             // Floating: at least one piece must touch the ground it stands on (not just the lowest ground of the whole bounds).
             float lowestGap = float.MaxValue;
-            foreach (Renderer piece in item.GetComponentsInChildren<Renderer>())
+            foreach (Renderer piece in Solid(item))
             {
                 Bounds pb = piece.bounds;
                 float under = float.MaxValue;
@@ -378,7 +479,14 @@ namespace SurvivalGame.EditorTools
                 // The ground floor (or the ground, for open structures), not the middle of the bounds, which may be in mid-air.
                 Vector3 floor = new Vector3(b.center.x, IslandContentBuilder.Ground(b.center) + 0.3f, b.center.z);
                 bool isHouse = kind.EndsWith("house");
-                CheckReach(kind, item.name, floor, sources, isHouse ? 2f : Mathf.Max(b.extents.x, b.extents.z) + 6f, Removable(kind, item));
+                if (isHouse)
+                {
+                    CheckReach(kind, item.name, floor, sources, 2f, Removable(kind, item));
+                }
+                else
+                {
+                    CheckReachBeside(kind, item.name, floor, Mathf.Max(b.extents.x, b.extents.z) + 1.5f, sources, Removable(kind, item));
+                }
             }
         }
 
@@ -448,7 +556,7 @@ namespace SurvivalGame.EditorTools
                 }
             }
 
-            CheckReach(kind, chest.name, p, sources, 1.5f, Removable(kind, chest));
+            CheckReachBeside(kind, chest.name, p, 1.4f, sources, Removable(kind, chest));
         }
 
         private static void CheckZoneSpot(string kind, Transform spot, List<Vector3> sources)
@@ -501,8 +609,11 @@ namespace SurvivalGame.EditorTools
         }
 
         // The nearest walkable point must be close, and a complete path must lead there from where players arrive.
+        private static bool _lastReachFailed;
+
         private static void CheckReach(string kind, string name, Vector3 where, List<Vector3> sources, float tolerance, Transform removable = null)
         {
+            _lastReachFailed = true;
             if (!NavMesh.SamplePosition(where, out NavMeshHit hit, tolerance, NavMesh.AllAreas))
             {
                 Add(kind, name, $"nothing walkable within {tolerance:0} m (not on the NavMesh)", where, removable);
@@ -512,6 +623,35 @@ namespace SurvivalGame.EditorTools
             if (!Complete(sources, hit.position))
             {
                 Add(kind, name, $"cannot be reached on foot: the walkable ground at ({hit.position.x:0},{hit.position.y:0.0},{hit.position.z:0}) is not joined to where players arrive", where, removable);
+                return;
+            }
+
+            _lastReachFailed = false;
+        }
+
+        // Reachable if the spot itself or any spot round it at `distance` (where a player would stand to use it) is.
+        // The walkable surface nearest a chest or a plinth can be its own small top, which proves nothing.
+        private static void CheckReachBeside(string kind, string name, Vector3 where, float distance, List<Vector3> sources, Transform removable)
+        {
+            for (int i = -1; i < 12; i++)
+            {
+                Vector3 p = i < 0 ? where : where + Quaternion.Euler(0f, i * 30f, 0f) * new Vector3(0f, 0f, distance);
+                if (i >= 0)
+                {
+                    p.y = Mathf.Max(where.y, IslandContentBuilder.Ground(p)) + 0.3f;
+                }
+
+                if (NavMesh.SamplePosition(p, out NavMeshHit hit, 1.2f, NavMesh.AllAreas) && Mathf.Abs(hit.position.y - p.y) < 1f && Complete(sources, hit.position))
+                {
+                    return;
+                }
+            }
+
+            CheckReach(kind, name, where, sources, Mathf.Max(1.5f, distance + 4f), removable);
+            if (!_lastReachFailed)
+            {
+                // The wide check found a joined surface but nothing round the spot itself is: still a problem.
+                Add(kind, name, "nothing walkable and joined to the island right beside it", where, removable);
             }
         }
 
@@ -551,6 +691,7 @@ namespace SurvivalGame.EditorTools
                 case "Farm":
                 case "Ruined Town":
                 case "Boulder":
+                case "Wild feature":
                     return item;
                 default:
                     return null;
@@ -743,11 +884,27 @@ namespace SurvivalGame.EditorTools
             return tunnel.transform.TransformPoint(local);
         }
 
+        // The pieces of a structure that have a real shape: smoke, lines and other effects are left out (a particle
+        // system's bounds sit at the world origin until it plays).
+        private static List<Renderer> Solid(Transform item)
+        {
+            List<Renderer> pieces = new List<Renderer>();
+            foreach (Renderer renderer in item.GetComponentsInChildren<Renderer>())
+            {
+                if (renderer is MeshRenderer || renderer is SkinnedMeshRenderer)
+                {
+                    pieces.Add(renderer);
+                }
+            }
+
+            return pieces;
+        }
+
         private static Bounds BoundsOf(Transform item)
         {
             Bounds bounds = default;
             bool first = true;
-            foreach (Renderer renderer in item.GetComponentsInChildren<Renderer>())
+            foreach (Renderer renderer in Solid(item))
             {
                 if (first)
                 {

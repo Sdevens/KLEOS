@@ -290,6 +290,12 @@ namespace SurvivalGame.DevTools
                 trials.DevForceEnd();
             }
 
+            if (trials.Phase == TrialPhase.Trial3 && !trials.IsSoloRun &&
+                GUILayout.Button(trials.ArenaClosing ? $"Arena ring: {trials.ArenaRadius:0} m" : "Close the arena now (Trial 3 ring)"))
+            {
+                trials.DevCloseArena();
+            }
+
             if (GUILayout.Button("Skip the timer"))
             {
                 trials.DevSkipTimer();

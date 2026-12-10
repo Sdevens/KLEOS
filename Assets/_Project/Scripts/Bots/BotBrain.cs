@@ -211,6 +211,19 @@ namespace SurvivalGame.Bots
                 _botMagic.Equip();
             }
 
+            // Trial 3: outside the closing ring, getting back in beats any fight.
+            TrialManager trials = TrialManager.Instance;
+            if (trials != null && trials.IsOutsideArena(transform.position, 3f))
+            {
+                SetGoal(Goal.Roam, null);
+                if (trials.IsOutsideArena(_roamPoint, 6f))
+                {
+                    _nextRoam = 0f;
+                }
+
+                return;
+            }
+
             HitTarget rival = FindRival(_sightRange, true);
             HitTarget mob = FindMobThreat();
 

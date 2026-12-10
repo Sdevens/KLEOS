@@ -22,11 +22,11 @@ namespace SurvivalGame.EditorTools
         private const string Prefabs = "Assets/_Project/Prefabs/";
         private const float FloorHeight = 4.2f;
 
-        private static Material _stone, _marble, _plaster, _ochre, _terracotta, _wood, _dark, _sand, _clothRed, _clothBlue, _olive;
+        internal static Material _stone, _marble, _plaster, _ochre, _terracotta, _wood, _dark, _sand, _clothRed, _clothBlue, _olive;
         private static Transform _props;
 
         // A spot and a way to face: lets a building be described in its own terms (x across, z outward).
-        private struct Frame
+        internal struct Frame
         {
             public Vector3 Origin;
             public float Yaw;
@@ -60,17 +60,7 @@ namespace SurvivalGame.EditorTools
                 }
             }
 
-            _stone = TrialWorldBuilder.GetStone();
-            _marble = IslandContentBuilder.Mat("Marble", new Color(0.86f, 0.83f, 0.76f));
-            _plaster = IslandContentBuilder.Mat("Plaster", new Color(0.9f, 0.88f, 0.82f));
-            _ochre = IslandContentBuilder.Mat("Ochre", new Color(0.82f, 0.68f, 0.45f));
-            _terracotta = IslandContentBuilder.Mat("Terracotta", new Color(0.62f, 0.32f, 0.2f));
-            _wood = IslandContentBuilder.Mat("Wood", new Color(0.4f, 0.28f, 0.17f));
-            _dark = IslandContentBuilder.Mat("Shadow", new Color(0.18f, 0.16f, 0.15f));
-            _sand = IslandContentBuilder.Mat("ArenaSand", new Color(0.8f, 0.7f, 0.5f));
-            _clothRed = IslandContentBuilder.Mat("ClothRed", new Color(0.65f, 0.2f, 0.18f));
-            _clothBlue = IslandContentBuilder.Mat("ClothBlue", new Color(0.2f, 0.38f, 0.58f));
-            _olive = IslandContentBuilder.Mat("OliveLeaves", new Color(0.4f, 0.48f, 0.3f));
+            LoadMaterials();
 
             GameObject city = new GameObject("City");
             _props = new GameObject("Props").transform;
@@ -92,9 +82,10 @@ namespace SurvivalGame.EditorTools
             List<Frame> chestSpots = new List<Frame>();
             BuildCivicQuarter(city.transform);
             BuildAvenueColumns(city.transform);
+            // The districts claim their ground before the houses fill the rest; their chests are always placed.
+            List<Frame> districtChests = CityDistricts.Build(city.transform);
             int houses = BuildHouses(city.transform, chestSpots);
             ScatterProps();
-
             // Chests: in the buildings, a few per street ring.
             GameObject chests = new GameObject("Chests");
             chests.transform.SetParent(city.transform);
@@ -108,7 +99,16 @@ namespace SurvivalGame.EditorTools
                 chestSpots[j] = swap;
             }
 
-            for (int i = 0; i < chestSpots.Count && chestCount < 44; i++)
+            foreach (Frame spot in districtChests)
+            {
+                GameObject chest = (GameObject)PrefabUtility.InstantiatePrefab(chestPrefab, scene);
+                chest.transform.SetParent(chests.transform);
+                chest.transform.SetPositionAndRotation(spot.Origin, Quaternion.Euler(0f, spot.Yaw, 0f));
+                chestCount++;
+            }
+
+            // A longer Trial 2 needs a little more to find.
+            for (int i = 0; i < chestSpots.Count && chestCount < 56; i++)
             {
                 GameObject chest = (GameObject)PrefabUtility.InstantiatePrefab(chestPrefab, scene);
                 chest.transform.SetParent(chests.transform);
@@ -136,6 +136,7 @@ namespace SurvivalGame.EditorTools
             MaterialSpawner spawner = new GameObject("Material Pickups").AddComponent<MaterialSpawner>();
             IslandContentBuilder.FillSpawner(spawner, spots);
 
+            TownBuilder.NoNavigationOnTops(city.transform);
             MakeStatic(city);
 
             if (navigation == null)
@@ -154,6 +155,22 @@ namespace SurvivalGame.EditorTools
             IslandContentBuilder.EndPads();
             IslandBuilder.Save(scene);
             Debug.Log($"City: {houses} buildings, {chestCount} chests.");
+        }
+
+        /// <summary>Loads (or makes) every material the city and town builders use.</summary>
+        internal static void LoadMaterials()
+        {
+            _stone = TrialWorldBuilder.GetStone();
+            _marble = IslandContentBuilder.Mat("Marble", new Color(0.86f, 0.83f, 0.76f));
+            _plaster = IslandContentBuilder.Mat("Plaster", new Color(0.9f, 0.88f, 0.82f));
+            _ochre = IslandContentBuilder.Mat("Ochre", new Color(0.82f, 0.68f, 0.45f));
+            _terracotta = IslandContentBuilder.Mat("Terracotta", new Color(0.62f, 0.32f, 0.2f));
+            _wood = IslandContentBuilder.Mat("Wood", new Color(0.4f, 0.28f, 0.17f));
+            _dark = IslandContentBuilder.Mat("Shadow", new Color(0.18f, 0.16f, 0.15f));
+            _sand = IslandContentBuilder.Mat("ArenaSand", new Color(0.8f, 0.7f, 0.5f));
+            _clothRed = IslandContentBuilder.Mat("ClothRed", new Color(0.65f, 0.2f, 0.18f));
+            _clothBlue = IslandContentBuilder.Mat("ClothBlue", new Color(0.2f, 0.38f, 0.58f));
+            _olive = IslandContentBuilder.Mat("OliveLeaves", new Color(0.4f, 0.48f, 0.3f));
         }
 
         // ---------- Colosseum ----------
@@ -318,7 +335,7 @@ namespace SurvivalGame.EditorTools
             }
         }
 
-        private static void Temple(Transform parent, Frame f)
+        internal static void Temple(Transform parent, Frame f)
         {
             GameObject temple = new GameObject("Temple");
             temple.transform.SetParent(parent);
@@ -379,7 +396,7 @@ namespace SurvivalGame.EditorTools
             TempleChests.Add(new Frame { Origin = frame.Point(local.x, local.y, local.z), Yaw = yaw });
         }
 
-        private static void Stoa(Transform parent, Frame f)
+        internal static void Stoa(Transform parent, Frame f)
         {
             GameObject stoa = new GameObject("Stoa");
             stoa.transform.SetParent(parent);
@@ -411,7 +428,7 @@ namespace SurvivalGame.EditorTools
             AddChestSpot(top, new Vector3(Random.Range(-18f, 18f), 0f, depth * 0.5f - 1.6f), f.Yaw + 180f);
         }
 
-        private static void MarketSquare(Transform parent, Frame f)
+        internal static void MarketSquare(Transform parent, Frame f)
         {
             GameObject market = new GameObject("Market");
             market.transform.SetParent(parent);
@@ -544,14 +561,14 @@ namespace SurvivalGame.EditorTools
 
         // A house you can walk into: walls with a door and windows, floors joined by ramps, a roof, a few things left behind.
         // Returns a spot inside where a chest can stand.
-        private static Frame House(Transform parent, Vector3 center, float yaw, float w, float d, int floors)
+        internal static Frame House(Transform parent, Vector3 center, float yaw, float w, float d, int floors, Material wallMaterial = null)
         {
             GameObject house = new GameObject("House");
             house.transform.SetParent(parent);
 
             // Level the ground under the house so its floor sits flush and the door is a plain step, not a wall.
             IslandContentBuilder.LevelPad(center, yaw, 6f, 1.2f, new Vector2((w + 0.8f) * 0.5f, (d + 0.8f) * 0.5f));
-            Material walls = Random.value < 0.55f ? _plaster : _ochre;
+            Material walls = wallMaterial != null ? wallMaterial : Random.value < 0.55f ? _plaster : _ochre;
             Vector2 span = new Vector2(w + 0.8f, d + 0.8f);
             float floorY = IslandContentBuilder.FootprintRange(center, yaw, span * 0.5f).y + 0.25f;
             Frame f = new Frame { Origin = new Vector3(center.x, floorY, center.z), Yaw = yaw };
@@ -627,7 +644,7 @@ namespace SurvivalGame.EditorTools
         }
 
         // Wall made of solid pieces with gaps. Openings are (center along the wall, width, bottom, top).
-        private static void WallLine(Transform parent, Frame f, Vector2 center, float length, bool alongX, float y0, float height,
+        internal static void WallLine(Transform parent, Frame f, Vector2 center, float length, bool alongX, float y0, float height,
             List<Vector4> openings, Material material, float thickness)
         {
             float cursor = -length * 0.5f;
@@ -791,7 +808,7 @@ namespace SurvivalGame.EditorTools
             }
         }
 
-        private static void Garden(Transform parent, Vector3 center, float yaw, float w, float d)
+        internal static void Garden(Transform parent, Vector3 center, float yaw, float w, float d)
         {
             GameObject garden = new GameObject("Garden");
             garden.transform.SetParent(parent);
@@ -866,7 +883,7 @@ namespace SurvivalGame.EditorTools
             }
         }
 
-        private static void Amphorae(Transform parent, Vector3 p, int count, bool exactHeight = false)
+        internal static void Amphorae(Transform parent, Vector3 p, int count, bool exactHeight = false)
         {
             for (int i = 0; i < count; i++)
             {
@@ -883,7 +900,7 @@ namespace SurvivalGame.EditorTools
             }
         }
 
-        private static void Cart(Transform parent, Vector3 p, float yaw)
+        internal static void Cart(Transform parent, Vector3 p, float yaw)
         {
             IslandContentBuilder.Grounded(parent, "Cart", p, yaw, new Vector3(1.6f, 0.6f, 2.6f), _wood, 0.2f);
             for (int side = -1; side <= 1; side += 2)
@@ -901,20 +918,20 @@ namespace SurvivalGame.EditorTools
         // ---------- Pieces ----------
 
         // A box described in a building's own frame.
-        private static GameObject Local(Transform parent, Frame f, string name, Vector3 center, Vector3 size, Material material)
+        internal static GameObject Local(Transform parent, Frame f, string name, Vector3 center, Vector3 size, Material material)
         {
             GameObject box = TrialWorldBuilder.Cube(parent, name, f.Point(center.x, center.y, center.z), size, material);
             box.transform.rotation = Quaternion.Euler(0f, f.Yaw, 0f);
             return box;
         }
 
-        private static void ColumnLocal(Transform parent, Frame f, Vector3 local, float height)
+        internal static void ColumnLocal(Transform parent, Frame f, Vector3 local, float height)
         {
             Column(parent, f.Point(local.x, local.y, local.z) - Vector3.up * local.y, height, 1.4f, _marble, f.Origin.y + local.y);
         }
 
         // A column standing on the ground (or on a given floor height).
-        private static void Column(Transform parent, Vector3 foot, float height, float diameter, Material material, float floorY = float.NaN)
+        internal static void Column(Transform parent, Vector3 foot, float height, float diameter, Material material, float floorY = float.NaN)
         {
             float ground = float.IsNaN(floorY) ? IslandContentBuilder.GroundTop(foot, 0f, new Vector2(diameter, diameter)) : floorY;
             float low = float.IsNaN(floorY) ? IslandContentBuilder.GroundBottom(foot, 0f, new Vector2(diameter, diameter)) - 0.3f : floorY - 0.2f;
@@ -927,7 +944,7 @@ namespace SurvivalGame.EditorTools
             column.GetComponent<Renderer>().sharedMaterial = material;
         }
 
-        private static void Fallen(Transform parent, Vector3 foot, float yaw, float length, float diameter, Material material)
+        internal static void Fallen(Transform parent, Vector3 foot, float yaw, float length, float diameter, Material material)
         {
             float ground = IslandContentBuilder.Ground(foot);
             GameObject column = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -939,7 +956,7 @@ namespace SurvivalGame.EditorTools
             column.GetComponent<Renderer>().sharedMaterial = material;
         }
 
-        private static void MakeStatic(GameObject root)
+        internal static void MakeStatic(GameObject root)
         {
             foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
             {

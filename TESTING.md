@@ -9,7 +9,7 @@ How to read this file
   of rendered UI) and never by a person using keys and mouse. Treat those as the highest priority.
 - **[not checked]** means it could not be checked at all without a second person, a gamepad, a real internet connection, or a
   real build.
-- Last updated: 2026-12-10 (HUD, messages and clarity pass; new spell and kick keys; inventory stacking and auto-equip; weapon cards).
+- Last updated: 2026-12-10 (world expansion: four towns, roads, sights, hidden grottos, city districts, longer trials, closing Trial 3 arena).
 
 Every test starts from the editor: open `Scenes/TestMap`, press Play. You land on the title screen.
 **F1 opens the developer panel**, also on the title screen. Its "Start an offline lobby (no internet)" button is the quickest way
@@ -17,7 +17,38 @@ to test lobby features alone.
 
 ---
 
-## 0. HUD, messages and clarity pass (new) [script]
+## 00. World expansion and pacing (new) [script]
+Checked by script: the world audit reports 0 problems; each town was viewed from the air; a solo run started with a
+12:00 clock; walking into Sitaria showed its name; a Trial 3 with 3 bots shrank the ring, burned the player outside it
+and the bots walked inside the last 12 m. Nobody has walked the towns by hand yet.
+
+- [ ] **Towns.** Start a solo run or a lobby with bots and walk (or F1 teleport) to each town. Look for: the name banner
+  when you enter, every building enterable or walk-in, nothing floating, chests openable with better loot than usual.
+  - Kaminos (north-east, up the Forge Road from the ring road): the big chimney is visible from far away.
+  - Sitaria (south-east, up the Farm Road): granary silos, orchard, terraces.
+  - Phoibeion (south-west, on the mountain): climb a Sacred Way from the ring road; the gold Sun Column marks it.
+  - Triodos (north-west, on the ring road): stalls, waymarker pillar, the inn; follow the Beacon Road to the cliff.
+- [ ] **Shrine spots.** Each town has an open space for its god's future challenge (forge plaza, threshing floor, Sun
+  Court, herm at the crossroads). Check they feel like the heart of the town.
+- [ ] **Sights.** Fallen Colossus (north), Oracle's Grove (east), South Watchtower (south), Old Aqueduct (west), Hermes'
+  Beacon (north-west cliff). A small notice shows their name. Can you steer by them?
+- [ ] **Hidden grottos.** About 9 rock rings with a roof and one entrance, in forests and on high ground, each with a
+  chest. No name is shown. Are they hard but fair to find?
+- [ ] **No empty stretches.** Run across the Outskirts between towns: there should always be cover or something to look
+  at within about 30 m (walls, huts, cairns, olive copses, outcrops).
+- [ ] **Roads.** The ring road round the city wall, roads out of each gate, the town roads. Walkable everywhere, including
+  the steep Farm Road and the Sacred Ways.
+- [ ] **Map sections.** With 1 bot (2 sections) check a town lies inside the open area; repeat a few rounds.
+- [ ] **City districts** (F1 "Start a new match at Trial 2"): Agora (NE), Acropolis hill (SE, climb the gateway path),
+  Theater (SW, walk the aisles up the tiers), Potters' Quarter (NW). Each shows its name.
+- [ ] **Bots in the new areas.** Add bots and watch them (F1 or spectate): they sometimes head for a town or district,
+  and none get stuck on terraces, theater tiers or the acropolis.
+- [ ] **Trial lengths.** Trial 1 shows 12:00 and Trial 2 10:00; with bots, killing enough of them still opens the gates early.
+- [ ] **Closing arena** (with bots, F1 "Start a new match at Trial 3"): the clock reads "arena shrinks in" 6:00. F1
+  "Close the arena now": a warning, then a fire wall shrinks to 12 m over 4 min. Stand outside: 6 damage a second and a
+  notice. Bots move inside. Solo Trial 3 (Minotaur) never shrinks.
+
+## 0. HUD, messages and clarity pass [script]
 
 Checked by script only: play mode driven from code with screenshots of the HUD (solo, Trial 1, then the gates-open window),
 auto-equip read back from the inventory, and the camera tested in a tunnel corner. Nothing was played with keys and mouse.

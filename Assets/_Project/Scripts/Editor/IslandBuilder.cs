@@ -92,8 +92,9 @@ namespace SurvivalGame.EditorTools
             return (1f - Smooth(46f, 76f, lateral)) * Smooth(from, to, r) * (1f - Smooth(fadeFrom, fadeTo, r));
         }
 
-        // Height above the colosseum floor (which is 0) before the cliffs cut in.
-        private static float Land(float x, float z)
+        // Height above the colosseum floor (which is 0) before the cliffs cut in, before the town sites are
+        // levelled and the roads graded (IslandPlan.Shape does that).
+        public static float BaseLand(float x, float z)
         {
             float r = Mathf.Sqrt(x * x + z * z);
             float theta = Mathf.Atan2(x, z);
@@ -133,11 +134,11 @@ namespace SurvivalGame.EditorTools
             float edge = EdgeRadius(theta);
             if (r <= edge)
             {
-                return Land(x, z);
+                return IslandPlan.Shape(x, z);
             }
 
             float topX = Mathf.Sin(theta) * edge, topZ = Mathf.Cos(theta) * edge;
-            float top = Land(topX, topZ);
+            float top = IslandPlan.Shape(topX, topZ);
             float cliff = Smooth(edge, edge + 10f, r);
             float beach = Mathf.Lerp(SeaY + 2f, SeaY - 15f, Mathf.Clamp01((r - edge - 10f) / 50f));
             return Mathf.Lerp(top, beach, cliff);
@@ -149,6 +150,7 @@ namespace SurvivalGame.EditorTools
         {
             Scene core = EditorSceneManager.OpenScene("Assets/_Project/Scenes/TestMap.unity", OpenSceneMode.Single);
             SceneManager.SetActiveScene(core);
+            IslandPlan.Reset();
 
             foreach (string old in new[] { "Ground", "Boundary", "City Wall", "Island", "World" })
             {
@@ -202,11 +204,12 @@ namespace SurvivalGame.EditorTools
                 MakeLayer("Grass", new Color(0.30f, 0.45f, 0.20f), new Color(0.38f, 0.55f, 0.25f)),
                 MakeLayer("Rock", new Color(0.42f, 0.40f, 0.38f), new Color(0.55f, 0.52f, 0.48f)),
                 MakeLayer("Sand", new Color(0.80f, 0.72f, 0.52f), new Color(0.88f, 0.80f, 0.60f)),
+                MakeLayer("Road", new Color(0.56f, 0.49f, 0.38f), new Color(0.66f, 0.59f, 0.46f)),
             };
 
             int res = 1024;
             data.alphamapResolution = res;
-            float[,,] map = new float[res, res, 3];
+            float[,,] map = new float[res, res, 4];
             for (int z = 0; z < res; z++)
             {
                 for (int x = 0; x < res; x++)
@@ -216,11 +219,16 @@ namespace SurvivalGame.EditorTools
                     float steep = data.GetSteepness(nx, nz);
                     float sand = 1f - Smooth(SeaY + 2f, SeaY + 6f, h);
                     float rock = Smooth(32f, 44f, steep) * (1f - sand);
-                    float grass = Mathf.Max(0f, 1f - sand - rock);
-                    float total = sand + rock + grass;
+                    // Roads: a dusty track, painted over everything but the beach.
+                    float wx = -TerrainSize * 0.5f + nx * TerrainSize, wz = -TerrainSize * 0.5f + nz * TerrainSize;
+                    float road = (1f - Smooth(IslandPlan.RoadHalfWidth - 1f, IslandPlan.RoadHalfWidth + 1.2f, IslandPlan.RoadDistance(wx, wz))) * (1f - sand);
+                    rock *= 1f - road;
+                    float grass = Mathf.Max(0f, 1f - sand - rock - road);
+                    float total = sand + rock + grass + road;
                     map[z, x, 0] = grass / total;
                     map[z, x, 1] = rock / total;
                     map[z, x, 2] = sand / total;
+                    map[z, x, 3] = road / total;
                 }
             }
 

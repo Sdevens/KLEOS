@@ -70,11 +70,17 @@ namespace SurvivalGame.EditorTools
                 Vector3 dir = Quaternion.Euler(0f, axis * 90f, 0f) * Vector3.forward;
                 for (float r = 400f; r < 560f; r += 25f)
                 {
-                    Taken.Add(new Vector4(dir.x * r, dir.z * r, 60f, 0f));
+                    // w = 1: kept clear of big buildings only (small cover may stand here, see WildsBuilder).
+                    Taken.Add(new Vector4(dir.x * r, dir.z * r, 60f, 1f));
                 }
             }
 
-            // Armories first, so they get good flat spots.
+            // The four god towns and the big sights first: they have fixed places.
+            List<(string, SpawnZone)> townSpots = TownBuilder.Build(scene, patches.transform);
+            GameObject wilds = new GameObject("Wilds");
+            WildsBuilder.BuildSights(wilds.transform);
+
+            // Armories next, so they get good flat spots.
             GameObject armoryPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "Armory.prefab");
             GameObject chestPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "ArmoryChest.prefab");
             for (int i = 0; i < 18; i++)
@@ -121,7 +127,10 @@ namespace SurvivalGame.EditorTools
                 }
             }
 
-            // Forests grow where the forest noise is high, lone trees stand on the plains.
+            int grottos = WildsBuilder.BuildHiddenSpots(scene, wilds.transform, 10);
+
+            // Forests grow where the forest noise is high, lone trees stand on the plains (never on a road or in a town).
+            List<Vector3> treeSpots = new List<Vector3>(), boulderSpots = new List<Vector3>();
             GameObject treePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(Prefabs + "Tree.prefab");
             HashSet<Vector2Int> cells = new HashSet<Vector2Int>();
             int forestTrees = 0, loneTrees = 0;
@@ -136,7 +145,7 @@ namespace SurvivalGame.EditorTools
                 }
 
                 Vector2Int cell = new Vector2Int(Mathf.RoundToInt(p.x / 4.5f), Mathf.RoundToInt(p.z / 4.5f));
-                if (!Usable(p, 30f) || !Free(p.x, p.z, 0f) || !cells.Add(cell))
+                if (!Usable(p, 30f) || !Free(p.x, p.z, 0f) || IslandPlan.RoadDistance(p.x, p.z) < 6f || !cells.Add(cell))
                 {
                     continue;
                 }
@@ -144,6 +153,7 @@ namespace SurvivalGame.EditorTools
                 GameObject tree = (GameObject)PrefabUtility.InstantiatePrefab(treePrefab, scene);
                 tree.transform.SetParent(treesRoot.transform);
                 tree.transform.SetPositionAndRotation(p, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
+                treeSpots.Add(p);
                 if (forest)
                 {
                     forestTrees++;
@@ -173,14 +183,21 @@ namespace SurvivalGame.EditorTools
             for (int i = 0; i < 480; i++)
             {
                 Vector3 p = RandomLand(410f, 596f);
-                if (!Usable(p, 40f) || !Free(p.x, p.z, 0f))
+                if (!Usable(p, 40f) || !Free(p.x, p.z, 0f) || IslandPlan.RoadDistance(p.x, p.z) < 6f)
                 {
                     continue;
                 }
 
+                boulderSpots.Add(p);
                 Vector3 size = new Vector3(Random.Range(1.2f, 3.5f), Random.Range(1f, 3f), Random.Range(1.2f, 3.5f));
                 GameObject boulder = Grounded(props.transform, "Boulder", p, Random.Range(0f, 360f), new Vector3(size.x, size.y, size.z), rock, 0.8f);
             }
+
+            // Herms along the roads, then fill every stretch still empty with a little cover.
+            int herms = WildsBuilder.BuildRoadside(wilds.transform);
+            WildsBuilder.BeginOccupancy(treeSpots, boulderSpots);
+            WildsBuilder.FillGaps(wilds.transform, 26f);
+            TownBuilder.NoNavigationOnTops(wilds.transform);
 
             // Zones: one big land zone for mobs and the satyr, small patches for what lies on the ground.
             GameObject zones = new GameObject("Spawn Zones");
@@ -219,6 +236,7 @@ namespace SurvivalGame.EditorTools
                 spots.Add(("Feather", z));
             }
 
+            spots.AddRange(townSpots);
             FillSpawner(spawner, spots);
 
             // Navigation.
@@ -235,7 +253,9 @@ namespace SurvivalGame.EditorTools
             EndPads();
             SceneManager.SetActiveScene(core);
             IslandBuilder.Save(scene);
-            Debug.Log($"Outskirts: {forestTrees} forest trees, {loneTrees} lone trees, {farmZones.Count} farms, {townZones.Count} towns, {armoryZones.Count} armories.");
+            Debug.Log($"Outskirts: 4 god towns, {forestTrees} forest trees, {loneTrees} lone trees, {farmZones.Count} farms, {townZones.Count} ruined towns, " +
+                $"{armoryZones.Count} armories, {grottos} hidden grottos, {herms} roadside herms, {WildsBuilder.Filled} wild features " +
+                $"(largest empty stretch {WildsBuilder.LargestGapBefore} m before filling, {WildsBuilder.LargestGapAfter} m after).");
         }
 
         // A drystone-walled field with crop rows and a mudbrick barn, every piece following the ground.
@@ -295,9 +315,11 @@ namespace SurvivalGame.EditorTools
                 float yaw = Random.Range(0f, 90f);
                 Quaternion turn = Quaternion.Euler(0f, yaw, 0f);
                 float w = Random.Range(5f, 7f), d = Random.Range(5f, 7f);
+                // At least one side is always missing, so a room is never sealed (placement rule: everything is reachable).
+                int gap = Random.Range(0, 4);
                 for (int side = 0; side < 4; side++)
                 {
-                    if (Random.value < 0.25f)
+                    if (side == gap || Random.value < 0.25f)
                     {
                         continue;
                     }
@@ -608,10 +630,11 @@ namespace SurvivalGame.EditorTools
 
         internal static bool TrySpot(float min, float max, float maxSlope, float radius, out Vector3 spot, float maxRelief = -1f)
         {
-            for (int i = 0; i < 800; i++)
+            for (int i = 0; i < 2000; i++)
             {
                 Vector3 p = RandomLand(min, max);
                 if (Usable(p, maxSlope) && p.y < PlacementRules.HighestGround && Free(p.x, p.z, radius) &&
+                    IslandPlan.RoadDistance(p.x, p.z) > radius * 0.45f + 3f &&
                     PlacementRules.FootprintOk(p, radius, maxSlope + PlacementRules.FootprintSlopeExtra,
                         maxRelief > 0f ? maxRelief : Mathf.Max(PlacementRules.MaxFootprintRelief, radius * 0.5f), out _))
                 {

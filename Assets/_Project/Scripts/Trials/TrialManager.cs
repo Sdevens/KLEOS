@@ -31,8 +31,10 @@ namespace SurvivalGame.Trials
         [SerializeField] private string _cityScene = "City";
 
         [Header("Durations, in seconds")]
-        [SerializeField, Min(5f)] private float _trial1Seconds = 240f;
-        [SerializeField, Min(5f)] private float _trial2Seconds = 180f;
+        [Tooltip("Trial 1 in the Outskirts: about 12 minutes, time to reach a god town and explore.")]
+        [SerializeField, Min(5f)] private float _trial1Seconds = 720f;
+        [Tooltip("Trial 2 in the City: about 10 minutes across its districts.")]
+        [SerializeField, Min(5f)] private float _trial2Seconds = 600f;
         [Tooltip("How long the entrances stay open after a trial ends.")]
         [SerializeField, Min(5f)] private float _windowSeconds = 60f;
         [Tooltip("The window is stretched so the farthest living contestant can reach a tunnel: straight distance x detour / run speed + spare time. Not shortened by the timer scale.")]
@@ -49,6 +51,16 @@ namespace SurvivalGame.Trials
         [Tooltip("In a solo match, surviving this long in the colosseum is a win.")]
         [SerializeField, Min(5f)] private float _soloWinSeconds = 120f;
 
+        [Header("Trial III: the closing arena (not in a solo boss fight)")]
+        [Tooltip("Trial 3 has no time limit; after this long the arena starts to shrink.")]
+        [SerializeField, Min(5f)] private float _shrinkAfterSeconds = 360f;
+        [Tooltip("How long the ring takes to close from the full arena to its smallest.")]
+        [SerializeField, Min(5f)] private float _shrinkSeconds = 240f;
+        [SerializeField, Min(5f)] private float _arenaStartRadius = 74f;
+        [SerializeField, Min(2f)] private float _arenaEndRadius = 12f;
+        [Tooltip("Damage per second to anyone outside the ring (the gods' fire).")]
+        [SerializeField, Min(0f)] private float _ringDamagePerSecond = 6f;
+
         [Header("Ending a trial early (solo uses the timers only)")]
         [Tooltip("Trial 1 ends when this share of the starting players is left (8 players: 5). At least 2.")]
         [SerializeField, Range(0.1f, 1f)] private float _trial1RemainingShare = 0.6f;
@@ -63,6 +75,8 @@ namespace SurvivalGame.Trials
         [SerializeField, Min(1f)] private float _outskirtsRoam = 600f;
         [SerializeField, Min(1f)] private float _cityRoam = 365f;
         [SerializeField, Min(1f)] private float _colosseumRoam = 60f;
+        [Tooltip("Chance that a bot picking somewhere to roam heads for a god town (Trial 1) or a city district (Trial 2).")]
+        [SerializeField, Range(0f, 1f)] private float _landmarkRoamChance = 0.35f;
         [Tooltip("Bots roaming in Trial 1 stay outside this radius (the walled city).")]
         [SerializeField, Min(1f)] private float _cityRadius = 410f;
 
@@ -80,6 +94,10 @@ namespace SurvivalGame.Trials
         private readonly NetworkVariable<ushort> _runKills = new NetworkVariable<ushort>();
         private readonly NetworkVariable<byte> _runTrial = new NetworkVariable<byte>();
         private readonly NetworkVariable<float> _runDuration = new NetworkVariable<float>();
+        // Trial 3: when the ring began to close (0: not yet) and how long it takes. Every computer draws it.
+        private readonly NetworkVariable<double> _shrinkStart = new NetworkVariable<double>();
+        private readonly NetworkVariable<float> _shrinkDuration = new NetworkVariable<float>();
+        private float _nextRingDamage;
         private float _runStartTime;
         private readonly Dictionary<PlayerIdentity, Tunnel> _entered = new Dictionary<PlayerIdentity, Tunnel>();
         private int _trialStartAlive;
@@ -118,6 +136,38 @@ namespace SurvivalGame.Trials
             {
                 _runKills.Value++;
             }
+        }
+
+        /// <summary>Trial 3: the ring has begun to close. Works on every computer.</summary>
+        public bool ArenaClosing => Phase == TrialPhase.Trial3 && _shrinkStart.Value > 0.0;
+
+        /// <summary>Trial 3: seconds until the ring starts to close, or 0 when it is closing (or not this trial).</summary>
+        public float ArenaShrinksIn => Phase == TrialPhase.Trial3 && _shrinkStart.Value <= 0.0 && HasClock && !_soloRun.Value ? Remaining : 0f;
+
+        /// <summary>The ring's radius round the arena centre now (the full arena when it is not closing).</summary>
+        public float ArenaRadius
+        {
+            get
+            {
+                if (!ArenaClosing || NetworkManager == null)
+                {
+                    return _arenaStartRadius;
+                }
+
+                float t = Mathf.Clamp01((float)(NetworkManager.ServerTime.Time - _shrinkStart.Value) / Mathf.Max(1f, _shrinkDuration.Value));
+                return Mathf.Lerp(_arenaStartRadius, _arenaEndRadius, t);
+            }
+        }
+
+        /// <summary>True when a point is outside the closing ring by more than `margin` meters.</summary>
+        public bool IsOutsideArena(Vector3 point, float margin = 0f)
+        {
+            if (!ArenaClosing)
+            {
+                return false;
+            }
+
+            return new Vector2(point.x, point.z).magnitude > ArenaRadius - margin;
         }
 
         /// <summary>Raised on every computer when the phase changes.</summary>
@@ -271,7 +321,7 @@ namespace SurvivalGame.Trials
                     case TrialPhase.Trial2:
                         return "trial ends in";
                     case TrialPhase.Trial3:
-                        return "survive";
+                        return _soloRun.Value ? "survive" : _shrinkStart.Value > 0.0 ? "arena fully closed in" : "arena shrinks in";
                     case TrialPhase.Window1:
                     case TrialPhase.Window2:
                         return "gates close in";
@@ -347,9 +397,19 @@ namespace SurvivalGame.Trials
                 case TrialPhase.Countdown3:
                     return "Get ready. Fighting starts when the countdown ends.";
                 case TrialPhase.Trial3:
-                    return _soloRun.Value && BossFight.Available
-                        ? "Slay the Minotaur. Read the warnings on the floor; strike in its openings."
-                        : "Last one standing wins. There is no clock.";
+                    if (_soloRun.Value && BossFight.Available)
+                    {
+                        return "Slay the Minotaur. Read the warnings on the floor; strike in its openings.";
+                    }
+
+                    if (IsOutsideArena(local.transform.position))
+                    {
+                        return "Get inside the ring! The gods' fire burns everyone outside it.";
+                    }
+
+                    return ArenaClosing
+                        ? "The arena is closing in. Stay inside the ring. Last one standing wins."
+                        : "Last one standing wins. The arena starts to shrink when the clock runs out.";
                 default:
                     return string.Empty;
             }
@@ -384,6 +444,11 @@ namespace SurvivalGame.Trials
             if (GetComponent<SectionBarrier>() == null)
             {
                 gameObject.AddComponent<SectionBarrier>();
+            }
+
+            if (GetComponent<ArenaRing>() == null)
+            {
+                gameObject.AddComponent<ArenaRing>();
             }
         }
 
@@ -586,6 +651,7 @@ namespace SurvivalGame.Trials
             }
 
             _entered.Clear();
+            _shrinkStart.Value = 0.0;
             _phaseEnd.Value = seconds > 0f ? NetworkManager.ServerTime.Time + seconds * _durationScale : 0.0;
             _phase.Value = (byte)phase;
         }
@@ -670,8 +736,50 @@ namespace SurvivalGame.Trials
                     {
                         _soloWon = true;
                     }
+                    else if (!_match.IsSolo)
+                    {
+                        UpdateClosingArena(now);
+                    }
 
                     break;
+            }
+        }
+
+        // Trial 3 with others: when the clock runs out the ring starts to close; anyone outside it burns.
+        private void UpdateClosingArena(double now)
+        {
+            if (_shrinkStart.Value <= 0.0)
+            {
+                if (HasClock && now >= _phaseEnd.Value)
+                {
+                    _shrinkDuration.Value = _shrinkSeconds * _durationScale;
+                    _shrinkStart.Value = now;
+                    _phaseEnd.Value = now + _shrinkDuration.Value;
+                }
+
+                return;
+            }
+
+            if (HasClock && now >= _phaseEnd.Value)
+            {
+                // Fully closed: no more clock, the ring stays at its smallest.
+                _phaseEnd.Value = 0.0;
+            }
+
+            if (Time.time < _nextRingDamage)
+            {
+                return;
+            }
+
+            _nextRingDamage = Time.time + 1f;
+            float radius = ArenaRadius;
+            foreach (PlayerIdentity player in _match.LivingContestants())
+            {
+                Vector3 p = player.transform.position;
+                if (new Vector2(p.x, p.z).magnitude > radius + 0.5f)
+                {
+                    player.Parts.Health.ApplyDamage(_ringDamagePerSecond);
+                }
             }
         }
 
@@ -894,7 +1002,7 @@ namespace SurvivalGame.Trials
             SurvivalGame.Magic.PlayerMagic.ServerAddFavorToAll(1);
             SurvivalGame.Magic.SigilPlacer.OnTrialStart(trial == TrialPhase.Trial2 ? 2 : 3);
             bool soloBoss = trial == TrialPhase.Trial3 && _match.IsSolo && BossFight.Available;
-            SetPhase(trial, trial == TrialPhase.Trial2 ? _trial2Seconds : soloBoss ? 0f : _match.IsSolo ? _soloWinSeconds : 0f);
+            SetPhase(trial, trial == TrialPhase.Trial2 ? _trial2Seconds : soloBoss ? 0f : _match.IsSolo ? _soloWinSeconds : _shrinkAfterSeconds);
             if (soloBoss)
             {
                 BossFight.Begin();
@@ -942,6 +1050,15 @@ namespace SurvivalGame.Trials
 
             _jumpTo = trial;
             _match.StartRound();
+        }
+
+        /// <summary>Trial 3 with others: start closing the ring now instead of waiting for the clock.</summary>
+        public void DevCloseArena()
+        {
+            if (IsServer && Phase == TrialPhase.Trial3 && !_match.IsSolo && _shrinkStart.Value <= 0.0)
+            {
+                _phaseEnd.Value = NetworkManager.ServerTime.Time;
+            }
         }
 
         /// <summary>Ends whatever the match is doing now and moves on to the next step, as if its condition had been met.</summary>
@@ -1072,14 +1189,57 @@ namespace SurvivalGame.Trials
         /// <summary>A walkable point for a roaming bot, inside the area that is in play.</summary>
         public Vector3 PickRoamPoint(Vector3 fallback)
         {
+            // Now and then a bot heads for a town or a district in play: that is where the loot and the fights are.
+            if (UnityEngine.Random.value < _landmarkRoamChance && TryPickLandmark(Stage, out Vector3 place))
+            {
+                return place;
+            }
+
             return PickPoint(Stage, fallback, 1, 0);
+        }
+
+        private readonly List<Landmark> _roamPlaces = new List<Landmark>();
+
+        private bool TryPickLandmark(TrialStage stage, out Vector3 point)
+        {
+            point = default;
+            if (stage == TrialStage.Colosseum)
+            {
+                return false;
+            }
+
+            _roamPlaces.Clear();
+            foreach (Landmark place in Landmark.All)
+            {
+                bool wanted = stage == TrialStage.Outskirts ? place.Kind == LandmarkKind.Town : place.Kind == LandmarkKind.District;
+                if (wanted && (stage != TrialStage.Outskirts || MapSections.IsOpen(place.transform.position)))
+                {
+                    _roamPlaces.Add(place);
+                }
+            }
+
+            if (_roamPlaces.Count == 0)
+            {
+                return false;
+            }
+
+            Landmark chosen = _roamPlaces[UnityEngine.Random.Range(0, _roamPlaces.Count)];
+            Vector2 offset = UnityEngine.Random.insideUnitCircle * chosen.Radius * 0.5f;
+            Vector3 p = chosen.transform.position + new Vector3(offset.x, 0f, offset.y);
+            if (NavMesh.SamplePosition(p, out NavMeshHit hit, 6f, NavMesh.AllAreas))
+            {
+                point = hit.position;
+                return true;
+            }
+
+            return false;
         }
 
         // A walkable point in a stage; with several players (count > 1) the points are spread round the area.
         private Vector3 PickPoint(TrialStage stage, Vector3 fallback, int count, int index)
         {
             float radius = stage == TrialStage.Outskirts ? _outskirtsRoam :
-                stage == TrialStage.City ? _cityRoam : _colosseumRoam;
+                stage == TrialStage.City ? _cityRoam : Mathf.Min(_colosseumRoam, ArenaRadius - 6f);
 
             for (int i = 0; i < 12; i++)
             {
