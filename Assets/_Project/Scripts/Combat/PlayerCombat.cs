@@ -892,6 +892,8 @@ namespace SurvivalGame.Combat
                 }
 
                 SurvivalGame.Economy.CreditRewards.RecordHit(target, GetComponent<SurvivalGame.Player.PlayerIdentity>());
+                SurvivalGame.Stats.MatchStats.RecordDamage(GetComponent<SurvivalGame.Player.PlayerIdentity>(), target,
+                    damageDealt, DamageSource());
                 ShowHitRpc(target, outcome, damageDealt, hit.Direction);
 
                 // A parry stops the swing dead.
@@ -901,6 +903,23 @@ namespace SurvivalGame.Combat
                     return;
                 }
             }
+        }
+
+        // What to call this swing in the match statistics: the weapon, or "Kick", or "Bow bash".
+        private string DamageSource()
+        {
+            if (CurrentAttack.IsBodyAttack)
+            {
+                return "Kick";
+            }
+
+            if (IsBashing)
+            {
+                return "Bow bash";
+            }
+
+            ItemDefinition wielded = CurrentAttack.Hand == AttackHand.Off ? _hotbar.OffHandItem : _hotbar.MainHandItem;
+            return wielded != null ? wielded.DisplayName : Weapon.name;
         }
 
         private HitInfo CreateHit(HitTarget target)

@@ -30,7 +30,8 @@ namespace SurvivalGame.UI
         private void LateUpdate()
         {
             // "Local player" rather than "owner": the host also owns every mob.
-            bool isVisible = _camera != null && _health.IsSpawned && !_health.IsLocalPlayer && !_health.IsDead;
+            bool isVisible = _camera != null && _health.IsSpawned && !_health.IsLocalPlayer && !_health.IsDead &&
+                SurvivalGame.Menus.GameSettings.ShowHealthBars;
             _canvas.enabled = isVisible;
 
             if (isVisible)

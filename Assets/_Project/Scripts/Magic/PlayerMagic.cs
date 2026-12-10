@@ -689,13 +689,14 @@ namespace SurvivalGame.Magic
                 (target != null && hit.collider.transform.IsChildOf(target.transform));
         }
 
-        private void Hurt(HitTarget target, float damage, Vector3 direction, HitReaction reaction)
+        private void Hurt(HitTarget target, float damage, Vector3 direction, HitReaction reaction, string source = "Spell")
         {
             HitInfo hit = new HitInfo(damage, direction, 0f, false, 0f, reaction, true);
             HitOutcome outcome = target.ReceiveHit(hit, out float dealt);
             if (outcome != HitOutcome.Ignored)
             {
                 CreditRewards.RecordHit(target, _identity);
+                SurvivalGame.Stats.MatchStats.RecordDamage(_identity, target, dealt, source);
             }
         }
 
@@ -723,7 +724,7 @@ namespace SurvivalGame.Magic
 
                 hitAny = true;
                 float build = 0.6f + 0.8f * Mathf.Clamp01(_beamCharge / _fullCharge);
-                Hurt(target, spell.Damage * DamageMultiplier * build * dt, direction, HitReaction.None);
+                Hurt(target, spell.Damage * DamageMultiplier * build * dt, direction, HitReaction.None, spell.Name);
             }
 
             foreach (VineZone zone in new List<VineZone>(Vines))
@@ -784,7 +785,7 @@ namespace SurvivalGame.Magic
                 float build = 0.6f + 0.8f * Mathf.Clamp01(_beamCharge / _fullCharge);
                 bool stun = _beamCharge >= _fullCharge;
                 HitReaction reaction = stun ? HitReaction.Stagger : HitReaction.None;
-                Hurt(primary, spell.Damage * DamageMultiplier * build * dt, direction, reaction);
+                Hurt(primary, spell.Damage * DamageMultiplier * build * dt, direction, reaction, spell.Name);
                 Vector3 center = CenterOf(primary);
                 end = center;
 
@@ -807,7 +808,7 @@ namespace SurvivalGame.Magic
 
                 if (second != null)
                 {
-                    Hurt(second, spell.Damage * DamageMultiplier * build * dt * 0.5f, direction, reaction);
+                    Hurt(second, spell.Damage * DamageMultiplier * build * dt * 0.5f, direction, reaction, spell.Name);
                     arc = true;
                     arcFrom = CenterOf(second);
                 }
@@ -880,7 +881,7 @@ namespace SurvivalGame.Magic
                     !wallHit.collider.transform.IsChildOf(transform) && wallHit.collider.GetComponentInParent<HitTarget>() == null;
                 if (hitTarget != null)
                 {
-                    Hurt(hitTarget, bolt.Damage, bolt.Velocity.normalized, HitReaction.Flinch);
+                    Hurt(hitTarget, bolt.Damage, bolt.Velocity.normalized, HitReaction.Flinch, "Sun Bolt");
                     ImpactRpc(bolt.Id, bolt.God, CenterOf(hitTarget));
                     _bolts.RemoveAt(i);
                 }
@@ -985,7 +986,7 @@ namespace SurvivalGame.Magic
                 {
                     zone.Held.Add(target);
                     Root(target, _rootSeconds);
-                    Hurt(target, spell.Damage * DamageMultiplier * 0.25f, Vector3.zero, HitReaction.None);
+                    Hurt(target, spell.Damage * DamageMultiplier * 0.25f, Vector3.zero, HitReaction.None, spell.Name);
                 }
             }
 
@@ -1028,7 +1029,7 @@ namespace SurvivalGame.Magic
             {
                 if (target != null && IsValidTarget(target))
                 {
-                    Hurt(target, _burnDamage * DamageMultiplier, Vector3.zero, HitReaction.Flinch);
+                    Hurt(target, _burnDamage * DamageMultiplier, Vector3.zero, HitReaction.Flinch, "Burning vines");
                     Root(target, 0f);
                     BurstRpc(CenterOf(target), SpellBook.Get(God.Hephaestus).Color, 1.4f);
                 }

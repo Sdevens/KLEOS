@@ -20,6 +20,11 @@ namespace SurvivalGame.UI
 
         public void Show(float damage, bool isHeadshot = false)
         {
+            if (_camera == null)
+            {
+                return;
+            }
+
             _text.text = Mathf.RoundToInt(damage).ToString();
 
             float size = Mathf.Max(1f, Vector3.Distance(_camera.position, transform.position) / _fullSizeDistance);
@@ -35,6 +40,12 @@ namespace SurvivalGame.UI
 
         private void Awake()
         {
+            if (!SurvivalGame.Menus.GameSettings.ShowDamageNumbers)
+            {
+                Destroy(gameObject);
+                return;
+            }
+
             _camera = Camera.main.transform;
         }
 

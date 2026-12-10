@@ -294,11 +294,6 @@ namespace SurvivalGame.Trials
                 gameObject.AddComponent<SurvivalGame.UI.BossHealthBar>();
             }
 
-            if (GetComponent<SurvivalGame.UI.RunSummaryHud>() == null)
-            {
-                gameObject.AddComponent<SurvivalGame.UI.RunSummaryHud>();
-            }
-
             if (GetComponent<SectionBarrier>() == null)
             {
                 gameObject.AddComponent<SectionBarrier>();

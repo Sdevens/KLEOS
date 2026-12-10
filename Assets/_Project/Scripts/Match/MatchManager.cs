@@ -6,6 +6,7 @@ using SurvivalGame.Combat;
 using SurvivalGame.Inventory;
 using SurvivalGame.Loot;
 using SurvivalGame.Player;
+using SurvivalGame.Stats;
 using SurvivalGame.Trials;
 using SurvivalGame.World;
 using Unity.Collections;
@@ -72,6 +73,9 @@ namespace SurvivalGame.Match
 
         public BotSpawner Bots => _bots;
 
+        /// <summary>Host only: when true the person at the host's screen is not in the round (bot-only test matches).</summary>
+        public static bool ObserverMode { get; set; }
+
         public int MinPlayers => _minPlayers;
 
         /// <summary>Host only: a round with one person and nobody else (no bots). Surviving the colosseum wins it.</summary>
@@ -114,6 +118,7 @@ namespace SurvivalGame.Match
             _worldStocked = false;
             PlayerControls.Frozen = false;
             MobSpawner.Paused = false;
+            ObserverMode = false;
             if (Instance == this)
             {
                 Instance = null;
@@ -139,6 +144,12 @@ namespace SurvivalGame.Match
 
             // Which map sections are in play: set before the arena is stocked, so closed ones stay empty.
             List<PlayerIdentity> players = new List<PlayerIdentity>(PlayerIdentity.All);
+            if (ObserverMode)
+            {
+                // Bot-only test matches: the person at the host's screen just watches.
+                players.RemoveAll(p => p.IsLocalHuman);
+            }
+
             _trials.ServerAssignSections(players.Count);
             ClearArena();
             MobSpawner.Paused = true;
@@ -151,6 +162,7 @@ namespace SurvivalGame.Match
                 PlacePlayer(players[i], i, players.Count);
             }
 
+            MatchReport.Clear();
             _alive.Value = (byte)players.Count;
             _total.Value = (byte)players.Count;
             _winnerName.Value = default;
@@ -219,6 +231,7 @@ namespace SurvivalGame.Match
         {
             if (IsServer)
             {
+                MatchStats.NoteCause(player, "the gods' fire");
                 SitOut(player);
             }
         }
@@ -288,10 +301,12 @@ namespace SurvivalGame.Match
             MobSpawner.Paused = false;
             _state.Value = MatchState.Playing;
             _trials.BeginTrials();
+            MatchStats.Begin(_contestants, IsSolo, _bots.Difficulty, _trials.DurationScale);
         }
 
         private void UpdateRound()
         {
+            MatchStats.Tick();
             int alive = 0;
             PlayerIdentity survivor = null;
 
@@ -357,6 +372,12 @@ namespace SurvivalGame.Match
 
             MobSpawner.Paused = true;
             DespawnMobs();
+            MatchRecord record = MatchStats.End(winner, _trials.SoloWon, Mathf.Max(1, _trials.RunTrial));
+            if (record != null)
+            {
+                ShowSummaryRpc(MatchStats.Pack(record, Mathf.Max(1, _trials.RunTrial)));
+            }
+
             _trials.EndTrials();
             _state.Value = MatchState.Finished;
         }
@@ -486,6 +507,31 @@ namespace SurvivalGame.Match
                 int j = UnityEngine.Random.Range(0, i + 1);
                 (players[i], players[j]) = (players[j], players[i]);
             }
+        }
+
+        /// <summary>Host only: tells everyone how a character died (only that character's screen uses it).</summary>
+        public void ServerAnnounceDeath(ulong victimObjectId, string killer, string source)
+        {
+            if (IsServer && IsSpawned)
+            {
+                ShowDeathRpc(victimObjectId, killer, source);
+            }
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        private void ShowDeathRpc(ulong victimObjectId, FixedString64Bytes killer, FixedString64Bytes source)
+        {
+            NetworkObject mine = NetworkManager.LocalClient != null ? NetworkManager.LocalClient.PlayerObject : null;
+            if (mine != null && mine.NetworkObjectId == victimObjectId)
+            {
+                MatchReport.SetDeath(killer.ToString(), source.ToString());
+            }
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        private void ShowSummaryRpc(FixedString4096Bytes table)
+        {
+            MatchReport.Set(table.ToString());
         }
 
         private void HandleStateChanged(MatchState previous, MatchState current)

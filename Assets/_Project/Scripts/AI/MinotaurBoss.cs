@@ -741,6 +741,7 @@ namespace SurvivalGame.AI
             HitOutcome outcome = target.ReceiveHit(hit, out float damageDealt);
             if (outcome != HitOutcome.Ignored)
             {
+                SurvivalGame.Stats.MatchStats.RecordMobDamage(gameObject, target, damageDealt);
                 ShowHitRpc(target, outcome, damageDealt, direction);
             }
 

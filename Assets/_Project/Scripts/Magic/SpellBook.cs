@@ -9,6 +9,20 @@ namespace SurvivalGame.Magic
     /// </summary>
     public static class SpellBook
     {
+        // Okabe-Ito colors: orange, yellow, sky blue, bluish green, white-lavender stays far from the others.
+        private static Color ColorblindColor(God god, Color fallback)
+        {
+            switch (god)
+            {
+                case God.Hephaestus: return new Color(0.84f, 0.37f, 0f);
+                case God.Apollo: return new Color(0.94f, 0.89f, 0.26f);
+                case God.Hermes: return new Color(0.34f, 0.71f, 0.91f);
+                case God.Demeter: return new Color(0f, 0.62f, 0.45f);
+                case God.Zeus: return new Color(0.8f, 0.47f, 0.65f);
+                default: return fallback;
+            }
+        }
+
         public readonly struct Spell
         {
             public Spell(God god, string name, SpellKind kind, Color color, float cost, float cooldown, float damage,
@@ -17,7 +31,7 @@ namespace SurvivalGame.Magic
                 God = god;
                 Name = name;
                 Kind = kind;
-                Color = color;
+                _color = color;
                 Cost = cost;
                 Cooldown = cooldown;
                 Damage = damage;
@@ -28,7 +42,10 @@ namespace SurvivalGame.Magic
             public God God { get; }
             public string Name { get; }
             public SpellKind Kind { get; }
-            public Color Color { get; }
+            private readonly Color _color;
+
+            /// <summary>The god's color. With the colorblind setting on, a palette that stays distinct for most color blindness.</summary>
+            public Color Color => SurvivalGame.Menus.GameSettings.Colorblind ? ColorblindColor(God, _color) : _color;
             /// <summary>Ichor per second (beams) or per cast.</summary>
             public float Cost { get; }
             public float Cooldown { get; }

@@ -340,6 +340,8 @@ namespace SurvivalGame.Combat
             }
 
             SurvivalGame.Economy.CreditRewards.RecordHit(target, GetComponent<SurvivalGame.Player.PlayerIdentity>());
+            SurvivalGame.Stats.MatchStats.RecordDamage(GetComponent<SurvivalGame.Player.PlayerIdentity>(), target,
+                damageDealt, isHeadshot ? "Arrow (headshot)" : "Arrow");
 
             // Sent relative to the target, so the arrow lands on the same spot of the body on
             // every screen, even though each sees the target in a slightly different place.
@@ -500,7 +502,7 @@ namespace SurvivalGame.Combat
                 _pitchShared.Value = _look.Pitch;
                 _aimingShared.Value = IsAiming;
                 _sway.Tick(IsAiming, IsDrawing ? Draw : 1f, _bow.BloomMultiplier);
-                _look.SensitivityMultiplier = IsAiming ? _aimSensitivity : 1f;
+                _look.SensitivityMultiplier = IsAiming ? Menus.GameSettings.AimSensitivity : 1f;
                 LimitMovement();
             }
         }

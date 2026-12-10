@@ -71,6 +71,22 @@ namespace SurvivalGame.UI
                 return;
             }
 
+            // The player can switch the minimap off in the settings.
+            bool wanted = SurvivalGame.Menus.GameSettings.ShowMinimap;
+            if (_panel != null && _panel.activeSelf != wanted)
+            {
+                _panel.SetActive(wanted);
+                if (_mapCamera != null)
+                {
+                    _mapCamera.enabled = wanted;
+                }
+            }
+
+            if (!wanted)
+            {
+                return;
+            }
+
             float heading = _target.eulerAngles.y;
             float mapHeading = _rotateWithPlayer ? heading : 0f;
 

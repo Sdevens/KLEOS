@@ -19,6 +19,10 @@ namespace SurvivalGame.Player
         private readonly NetworkVariable<byte> _slot = new NetworkVariable<byte>();
         private readonly NetworkVariable<FixedString32Bytes> _name = new NetworkVariable<FixedString32Bytes>();
 
+        // The lobby's ready-up. The person who owns this character writes it.
+        private readonly NetworkVariable<bool> _ready = new NetworkVariable<bool>(false,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+
         // Set on the host before spawning, so every script already knows while it spawns.
         private bool _spawningAsBot;
         private string _botName;
@@ -38,6 +42,18 @@ namespace SurvivalGame.Player
         public int Slot => _slot.Value;
 
         public string DisplayName => _name.Value.ToString();
+
+        /// <summary>Ready to start in the lobby. Bots are always ready.</summary>
+        public bool IsReady => IsBot || _ready.Value;
+
+        /// <summary>The person at this computer (owner only): says they are ready, or not.</summary>
+        public void SetReady(bool ready)
+        {
+            if (IsOwner && !IsBot)
+            {
+                _ready.Value = ready;
+            }
+        }
 
         /// <summary>
         /// This character's health, combat and so on, looked up once. Despite its name, the

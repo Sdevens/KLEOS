@@ -239,6 +239,8 @@ namespace SurvivalGame.Combat
                 }
 
                 SurvivalGame.Economy.CreditRewards.RecordHit(target, GetComponent<SurvivalGame.Player.PlayerIdentity>());
+                SurvivalGame.Stats.MatchStats.RecordDamage(GetComponent<SurvivalGame.Player.PlayerIdentity>(), target,
+                    damageDealt, "Thrown dagger");
                 ShowImpactRpc(target, outcome, damageDealt, direction);
                 return true;
             }

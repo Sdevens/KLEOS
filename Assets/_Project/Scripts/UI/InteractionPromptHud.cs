@@ -72,7 +72,7 @@ namespace SurvivalGame.UI
             IInteractable target = _interactor != null && !_health.IsDead ? _interactor.Target : null;
 
             // A pickup can vanish between choosing it and drawing the words.
-            bool isShown = target as Object != null && target.CanInteract;
+            bool isShown = target as Object != null && target.CanInteract && SurvivalGame.Menus.GameSettings.ShowPrompts;
             _box.SetActive(isShown);
             if (!isShown)
             {

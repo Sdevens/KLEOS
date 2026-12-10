@@ -74,6 +74,7 @@ namespace SurvivalGame.DevTools
         private void Attach(LocalPlayer player)
         {
             _player = player;
+            _isOpen = false;
         }
 
         private void Detach()
@@ -90,10 +91,13 @@ namespace SurvivalGame.DevTools
         {
             ListenForTimeScale();
 
-            if (_player != null && Keyboard.current != null && Keyboard.current.f1Key.wasPressedThisFrame)
+            if (Keyboard.current != null && Keyboard.current.f1Key.wasPressedThisFrame)
             {
                 _isOpen = !_isOpen;
-                _player.Look.SetMenuOpen(this, _isOpen);
+                if (_player != null)
+                {
+                    _player.Look.SetMenuOpen(this, _isOpen);
+                }
             }
         }
 
@@ -134,13 +138,24 @@ namespace SurvivalGame.DevTools
 
         private void OnGUI()
         {
-            if (_player == null)
-            {
-                return;
-            }
-
             float scale = Mathf.Max(1f, Screen.height / ReferenceHeight);
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
+
+            // Without a game (the title screen) there is a small panel for starting one and for lag.
+            if (_player == null)
+            {
+                if (_isOpen)
+                {
+                    GUILayout.BeginArea(new Rect(10f, 10f, Width, Screen.height / scale - 20f), GUI.skin.box);
+                    _scroll = GUILayout.BeginScrollView(_scroll);
+                    GUILayout.Label("DEVELOPER TOOLS  (F1 closes)");
+                    DevNetworkTools.DrawOffline();
+                    GUILayout.EndScrollView();
+                    GUILayout.EndArea();
+                }
+
+                return;
+            }
 
             if (_slowMotion || _hitboxes.enabled)
             {
@@ -160,6 +175,8 @@ namespace SurvivalGame.DevTools
             AimCamera.MovePreview = GUILayout.Toggle(AimCamera.MovePreview, " Move preview camera (side view of swings)");
 
             MatchManager match = MatchManager.Instance;
+            DevNetworkTools.Draw(match);
+            GUILayout.Space(8f);
             if (match != null && match.IsServer)
             {
                 DrawHostTools(match);

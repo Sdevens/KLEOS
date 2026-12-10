@@ -77,6 +77,7 @@ namespace SurvivalGame.Economy
             if (IsServer && amount > 0)
             {
                 _credits.Value += amount;
+                SurvivalGame.Stats.MatchStats.RecordEarned(_identity, amount);
             }
         }
 
@@ -138,12 +139,14 @@ namespace SurvivalGame.Economy
                 }
 
                 _credits.Value -= offer.Price;
+                SurvivalGame.Stats.MatchStats.RecordPurchase(_identity, offer.Item.DisplayName, 1, offer.Price);
                 magic.ServerAddFavor(1);
                 message = $"The gods smile on you. Favor {magic.Favor}";
                 return true;
             }
 
             _credits.Value -= offer.Price;
+            SurvivalGame.Stats.MatchStats.RecordPurchase(_identity, offer.Item.DisplayName, offer.Amount, offer.Price);
             _inventory.Add(offer.Item, offer.Amount);
             _inventory.ShowPickup(offer.Item, tunnel.StallTransform.position);
             message = offer.Amount > 1 ? $"Bought {offer.Item.DisplayName} x{offer.Amount}" : $"Bought {offer.Item.DisplayName}";

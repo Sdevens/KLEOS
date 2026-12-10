@@ -80,29 +80,44 @@ namespace SurvivalGame.CameraRig
                 return;
             }
 
-            bool wantsNext = !_player.Look.IsMenuOpen && Mouse.current != null &&
-                Mouse.current.leftButton.wasPressedThisFrame;
-            if (wantsNext || !IsWorthWatching(_watched))
+            bool wantsNext = false;
+            bool wantsPrevious = false;
+            if (!_player.Look.IsMenuOpen)
             {
-                WatchNext();
+                Keyboard keyboard = Keyboard.current;
+                Gamepad pad = Gamepad.current;
+                wantsNext = Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame ||
+                    keyboard != null && keyboard.rightArrowKey.wasPressedThisFrame ||
+                    pad != null && pad.rightShoulder.wasPressedThisFrame;
+                wantsPrevious = keyboard != null && keyboard.leftArrowKey.wasPressedThisFrame ||
+                    pad != null && pad.leftShoulder.wasPressedThisFrame;
+            }
+
+            if (wantsPrevious)
+            {
+                WatchNext(-1);
+            }
+            else if (wantsNext || !IsWorthWatching(_watched))
+            {
+                WatchNext(1);
             }
         }
 
-        private void WatchNext()
+        private void WatchNext(int direction)
         {
             int count = PlayerIdentity.All.Count;
-            int start = 0;
+            int start = direction > 0 ? 0 : count - 1;
             for (int i = 0; i < count; i++)
             {
                 if (PlayerIdentity.All[i] == _watched)
                 {
-                    start = i + 1;
+                    start = i + direction;
                 }
             }
 
             for (int i = 0; i < count; i++)
             {
-                PlayerIdentity candidate = PlayerIdentity.All[(start + i) % count];
+                PlayerIdentity candidate = PlayerIdentity.All[((start + i * direction) % count + count) % count];
                 if (IsWorthWatching(candidate))
                 {
                     _watched = candidate;

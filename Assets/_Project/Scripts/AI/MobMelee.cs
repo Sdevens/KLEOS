@@ -107,6 +107,7 @@ namespace SurvivalGame.AI
                     continue;
                 }
 
+                SurvivalGame.Stats.MatchStats.RecordMobDamage(gameObject, target, damageDealt);
                 ShowHitRpc(target, outcome, damageDealt, direction);
                 if (outcome == HitOutcome.Parried)
                 {

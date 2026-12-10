@@ -193,12 +193,8 @@ namespace SurvivalGame.Player
 
             HasControl = Cursor.lockState == CursorLockMode.Locked;
 
-            // Escape frees the mouse; clicking the game captures it again.
-            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-            {
-                SetCursorLocked(false);
-            }
-            else if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
+            // Escape opens the in-match menu, which takes the mouse itself; clicking the game captures it again.
+            if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
             {
                 SetCursorLocked(true);
             }
@@ -210,11 +206,18 @@ namespace SurvivalGame.Player
             }
 
             // Mouse movement is already "per frame", so it must not be multiplied by deltaTime.
-            Vector2 look = _lookAction.ReadValue<Vector2>() * (_mouseSensitivity * SensitivityMultiplier);
+            Vector2 look = _lookAction.ReadValue<Vector2>() *
+                (_mouseSensitivity * SensitivityMultiplier * Menus.GameSettings.LookSensitivity);
+            if (Menus.GameSettings.InvertY)
+            {
+                look.y = -look.y;
+            }
+
             float bodyBefore = transform.eulerAngles.y;
             _cameraYaw += Mathf.DeltaAngle(_lastBodyYaw, bodyBefore) + look.x;
             _lastBodyYaw = bodyBefore;
-            _pitch = Mathf.Clamp(_pitch - look.y, -_maxLookUp, _maxLookDown);
+            float angle = Menus.GameSettings.LookAngle;
+            _pitch = Mathf.Clamp(_pitch - look.y, -_maxLookUp * angle, _maxLookDown * angle);
             UpdateBody();
         }
 
