@@ -174,7 +174,11 @@ namespace SurvivalGame.Player
             float wanted = 0f;
             float speed = _moveTurnSpeed;
             Vector2 move = _controller != null ? _controller.MoveInput : Vector2.zero;
-            if (WantsToFaceCamera(out bool instant))
+            if (_controller != null && _controller.IsScriptedMove)
+            {
+                // A mantle or a ladder holds the body's facing; the camera still turns freely.
+            }
+            else if (WantsToFaceCamera(out bool instant))
             {
                 wanted = Mathf.DeltaAngle(body, _cameraYaw);
                 speed = instant ? float.MaxValue : _combatTurnSpeed;

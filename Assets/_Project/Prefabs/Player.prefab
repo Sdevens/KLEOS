@@ -1591,6 +1591,7 @@ GameObject:
   - component: {fileID: 6143168902891618448}
   - component: {fileID: 5449948034202862239}
   - component: {fileID: 8385812888123810362}
+  - component: {fileID: 9007613011976238630}
   m_Layer: 6
   m_Name: Player
   m_TagString: Player
@@ -1759,6 +1760,7 @@ MonoBehaviour:
   _crouchSpeed: 2
   _acceleration: 40
   _knockbackFriction: 20
+  _stepHeight: 0.62
   _jumpHeight: 1.2
   _gravity: -20
   _coyoteTime: 0.1
@@ -2547,8 +2549,8 @@ MonoBehaviour:
   _footSpread: 0.11
   _stanceFootSpread: 0.09
   _footTurn: 25
-  _stride: 30
-  _stepRate: 9
+  _thighShare: 0.51
+  _stanceStride: 0.45
   _skin: {r: 0.86, g: 0.68, b: 0.52, a: 1}
   _legSize: {x: 0.2, y: 0.82, z: 0.2}
   _footSize: {x: 0.2, y: 0.1, z: 0.32}
@@ -2637,6 +2639,34 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ac0bc92324891424fbe4d15dea65d93e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Magic.ChallengeHands
+--- !u!114 &9007613011976238630
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7349328444242265439}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cfc5c1ecc31377c4d8681639354475bd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Player.PlayerTraversal
+  ShowTopMostFoldoutHeaderGroup: 1
+  _mantleHeight: 1.45
+  _jumpMantleHeight: 2.1
+  _pushTime: 0.12
+  _mantleTime: 0.24
+  _mantleTimePerMeter: 0.12
+  _mantleExitSpeed: 3
+  _vaultHeight: 1.2
+  _vaultThickness: 1.1
+  _vaultSpeed: 5
+  _vaultReach: 0.9
+  _vaultMaxDrop: 2.5
+  _climbMask:
+    serializedVersion: 2
+    m_Bits: 4294967291
+  _facingAngle: 50
 --- !u!1 &7358893926971283764
 GameObject:
   m_ObjectHideFlags: 0

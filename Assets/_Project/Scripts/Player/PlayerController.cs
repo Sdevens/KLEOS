@@ -87,6 +87,7 @@ namespace SurvivalGame.Player
         private bool _autoRun;
         private float _lastShiftTap = -10f;
         private bool _sprintLatched;
+        private bool _autoRunPaused;
 
         /// <summary>Scales movement speed, for example while attacking.</summary>
         public float SpeedMultiplier { get; set; } = 1f;
@@ -140,6 +141,67 @@ namespace SurvivalGame.Player
         public bool? IsOwnerGrounded => IsSpawned && IsOwner ? IsGrounded : (bool?)null;
 
         public bool IsCrouching => _isCrouching.Value;
+
+        /// <summary>
+        /// Owner only: true while a mantle, vault or ladder climb moves the body along a set path
+        /// (<see cref="PlayerTraversal"/>). Gravity, the keys and collisions are off; the move keys are still read.
+        /// </summary>
+        public bool IsScriptedMove { get; private set; }
+
+        /// <summary>The ground speed the keys are aiming for right now (owner only), for mantles and vaults.</summary>
+        public Vector3 HorizontalVelocity => _horizontalVelocity;
+
+        /// <summary>The camera-relative direction the move keys point, flat and normalized; zero when no key is held.</summary>
+        public Vector3 MoveDirection
+        {
+            get
+            {
+                if (MoveInput.sqrMagnitude < 0.01f)
+                {
+                    return Vector3.zero;
+                }
+
+                return (Quaternion.Euler(0f, _look.CameraYaw, 0f) * new Vector3(MoveInput.x, 0f, MoveInput.y)).normalized;
+            }
+        }
+
+        /// <summary>What the collider bumped into on the last move (owner only).</summary>
+        public CollisionFlags LastCollisions { get; private set; }
+
+        /// <summary>Height of the ground last stood on (owner only), to judge how high a ledge is from a jump.</summary>
+        public float LastGroundHeight { get; private set; }
+
+        /// <summary>Raised on the owner when a teleport cuts a scripted move short.</summary>
+        public event System.Action ScriptedMoveCancelled;
+
+        /// <summary>Owner only: hands the body to a scripted move. Speed is dropped; the collider is switched off.</summary>
+        public void BeginScriptedMove()
+        {
+            IsScriptedMove = true;
+            _autoRunPaused = _autoRun;
+            _horizontalVelocity = Vector3.zero;
+            _pushVelocity = Vector3.zero;
+            _dashTimer = 0f;
+            _verticalVelocity = 0f;
+            _controller.enabled = false;
+        }
+
+        /// <summary>Owner only: puts the body on the scripted path. Other players see it through the NetworkTransform.</summary>
+        public void SetScriptedPose(Vector3 position, Quaternion rotation)
+        {
+            transform.SetPositionAndRotation(position, rotation);
+        }
+
+        /// <summary>Owner only: gives the body back to normal movement, moving at this speed.</summary>
+        public void EndScriptedMove(Vector3 velocity)
+        {
+            _controller.enabled = true;
+            IsScriptedMove = false;
+            _horizontalVelocity = new Vector3(velocity.x, 0f, velocity.z);
+            _verticalVelocity = velocity.y;
+            _coyoteTimer = _coyoteTime;
+            _autoRun = _autoRunPaused;
+        }
 
         /// <summary>Owner only: how fast the body is actually moving.</summary>
         public Vector3 Velocity => _controller.velocity;
@@ -255,6 +317,13 @@ namespace SurvivalGame.Player
         /// </summary>
         public void Teleport(Vector3 position, Quaternion rotation, bool keepMomentum)
         {
+            // A teleport (respawn, tunnel swap, dev tool) ends any mantle or climb.
+            if (IsScriptedMove)
+            {
+                IsScriptedMove = false;
+                ScriptedMoveCancelled?.Invoke();
+            }
+
             if (keepMomentum)
             {
                 Quaternion turn = rotation * Quaternion.Inverse(transform.rotation);
@@ -354,6 +423,14 @@ namespace SurvivalGame.Player
                 ? Vector2.zero
                 : Vector2.ClampMagnitude(move, 1f);
 
+            if (IsScriptedMove)
+            {
+                IsSprinting = false;
+                IsFullSprint = false;
+                _stamina.SetSprinting(false);
+                return;
+            }
+
             if (_freezeTimer > 0f)
             {
                 _freezeTimer -= Time.deltaTime;
@@ -375,6 +452,11 @@ namespace SurvivalGame.Player
 
             Vector3 velocity = horizontal + _pushVelocity + Vector3.up * _verticalVelocity;
             CollisionFlags collisions = _controller.Move(velocity * Time.deltaTime);
+            LastCollisions = collisions;
+            if (_controller.isGrounded)
+            {
+                LastGroundHeight = transform.position.y;
+            }
 
             // Bumping a ceiling ends the jump instead of hovering against it.
             if ((collisions & CollisionFlags.Above) != 0 && _verticalVelocity > 0f)
