@@ -698,9 +698,7 @@ namespace SurvivalGame.EditorTools
         internal static Material Glow(string name, Color color, float strength)
         {
             Material material = IslandContentBuilder.Mat(name, color);
-            material.EnableKeyword("_EMISSION");
-            material.SetColor("_EmissionColor", color * strength);
-            material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            SurvivalGame.World.GlowMaterial.Apply(material, color * strength);
             EditorUtility.SetDirty(material);
             return material;
         }

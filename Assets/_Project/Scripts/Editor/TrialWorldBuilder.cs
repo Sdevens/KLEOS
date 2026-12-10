@@ -211,8 +211,7 @@ namespace SurvivalGame.EditorTools
                 material = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = color };
                 if (glows)
                 {
-                    material.EnableKeyword("_EMISSION");
-                    material.SetColor("_EmissionColor", color * 2f);
+                    SurvivalGame.World.GlowMaterial.Apply(material, color * 2f);
                 }
 
                 AssetDatabase.CreateAsset(material, path);

@@ -188,8 +188,7 @@ namespace SurvivalGame.EditorTools
             material.SetColor("_BaseColor", color);
             if (glows)
             {
-                material.EnableKeyword("_EMISSION");
-                material.SetColor("_EmissionColor", color * 2.2f);
+                SurvivalGame.World.GlowMaterial.Apply(material, color * 2.2f);
             }
 
             EditorUtility.SetDirty(material);

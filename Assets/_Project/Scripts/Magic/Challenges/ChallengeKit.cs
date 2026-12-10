@@ -116,8 +116,7 @@ namespace SurvivalGame.Magic
 
                 if (glow > 0f)
                 {
-                    material.EnableKeyword("_EMISSION");
-                    material.SetColor("_EmissionColor", color * glow);
+                    SurvivalGame.World.GlowMaterial.Apply(material, color * glow);
                 }
 
                 Solid[key] = material;
