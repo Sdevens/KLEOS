@@ -9,13 +9,72 @@ How to read this file
   of rendered UI) and never by a person using keys and mouse. Treat those as the highest priority.
 - **[not checked]** means it could not be checked at all without a second person, a gamepad, a real internet connection, or a
   real build.
-- Last updated: 2026-12-10 (UI fixes batch: merchant screen, crafting quick-use, spells in the inventory, dual-wield charge glow, gaps beside the city gates, stowed weapons).
+- Last updated: 2026-12-10 (magic acquisition: god challenges, day/night and storms, new spells and blessings, floating sigils and the spell wheel).
 
 Every test starts from the editor: open `Scenes/TestMap`, press Play. You land on the title screen.
 **F1 opens the developer panel**, also on the title screen. Its "Start an offline lobby (no internet)" button is the quickest way
 to test lobby features alone.
 
 ---
+
+## 0000. Magic acquisition, day/night and magic visuals (new) [script]
+Checked by script in a solo run: every challenge opened in its trial and was won through its real steps (forge ore and
+bellows, orchard water, mirrors set to the answer, stag struck at night, message delivered, owl found, valves, obol and door,
+the duel guardian spawning, Zeus's lightning hurting in a storm); sigils rose and landed; signals (forge smoke) seen;
+a new round reset everything; the floating sigils and the spell wheel turning on a spell change. **Never played by hand.**
+
+**Day and night**
+- [ ] Start a solo run. F1 > SKY shows the time. Each match starts at a different time so Trial 3 begins near sunrise or
+      sunset. Try every "Set time of day" button: nights must be dark blue but readable, sunrise and sunset orange.
+- [ ] Trial 1 is 10 min, Trial 2 is 7 min. In Trial 2 a storm comes (rain, fog, lightning flashes, thunder) for about 2.5
+      min. "Force a storm now" / "End the storm" work.
+
+**God challenges** (F1 > CHALLENGES: Open, Go (puts you there), Win). Each can be won once per match; the first to finish gets
+the sigil, which rises from the altar in light and lands after about 2.5 s; everyone gets a toast with the direction and
+sees or hears the signal. Trial 1 ones need the Outskirts (Trial 1); Trial 2 ones need the City (F1 "Start at Trial 2").
+- [ ] **Hephaestus, Kaminos:** E on a glowing ore lump at a slag heap (it floats over your head), E on the crucible in the
+      Great Forge; three times. Then E on the bellows and stay close 5 s (walk away: it resets). Signal: black smoke from the
+      great chimney. Die while carrying: the ore goes back to its heap.
+- [ ] **Demeter, Sitaria:** E at the well (water over your head), E on a dying tree (brown crown) in the orchard; three
+      trees. Signal: the orchard turns pink with blossom.
+- [ ] **Apollo, Phoibeion (day only):** three bronze mirrors on posts by the Sun Court (1 to 3 studs on the base). E turns a
+      mirror. The sunbeam falls on mirror 1 and follows the mirrors; a marble screen hides the altar from mirrors 1 and 2.
+      Get the beam mirror 1 -> 2 -> 3 -> altar (the small knob marks a mirror's front; answer: mirror 1 faces east, mirror 2 south-west, mirror 3 north-west). At
+      night the beam is gone. Signal: a light beam from the Sun Column.
+- [ ] **Artemis, the mountain of Phoibeion (night only):** set Midnight. A see-through silver stag wanders the mountain and
+      runs when you are near. Hit it once (sword, arrow, spell): it vanishes and the sigil appears. At dawn it fades.
+- [ ] **Hermes, Triodos:** E on the scroll by the herm; a 30 s timer appears. Run to the brazier at the foot of Hermes'
+      Beacon (north-west cliff) and press E. Too slow: the message is lost, take a new one. Signal: the beacon blazes.
+- [ ] **Athena, Oracle's Grove:** E on the riddle stone: a toast gives a riddle naming a landmark. The owl sits on a post
+      near it (F1 "Go" puts you by the owl). E on the owl. Signal: an owl cry.
+- [ ] **Ares, the theater (Trial 2):** E on the red altar in the orchestra: a Hoplite with a red crest steps out. Kill it.
+      Leave the theater or die: it vanishes and the duel can be tried again. Signal: a war horn.
+- [ ] **Zeus, the Acropolis (Trial 2, storm only):** the altar stands in front of the temple. Without a storm it says it is
+      silent. Force a storm, press E: for 25 s glowing circles appear near you and lightning strikes them (26 damage).
+      Keep moving; leave (20 m) and it ends. Signal: thunder and a huge bolt.
+- [ ] **Poseidon, the Agora (Trial 2):** three valves with blue lights far apart in the city streets (F1 "Go" goes to the
+      first). E opens each; all three: the dry fountain erupts. Signal: a tall jet of water.
+- [ ] **Hades, the Potters' Quarter (Trial 2):** a sealed stone door near the kilns. A glowing violet obol lies somewhere in
+      the city streets (F1 "Go" goes to it). E takes it (it floats over your head), E on the door: it sinks. Signal: a wail
+      and violet mist.
+- [ ] Bots: add bots, Trial 1. Now and then a bot walks to the forge, orchard or herm and does it (watch the toasts).
+- [ ] New round: all challenges are open again; old smoke and blossom are gone.
+
+**New spells and blessings** (F1 > MAGIC, Give and equip)
+- [ ] Artemis Silver Arrow (bolt): the target is outlined through walls for 6 s. Athena Aegis: a shield in front for 3 s
+      stops arrows and spells, halves melee from the front. Ares War Cry: red aura, +30% melee, no stagger, nearby enemies
+      flinch. Poseidon Tidal Wave: knocks back and down, soaks (lightning x2 on the soaked, puts out fire, washes vines
+      away). Hades Soul Drain (hold): drains health and heals you half.
+- [ ] Blessings share the 3 spell slots and are always on (R skips them): Heracles +15% weapon damage, Atalanta +12% speed,
+      Asclepius slow healing, Hecate +40 ichor and faster refill. Found in hidden grottos and at landmarks; no sigils lie
+      loose in the world or in chests any more.
+
+**Floating sigils and the spell wheel**
+- [ ] Equip two spells and a blessing. They float behind your shoulders; the chosen spell hovers over your head. R: the two
+      swap with a spin and a flash. Other players and bots see the same.
+- [ ] The spell bar is a vertical wheel right of the hotbar: chosen spell large in the middle with F on it, the next smaller
+      and faded below, the previous above. R rolls it up. Blessings are small squares beside it under "BLESSINGS".
+      With the inventory open, clicking a spell or blessing puts it back in the pouch.
 
 ## 000. UI fixes batch (new) [script]
 Checked by script, with screenshots at 1920x1080 and 2560x1440: merchant and inventory layouts; a sell confirm on an
