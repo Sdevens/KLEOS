@@ -19,7 +19,7 @@ namespace SurvivalGame.Magic
     /// they can be dodged and blocked by cover, a weapon block only takes part of them away and nothing parries them.
     /// </summary>
     [RequireComponent(typeof(PlayerInventory))]
-    public class PlayerMagic : NetworkBehaviour
+    public class PlayerMagic : NetworkBehaviour, IHitModifier
     {
         public const int SlotCount = 3;
 
@@ -61,6 +61,8 @@ namespace SurvivalGame.Magic
         }
 
         private static readonly List<VineZone> Vines = new List<VineZone>();
+        // Host only: who Poseidon's wave has soaked, and until when (players and mobs alike).
+        private static readonly Dictionary<HitTarget, float> SoakedUntil = new Dictionary<HitTarget, float>();
         private static int _vineIds;
         private static int _vinesFrame = -1;
 
@@ -95,6 +97,9 @@ namespace SurvivalGame.Magic
         private float _nextReveal;
         private int _boltCounter;
         private bool _touchedSource;
+        private float _aegisUntil;
+        private float _warCryUntil;
+        private float _nextAegisFlash;
 
         /// <summary>The person at this screen, or null.</summary>
         public static PlayerMagic Local { get; private set; }
@@ -106,7 +111,66 @@ namespace SurvivalGame.Magic
 
         public float Ichor => _ichor.Value;
 
-        public float IchorMax => SpellBook.IchorPool(_favor.Value);
+        public float IchorMax => SpellBook.IchorPool(_favor.Value) + (HasPassive(God.Hecate) ? SpellBook.HecateIchor : 0f);
+
+        private float IchorRefill => SpellBook.IchorRefill(_favor.Value) * (HasPassive(God.Hecate) ? SpellBook.HecateRefill : 1f);
+
+        /// <summary>True while this passive blessing's sigil sits in a spell slot.</summary>
+        public bool HasPassive(God god)
+        {
+            return FindSlot(god) >= 0;
+        }
+
+        /// <summary>True when the slot holds a spell that can be cast (not empty, not a passive).</summary>
+        public bool IsCastable(int slot)
+        {
+            God god = GetGod(slot);
+            return god != God.None && !SpellBook.IsPassive(god);
+        }
+
+        /// <summary>Host only: Athena's shield is up.</summary>
+        public bool AegisActive => Time.time < _aegisUntil;
+
+        /// <summary>Host only: Ares's war cry is on.</summary>
+        public bool WarCryActive => Time.time < _warCryUntil;
+
+        // ---------- What spells do to hits (IHitModifier, host) ----------
+
+        public bool TryStopHit(in HitInfo hit, out float damageShare)
+        {
+            damageShare = 1f;
+            Vector3 from = -hit.Direction;
+            from.y = 0f;
+            if (!AegisActive || from.sqrMagnitude < 0.001f || Vector3.Angle(from, transform.forward) > SpellBook.AegisArc)
+            {
+                return false;
+            }
+
+            if (hit.IsMagic || hit.IsRanged)
+            {
+                if (Time.time >= _nextAegisFlash)
+                {
+                    _nextAegisFlash = Time.time + 0.2f;
+                    BurstRpc(transform.position + Vector3.up * 1.1f + transform.forward * 0.8f, SpellBook.Get(God.Athena).Color, 0.9f);
+                }
+
+                return true;
+            }
+
+            damageShare = SpellBook.AegisMeleeShare;
+            return false;
+        }
+
+        public float OutgoingWeaponMultiplier =>
+            (WarCryActive ? SpellBook.WarCryDamage : 1f) * (HasPassive(God.Heracles) ? SpellBook.HeraclesDamage : 1f);
+
+        public bool ResistsReactions => WarCryActive;
+
+        /// <summary>Host only: soaked by Poseidon's wave (double from lightning, half from fire).</summary>
+        public static bool IsSoaked(HitTarget target)
+        {
+            return target != null && SoakedUntil.TryGetValue(target, out float until) && Time.time < until;
+        }
 
         public int SelectedSlot => _selected;
 
@@ -455,6 +519,7 @@ namespace SurvivalGame.Magic
         public static void ServerResetAll()
         {
             Vines.Clear();
+            SoakedUntil.Clear();
             SigilPlacer.Reset();
             foreach (PlayerIdentity player in PlayerIdentity.All)
             {
@@ -464,6 +529,8 @@ namespace SurvivalGame.Magic
                     magic.TakeEquipped();
                     magic._favor.Value = 1;
                     magic._touchedSource = false;
+                    magic._aegisUntil = 0f;
+                    magic._warCryUntil = 0f;
                     magic._ichorExact = SpellBook.IchorPool(1);
                     magic._ichor.Value = magic._ichorExact;
                     magic._bolts.Clear();
@@ -505,7 +572,7 @@ namespace SurvivalGame.Magic
                 for (int step = 1; step <= SlotCount; step++)
                 {
                     int next = (_selected + step) % SlotCount;
-                    if (GetGod(next) != God.None)
+                    if (IsCastable(next))
                     {
                         _selected = next;
                         break;
@@ -513,11 +580,11 @@ namespace SurvivalGame.Magic
                 }
             }
 
-            if (GetGod(_selected) == God.None)
+            if (!IsCastable(_selected))
             {
                 for (int i = 0; i < SlotCount; i++)
                 {
-                    if (GetGod(i) != God.None)
+                    if (IsCastable(i))
                     {
                         _selected = i;
                         break;
@@ -527,7 +594,7 @@ namespace SurvivalGame.Magic
 
             SpellBook.Spell spell = SpellBook.Get(GetGod(_selected));
             bool channeling = false;
-            if (spell.God != God.None && canAct)
+            if (spell.God != God.None && spell.Kind != SpellKind.Passive && canAct)
             {
                 Vector3 aim = human ? ComputeAimPoint() : BotAimPoint;
                 if (spell.Kind == SpellKind.Beam)
@@ -555,7 +622,8 @@ namespace SurvivalGame.Magic
                 BeamRpc(_selected, Vector3.zero, false);
             }
 
-            _controller.MagicSpeedMultiplier = channeling ? _beamWalkShare : 1f;
+            float swift = HasPassive(God.Atalanta) ? SpellBook.AtalantaSpeed : 1f;
+            _controller.MagicSpeedMultiplier = (channeling ? _beamWalkShare : 1f) * swift;
         }
 
         // The point under the crosshair: where the camera ray first meets something that is not this player.
@@ -600,7 +668,7 @@ namespace SurvivalGame.Magic
         private bool CanUse(int slot, out SpellBook.Spell spell)
         {
             spell = SpellBook.Get(slot >= 0 && slot < SlotCount ? GetGod(slot) : God.None);
-            return IsServer && !_health.IsDead && spell.God != God.None;
+            return IsServer && !_health.IsDead && spell.God != God.None && spell.Kind != SpellKind.Passive;
         }
 
         private Vector3 AimDirection(Vector3 aim)
@@ -681,6 +749,21 @@ namespace SurvivalGame.Magic
                 case God.Demeter:
                     done = CastVines(spell, direction, aim);
                     break;
+                case God.Artemis:
+                    FireBolt(spell, direction);
+                    done = true;
+                    break;
+                case God.Athena:
+                    _aegisUntil = Time.time + SpellBook.AegisSeconds;
+                    AegisRpc(SpellBook.AegisSeconds);
+                    done = true;
+                    break;
+                case God.Ares:
+                    done = WarCry(spell);
+                    break;
+                case God.Poseidon:
+                    done = TidalWave(spell, direction);
+                    break;
             }
 
             if (done)
@@ -718,11 +801,21 @@ namespace SurvivalGame.Magic
                     {
                         TickLightning(spell, dt);
                     }
+                    else if (spell.God == God.Hades)
+                    {
+                        TickDrain(spell, dt);
+                    }
                 }
             }
             else if (Time.time >= _regenAt)
             {
-                _ichorExact = Mathf.Min(IchorMax, _ichorExact + SpellBook.IchorRefill(_favor.Value) * Time.deltaTime);
+                _ichorExact = Mathf.Min(IchorMax, _ichorExact + IchorRefill * Time.deltaTime);
+            }
+
+            // Asclepius: slow healing while equipped.
+            if (HasPassive(God.Asclepius) && !_health.IsDead && _health.Current < _health.Max)
+            {
+                _health.Heal(SpellBook.AsclepiusHealPerSecond * Time.deltaTime);
             }
 
             _ichorExact = Mathf.Min(_ichorExact, IchorMax);
@@ -767,15 +860,19 @@ namespace SurvivalGame.Magic
                 (target != null && hit.collider.transform.IsChildOf(target.transform));
         }
 
-        private void Hurt(HitTarget target, float damage, Vector3 direction, HitReaction reaction, string source = "Spell")
+        private float Hurt(HitTarget target, float damage, Vector3 direction, HitReaction reaction, string source = "Spell",
+            float knockback = 0f)
         {
-            HitInfo hit = new HitInfo(damage, direction, 0f, false, 0f, reaction, true);
+            HitInfo hit = new HitInfo(damage, direction, knockback, false, 0f, reaction, true);
             HitOutcome outcome = target.ReceiveHit(hit, out float dealt);
             if (outcome != HitOutcome.Ignored)
             {
                 CreditRewards.RecordHit(target, _identity);
                 SurvivalGame.Stats.MatchStats.RecordDamage(_identity, target, dealt, source);
+                return dealt;
             }
+
+            return 0f;
         }
 
         // ---------- Hephaestus: the flamethrower ----------
@@ -802,7 +899,8 @@ namespace SurvivalGame.Magic
 
                 hitAny = true;
                 float build = 0.6f + 0.8f * Mathf.Clamp01(_beamCharge / _fullCharge);
-                Hurt(target, spell.Damage * DamageMultiplier * build * dt, direction, HitReaction.None, spell.Name);
+                float wet = IsSoaked(target) ? SpellBook.SoakedFire : 1f;
+                Hurt(target, spell.Damage * DamageMultiplier * build * dt * wet, direction, HitReaction.None, spell.Name);
             }
 
             foreach (VineZone zone in new List<VineZone>(Vines))
@@ -863,7 +961,8 @@ namespace SurvivalGame.Magic
                 float build = 0.6f + 0.8f * Mathf.Clamp01(_beamCharge / _fullCharge);
                 bool stun = _beamCharge >= _fullCharge;
                 HitReaction reaction = stun ? HitReaction.Stagger : HitReaction.None;
-                Hurt(primary, spell.Damage * DamageMultiplier * build * dt, direction, reaction, spell.Name);
+                float wet = IsSoaked(primary) ? SpellBook.SoakedLightning : 1f;
+                Hurt(primary, spell.Damage * DamageMultiplier * build * dt * wet, direction, reaction, spell.Name);
                 Vector3 center = CenterOf(primary);
                 end = center;
 
@@ -886,7 +985,8 @@ namespace SurvivalGame.Magic
 
                 if (second != null)
                 {
-                    Hurt(second, spell.Damage * DamageMultiplier * build * dt * 0.5f, direction, reaction, spell.Name);
+                    float wetSecond = IsSoaked(second) ? SpellBook.SoakedLightning : 1f;
+                    Hurt(second, spell.Damage * DamageMultiplier * build * dt * 0.5f * wetSecond, direction, reaction, spell.Name);
                     arc = true;
                     arcFrom = CenterOf(second);
                 }
@@ -959,7 +1059,15 @@ namespace SurvivalGame.Magic
                     !wallHit.collider.transform.IsChildOf(transform) && wallHit.collider.GetComponentInParent<HitTarget>() == null;
                 if (hitTarget != null)
                 {
-                    Hurt(hitTarget, bolt.Damage, bolt.Velocity.normalized, HitReaction.Flinch, "Sun Bolt");
+                    Hurt(hitTarget, bolt.Damage, bolt.Velocity.normalized, HitReaction.Flinch, SpellBook.Get(bolt.God).Name);
+                    if (bolt.God == God.Artemis)
+                    {
+                        NetworkObject marked = hitTarget.GetComponentInParent<NetworkObject>();
+                        if (marked != null && marked.IsSpawned)
+                        {
+                            MarkRpc(marked, hitTarget.Height, SpellBook.ArtemisMarkSeconds);
+                        }
+                    }
                     ImpactRpc(bolt.Id, bolt.God, CenterOf(hitTarget));
                     _bolts.RemoveAt(i);
                 }
@@ -978,6 +1086,138 @@ namespace SurvivalGame.Magic
                     bolt.Position = next;
                 }
             }
+        }
+
+        // ---------- Ares: the war cry ----------
+
+        private bool WarCry(SpellBook.Spell spell)
+        {
+            _warCryUntil = Time.time + SpellBook.WarCrySeconds;
+            Vector3 center = _inventory.Position;
+            foreach (HitTarget target in new List<HitTarget>(HitTarget.All))
+            {
+                if (!IsValidTarget(target) || (target.LatestPosition - center).sqrMagnitude > spell.Range * spell.Range)
+                {
+                    continue;
+                }
+
+                Vector3 away = target.LatestPosition - center;
+                away.y = 0f;
+                Hurt(target, 0f, away.normalized, HitReaction.Flinch, spell.Name);
+                if (target is MobHitTarget mob)
+                {
+                    mob.Brain.Stagger(0.5f);
+                }
+            }
+
+            WarCryRpc(SpellBook.WarCrySeconds, spell.Range);
+            return true;
+        }
+
+        // ---------- Poseidon: the wave ----------
+
+        private bool TidalWave(SpellBook.Spell spell, Vector3 direction)
+        {
+            Vector3 flat = new Vector3(direction.x, 0f, direction.z);
+            flat = flat.sqrMagnitude > 0.001f ? flat.normalized : transform.forward;
+            Vector3 origin = Origin;
+            foreach (HitTarget target in new List<HitTarget>(HitTarget.All))
+            {
+                if (!IsValidTarget(target))
+                {
+                    continue;
+                }
+
+                Vector3 to = target.LatestPosition - _inventory.Position;
+                to.y = 0f;
+                if (to.magnitude > spell.Range + target.Radius || Vector3.Angle(flat, to) > SpellBook.WaveArc + 10f ||
+                    !CanSee(origin, CenterOf(target), target))
+                {
+                    continue;
+                }
+
+                Hurt(target, spell.Damage * DamageMultiplier, flat, HitReaction.Knockdown, spell.Name, SpellBook.WaveKnockback);
+                if (target is MobHitTarget mob)
+                {
+                    mob.Brain.Stagger(1.4f);
+                }
+
+                // The water puts out a flamethrower and soaks whoever it hits.
+                PlayerMagic other = target.GetComponent<PlayerMagic>();
+                if (other != null && other._beamOn && other.GetGod(other._beamSlot) == God.Hephaestus)
+                {
+                    other.StopBeam();
+                }
+
+                SoakedUntil[target] = Time.time + SpellBook.SoakSeconds;
+                NetworkObject soaked = target.GetComponentInParent<NetworkObject>();
+                if (soaked != null && soaked.IsSpawned)
+                {
+                    SoakRpc(soaked, SpellBook.SoakSeconds);
+                }
+            }
+
+            // Vines in the wave's path are washed away too (no burn).
+            foreach (VineZone zone in new List<VineZone>(Vines))
+            {
+                Vector3 to = zone.Position - _inventory.Position;
+                to.y = 0f;
+                if (to.magnitude <= spell.Range && Vector3.Angle(flat, to) <= SpellBook.WaveArc + 10f)
+                {
+                    Vines.Remove(zone);
+                    BurnVinesRpc(zone.Id, zone.Position, false);
+                }
+            }
+
+            WaveRpc(_inventory.Position, flat, spell.Range);
+            return true;
+        }
+
+        // ---------- Hades: the drain ----------
+
+        private void TickDrain(SpellBook.Spell spell, float dt)
+        {
+            Vector3 origin = Origin;
+            Vector3 direction = AimDirection(_beamAim);
+            Vector3 end = origin + direction * spell.Range;
+            HitTarget primary = null;
+            float nearest = spell.Range;
+            foreach (RaycastHit hit in Physics.SphereCastAll(origin + direction * 0.5f, 0.4f, direction, spell.Range,
+                ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (hit.collider.transform.IsChildOf(transform) || hit.distance >= nearest)
+                {
+                    continue;
+                }
+
+                HitTarget target = hit.collider.GetComponentInParent<HitTarget>();
+                if (target != null && !IsValidTarget(target))
+                {
+                    continue;
+                }
+
+                nearest = hit.distance;
+                end = origin + direction * (hit.distance + 0.5f);
+                primary = target;
+            }
+
+            if (primary != null)
+            {
+                _beamCharge += dt;
+                float dealt = Hurt(primary, spell.Damage * DamageMultiplier * dt, direction, HitReaction.None, spell.Name);
+                if (dealt > 0f)
+                {
+                    _health.Heal(dealt * SpellBook.DrainHealShare);
+                }
+
+                end = CenterOf(primary);
+            }
+            else
+            {
+                _beamCharge = Mathf.Max(0f, _beamCharge - dt * 2f);
+            }
+
+            BeamEffectRpc(God.Hades, origin + direction * 0.6f, end, Vector3.zero, false);
         }
 
         // ---------- Hermes: the blink ----------
@@ -1231,6 +1471,44 @@ namespace SurvivalGame.Magic
         private void BurnVinesRpc(int id, Vector3 point, bool burning)
         {
             MagicVisuals.BurnVines(id, point, burning);
+        }
+
+        [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server)]
+        private void MarkRpc(NetworkObjectReference target, float height, float seconds)
+        {
+            if (_identity.IsLocalHuman && target.TryGet(out NetworkObject marked))
+            {
+                MagicVisuals.Mark(marked.transform, height, seconds);
+            }
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        private void AegisRpc(float seconds)
+        {
+            MagicVisuals.Aegis(transform, SpellBook.Get(God.Athena).Color, seconds);
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        private void WarCryRpc(float seconds, float radius)
+        {
+            MagicVisuals.Aura(transform, SpellBook.Get(God.Ares).Color, seconds, radius);
+            SurvivalGame.World.SynthSounds.PlayAt(SurvivalGame.World.SynthSounds.Horn, transform.position, 0.5f);
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        private void WaveRpc(Vector3 origin, Vector3 direction, float range)
+        {
+            MagicVisuals.Wave(origin, direction, range, SpellBook.WaveArc, SpellBook.Get(God.Poseidon).Color);
+            SurvivalGame.World.SynthSounds.PlayAt(SurvivalGame.World.SynthSounds.Splash, origin, 0.8f);
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        private void SoakRpc(NetworkObjectReference target, float seconds)
+        {
+            if (target.TryGet(out NetworkObject soaked))
+            {
+                MagicVisuals.Soak(soaked.transform, seconds);
+            }
         }
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]

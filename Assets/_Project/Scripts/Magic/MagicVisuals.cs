@@ -148,7 +148,8 @@ namespace SurvivalGame.Magic
 
             beam.Until = Time.time + 0.3f;
             bool lightning = god == God.Zeus;
-            int points = lightning ? 9 : 2;
+            bool drain = god == God.Hades;
+            int points = lightning ? 9 : drain ? 14 : 2;
             beam.Line.positionCount = points;
             for (int i = 0; i < points; i++)
             {
@@ -157,11 +158,22 @@ namespace SurvivalGame.Magic
                 {
                     p += UnityEngine.Random.insideUnitSphere * 0.25f;
                 }
+                else if (drain && i > 0 && i < points - 1)
+                {
+                    // A writhing ribbon of souls drawn back toward the caster.
+                    float wave = Mathf.Sin(i * 1.3f - Time.time * 14f) * 0.22f;
+                    p += Vector3.up * wave + Vector3.Cross(to - from, Vector3.up).normalized * (wave * 0.6f);
+                }
 
                 beam.Line.SetPosition(i, p);
             }
 
-            if (!lightning)
+            if (drain)
+            {
+                beam.Line.startWidth = 0.28f;
+                beam.Line.endWidth = 0.12f;
+            }
+            else if (!lightning)
             {
                 // A cone of flame: thin at the hand, wide at the far end, flickering.
                 float flicker = 0.85f + UnityEngine.Random.value * 0.3f;
@@ -283,6 +295,276 @@ namespace SurvivalGame.Magic
             if (burning)
             {
                 Burst(point + Vector3.up, SpellBook.Get(God.Hephaestus).Color, 3f);
+            }
+        }
+
+        // ---------- See-through and glassy shapes ----------
+
+        private static Material _seeThrough;
+
+        private static Material Glass(Color color)
+        {
+            Material material = new Material(Shader.Find("Sprites/Default")) { color = color };
+            return material;
+        }
+
+        private static GameObject GlassShape(PrimitiveType type, Color color, Vector3 position, Vector3 scale)
+        {
+            GameObject shape = GameObject.CreatePrimitive(type);
+            UnityEngine.Object.Destroy(shape.GetComponent<Collider>());
+            shape.transform.position = position;
+            shape.transform.localScale = scale;
+            Renderer renderer = shape.GetComponent<Renderer>();
+            renderer.sharedMaterial = Glass(color);
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return shape;
+        }
+
+        // ---------- Artemis: the mark (caster only) ----------
+
+        /// <summary>A silver outline round a marked target, drawn through walls, for this screen only.</summary>
+        public static void Mark(Transform target, float height, float seconds)
+        {
+            if (target == null)
+            {
+                return;
+            }
+
+            if (_seeThrough == null)
+            {
+                Shader shader = Shader.Find("KLEOS/See Through");
+                _seeThrough = new Material(shader != null ? shader : Shader.Find("Sprites/Default"));
+                _seeThrough.color = new Color(0.8f, 0.9f, 1f, 0.75f);
+            }
+
+            GameObject shape = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            UnityEngine.Object.Destroy(shape.GetComponent<Collider>());
+            Renderer renderer = shape.GetComponent<Renderer>();
+            renderer.sharedMaterial = _seeThrough;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            float h = Mathf.Max(0.8f, height);
+            shape.transform.localScale = new Vector3(h * 0.42f, h * 0.5f, h * 0.42f);
+            Effect effect = Add(shape, seconds, e =>
+            {
+                if (e.Follow == null)
+                {
+                    return false;
+                }
+
+                e.Object.transform.position = e.Follow.position + Vector3.up * (e.Size * 0.5f);
+                bool blink = e.Until - Time.time < 1.2f && Mathf.Repeat(Time.time * 4f, 1f) < 0.4f;
+                e.Object.SetActive(!blink);
+                return Time.time < e.Until;
+            });
+            effect.Follow = target;
+            effect.Size = h;
+        }
+
+        // ---------- Athena: the shield ----------
+
+        public static void Aegis(Transform holder, Color color, float seconds)
+        {
+            if (holder == null)
+            {
+                return;
+            }
+
+            Color glass = new Color(color.r, color.g, color.b, 0.35f);
+            GameObject shield = GlassShape(PrimitiveType.Cylinder, glass, holder.position, new Vector3(1.9f, 0.03f, 1.9f));
+            GameObject rim = GlassShape(PrimitiveType.Cylinder, new Color(color.r, color.g, color.b, 0.8f), holder.position,
+                new Vector3(0.5f, 0.05f, 0.5f));
+            rim.transform.SetParent(shield.transform, true);
+            Effect effect = Add(shield, seconds, e =>
+            {
+                if (e.Follow == null)
+                {
+                    return false;
+                }
+
+                // Stands upright 0.8 m in front of the body, facing out.
+                Transform body = e.Follow;
+                e.Object.transform.position = body.position + Vector3.up * 1.1f + body.forward * 0.8f;
+                e.Object.transform.rotation = Quaternion.LookRotation(body.forward) * Quaternion.Euler(90f, 0f, 0f);
+                float grow = Mathf.Clamp01((Time.time - e.Born) / 0.15f);
+                float fade = Mathf.Clamp01((e.Until - Time.time) / 0.3f);
+                e.Object.transform.localScale = new Vector3(1.9f, 0.03f, 1.9f) * Mathf.Min(grow, fade);
+                return Time.time < e.Until;
+            });
+            effect.Follow = holder;
+        }
+
+        /// <summary>A flash on the shield where something was stopped.</summary>
+        public static void AegisBlock(Vector3 point, Color color)
+        {
+            Burst(point, color, 0.9f);
+        }
+
+        // ---------- Ares: the war cry aura ----------
+
+        public static void Aura(Transform holder, Color color, float seconds, float shoutRadius)
+        {
+            if (holder == null)
+            {
+                return;
+            }
+
+            // The shout: a red ring that rushes out.
+            GameObject ring = GlassShape(PrimitiveType.Cylinder, new Color(color.r, color.g, color.b, 0.45f),
+                holder.position + Vector3.up * 0.1f, new Vector3(0.5f, 0.02f, 0.5f));
+            Effect shout = Add(ring, 0.45f, e =>
+            {
+                float t = (Time.time - e.Born) / 0.45f;
+                float size = Mathf.Lerp(0.5f, e.Size * 2f, t);
+                e.Object.transform.localScale = new Vector3(size, 0.02f, size);
+                return t < 1f;
+            });
+            shout.Size = shoutRadius;
+
+            // The fury: a flickering red glow round the body while it lasts.
+            GameObject glow = GlassShape(PrimitiveType.Sphere, new Color(color.r, color.g, color.b, 0.22f), holder.position,
+                new Vector3(1.3f, 2.1f, 1.3f));
+            Effect effect = Add(glow, seconds, e =>
+            {
+                if (e.Follow == null)
+                {
+                    return false;
+                }
+
+                e.Object.transform.position = e.Follow.position + Vector3.up * 0.95f;
+                float pulse = 1f + 0.06f * Mathf.Sin(Time.time * 18f);
+                e.Object.transform.localScale = new Vector3(1.3f, 2.1f, 1.3f) * pulse;
+                return Time.time < e.Until;
+            });
+            effect.Follow = holder;
+        }
+
+        // ---------- Poseidon: the wave and soaked targets ----------
+
+        public static void Wave(Vector3 origin, Vector3 direction, float range, float arc, Color color)
+        {
+            direction.y = 0f;
+            direction = direction.sqrMagnitude > 0.001f ? direction.normalized : Vector3.forward;
+            GameObject wave = new GameObject("Tidal Wave");
+            wave.transform.position = origin;
+            wave.transform.rotation = Quaternion.LookRotation(direction);
+            int pieces = 9;
+            for (int i = 0; i < pieces; i++)
+            {
+                float angle = Mathf.Lerp(-arc, arc, i / (float)(pieces - 1));
+                GameObject crest = GlassShape(PrimitiveType.Cube, new Color(color.r, color.g, color.b, 0.55f), origin,
+                    new Vector3(1.4f, 1.6f, 0.5f));
+                crest.transform.SetParent(wave.transform, false);
+                crest.transform.localRotation = Quaternion.Euler(0f, angle, 0f);
+                crest.name = angle.ToString("0");
+            }
+
+            Effect effect = Add(wave, 0.7f, e =>
+            {
+                float t = (Time.time - e.Born) / 0.7f;
+                float distance = Mathf.Lerp(1f, e.Size, t);
+                float height = Mathf.Sin(Mathf.Clamp01(t) * Mathf.PI) * 2.2f + 0.3f;
+                foreach (Transform crest in e.Object.transform)
+                {
+                    crest.localPosition = crest.localRotation * Vector3.forward * distance + Vector3.up * (height * 0.5f);
+                    crest.localScale = new Vector3(distance * 0.32f, height, 0.5f);
+                }
+
+                return t < 1f;
+            });
+            effect.Size = range;
+        }
+
+        public static void Soak(Transform target, float seconds)
+        {
+            if (target == null)
+            {
+                return;
+            }
+
+            GameObject drops = GlassShape(PrimitiveType.Sphere, new Color(0.3f, 0.6f, 1f, 0.25f), target.position,
+                new Vector3(1.1f, 1.9f, 1.1f));
+            Effect effect = Add(drops, seconds, e =>
+            {
+                if (e.Follow == null)
+                {
+                    return false;
+                }
+
+                e.Object.transform.position = e.Follow.position + Vector3.up * 0.95f;
+                return Time.time < e.Until;
+            });
+            effect.Follow = target;
+        }
+
+        // ---------- Challenges: shafts of light, the risen sigil ----------
+
+        /// <summary>A tall shaft of light standing on a point (signals: sunbeam, moonbeam). Seen from far away.</summary>
+        public static void Pillar(Vector3 point, Color color, float height, float width, float seconds)
+        {
+            GameObject pillar = GlassShape(PrimitiveType.Cylinder, new Color(color.r, color.g, color.b, 0.4f),
+                point + Vector3.up * (height * 0.5f), new Vector3(width, height * 0.5f, width));
+            GameObject core = GlassShape(PrimitiveType.Cylinder, new Color(1f, 1f, 1f, 0.55f),
+                point + Vector3.up * (height * 0.5f), new Vector3(width * 0.35f, height * 0.5f, width * 0.35f));
+            core.transform.SetParent(pillar.transform, true);
+            Effect effect = Add(pillar, seconds, e =>
+            {
+                float grow = Mathf.Clamp01((Time.time - e.Born) / 0.6f);
+                float fade = Mathf.Clamp01((e.Until - Time.time) / 2f);
+                float width = e.Size * (1f + 0.08f * Mathf.Sin(Time.time * 5f)) * Mathf.Min(grow, fade);
+                e.Object.transform.localScale = new Vector3(width, e.Object.transform.localScale.y, width);
+                return Time.time < e.Until;
+            });
+            effect.Size = width;
+        }
+
+        /// <summary>A beam of light between two points (Apollo's mirrors), refreshed while it lasts.</summary>
+        public static void Ray(int key, Vector3 from, Vector3 to, Color color, float width)
+        {
+            key = 900000 + key;
+            if (!Beams.TryGetValue(key, out Effect ray) || ray.Object == null)
+            {
+                LineRenderer line = NewLine(color, width);
+                ray = Add(line.gameObject, 0.3f, e => Time.time < e.Until);
+                ray.Line = line;
+                Beams[key] = ray;
+            }
+
+            ray.Until = Time.time + 0.35f;
+            ray.Line.positionCount = 2;
+            ray.Line.SetPosition(0, from);
+            ray.Line.SetPosition(1, to);
+        }
+
+        /// <summary>A sigil rising from an altar in light: the reveal when a challenge is won.</summary>
+        public static void RisingSigil(Vector3 point, Color color, float seconds)
+        {
+            GameObject root = new GameObject("Rising Sigil");
+            root.transform.position = point;
+            GameObject stone = Shape(PrimitiveType.Cube, new Color(0.3f, 0.3f, 0.32f), point, new Vector3(0.34f, 0.44f, 0.07f));
+            stone.transform.SetParent(root.transform, true);
+            GameObject rune = Shape(PrimitiveType.Cube, color, point + Vector3.forward * 0.04f, new Vector3(0.08f, 0.32f, 0.02f));
+            rune.transform.SetParent(root.transform, true);
+            GameObject shaft = GlassShape(PrimitiveType.Cylinder, new Color(color.r, color.g, color.b, 0.35f), point + Vector3.up * 3f,
+                new Vector3(0.9f, 3f, 0.9f));
+            shaft.transform.SetParent(root.transform, true);
+            Effect effect = Add(root, seconds, e =>
+            {
+                float t = Mathf.Clamp01((Time.time - e.Born) / e.Size);
+                float rise = Mathf.SmoothStep(0f, 1.6f, t);
+                Transform tr = e.Object.transform;
+                tr.GetChild(0).position = e.Velocity + Vector3.up * rise;
+                tr.GetChild(1).position = e.Velocity + Vector3.up * rise + tr.GetChild(0).forward * 0.04f;
+                tr.GetChild(0).rotation = Quaternion.Euler(0f, Time.time * 140f, 0f);
+                tr.GetChild(1).rotation = tr.GetChild(0).rotation;
+                float width = 0.9f * (1f - t * 0.6f);
+                tr.GetChild(2).localScale = new Vector3(width, 3f, width);
+                return Time.time < e.Until;
+            });
+            effect.Velocity = point;
+            effect.Size = seconds;
+            for (int i = 0; i < 3; i++)
+            {
+                Burst(point + Vector3.up * (0.4f * i), color, 1.2f + i * 0.4f);
             }
         }
 

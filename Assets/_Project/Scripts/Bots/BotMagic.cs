@@ -126,10 +126,22 @@ namespace SurvivalGame.Bots
                 return;
             }
 
+            // Close-range tacticals: the wave, the war cry, the shield.
+            if (TryTactical(God.Poseidon, distance < 10f) || TryTactical(God.Ares, distance < 5f) ||
+                TryTactical(God.Athena, distance < 3.5f))
+            {
+                return;
+            }
+
             int zeus = _magic.FindSlot(God.Zeus);
+            int hades = _magic.FindSlot(God.Hades);
             if (hephaestus >= 0 && distance < 9f && _magic.Ichor > 10f)
             {
                 Hold(hephaestus);
+            }
+            else if (hades >= 0 && distance < 13f && _magic.Ichor > 10f)
+            {
+                Hold(hades);
             }
             else if (zeus >= 0 && distance < 28f && _magic.Ichor > 10f)
             {
@@ -138,12 +150,24 @@ namespace SurvivalGame.Bots
             else
             {
                 Stop();
-                int apollo = _magic.FindSlot(God.Apollo);
-                if (apollo >= 0 && distance > 4f && distance < 60f && _magic.Ichor >= 16f && _magic.GetCooldownLeft(apollo) <= 0f)
+                if (distance > 4f && distance < 60f && !TryTactical(God.Artemis, distance > 6f))
                 {
-                    Cast(apollo);
+                    TryTactical(God.Apollo, true);
                 }
             }
+        }
+
+        // Casts a tap spell if it is equipped, affordable, off cooldown and `when` holds.
+        private bool TryTactical(God god, bool when)
+        {
+            int slot = _magic.FindSlot(god);
+            if (!when || slot < 0 || _magic.Ichor < SpellBook.Get(god).Cost || _magic.GetCooldownLeft(slot) > 0f)
+            {
+                return false;
+            }
+
+            Cast(slot);
+            return true;
         }
 
         private void Cast(int slot)

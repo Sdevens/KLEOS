@@ -501,11 +501,24 @@ namespace SurvivalGame.DevTools
                 magic.ServerFillIchor();
             }
 
-            GUILayout.Label("Give and equip a sigil:");
+            GUILayout.Label("Give and equip a sigil (the last four are passives):");
             GUILayout.BeginHorizontal();
+            int shown = 0;
             foreach (ItemDefinition item in _player.Inventory.Database.Items)
             {
-                if (item != null && item.IsSigil && GUILayout.Button(item.God.ToString()))
+                if (item == null || !item.IsSigil)
+                {
+                    continue;
+                }
+
+                if (shown > 0 && shown % 5 == 0)
+                {
+                    GUILayout.EndHorizontal();
+                    GUILayout.BeginHorizontal();
+                }
+
+                shown++;
+                if (GUILayout.Button(item.God.ToString()))
                 {
                     _player.Inventory.Add(item, 1);
                     magic.ServerEquip(item);
@@ -513,10 +526,6 @@ namespace SurvivalGame.DevTools
             }
 
             GUILayout.EndHorizontal();
-            if (GUILayout.Button("Put the Zeus sigil on a temple altar in the City"))
-            {
-                SurvivalGame.Magic.SigilPlacer.PlaceUnique(SurvivalGame.Magic.God.Zeus);
-            }
         }
 
         private void GoToMerchant(TrialManager trials)

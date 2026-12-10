@@ -1,32 +1,41 @@
 using System.Collections.Generic;
-using SurvivalGame.AI;
 using SurvivalGame.Inventory;
+using SurvivalGame.Loot;
 using SurvivalGame.Player;
+using SurvivalGame.World;
 using Unity.Netcode;
 using UnityEngine;
-using UnityEngine.SceneManagement;
+using UnityEngine.AI;
 
 namespace SurvivalGame.Magic
 {
     /// <summary>
-    /// Host only: leaves sigils lying in the world. At the start of Trial 1 a few Common sigils are scattered over the
-    /// open ground (chests also roll them); at the start of Trial 2 the one Unique sigil (Zeus) is left on a god's
-    /// altar in one of the city's temples. Only the host calls this.
+    /// Host only: puts sigils into the world. Spell sigils are earned at the god challenges (<see cref="GodChallenge"/>
+    /// calls <see cref="Give"/>) or bought from merchants; nothing is scattered at random any more. The passive
+    /// blessings (Heracles, Atalanta, Asclepius, Hecate) wait in the hidden grottos and at landmarks: at the start of
+    /// Trial 1 a few lie in grottos and at sights in the open sections, and at the start of Trial 2 a few more at the
+    /// city's districts.
     /// </summary>
     public static class SigilPlacer
     {
-        private static bool _uniquePlaced;
+        private static readonly God[] Passives = { God.Heracles, God.Atalanta, God.Asclepius, God.Hecate };
+
+        // Passive sigils left in the Outskirts at Trial 1: at least this many, or one per character.
+        private const int OutskirtsMinimum = 4;
+        private const int CityCount = 2;
+
+        private static int _passiveTurn;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
-            _uniquePlaced = false;
+            _passiveTurn = 0;
         }
 
-        /// <summary>A new round: the Unique may be placed again.</summary>
+        /// <summary>A new round.</summary>
         public static void Reset()
         {
-            _uniquePlaced = false;
+            _passiveTurn = Random.Range(0, Passives.Length);
         }
 
         public static void OnTrialStart(int trial)
@@ -38,11 +47,11 @@ namespace SurvivalGame.Magic
 
             if (trial == 1)
             {
-                ScatterCommons();
+                PlacePassives(Mathf.Max(OutskirtsMinimum, PlayerIdentity.All.Count), LandmarkKind.Secret, LandmarkKind.Sight);
             }
-            else if (trial == 2 && !_uniquePlaced)
+            else if (trial == 2)
             {
-                PlaceUnique(God.Zeus);
+                PlacePassives(CityCount, LandmarkKind.District, LandmarkKind.District);
             }
         }
 
@@ -64,115 +73,98 @@ namespace SurvivalGame.Magic
             return false;
         }
 
-        private static void ScatterCommons()
+        /// <summary>The sigil item of a god, or null.</summary>
+        public static ItemDefinition FindSigil(God god)
         {
-            if (!TryGetContext(out ItemPickup prefab, out ItemDatabase database))
+            if (!TryGetContext(out _, out ItemDatabase database))
             {
-                return;
+                return null;
             }
 
-            List<ItemDefinition> commons = new List<ItemDefinition>();
-            foreach (ItemDefinition item in database.Items)
-            {
-                if (item != null && item.IsSigil && item.SigilClass == SigilClass.Common)
-                {
-                    commons.Add(item);
-                }
-            }
-
-            List<SpawnZone> zones = new List<SpawnZone>();
-            foreach (SpawnZone zone in SpawnZone.All)
-            {
-                if (zone != null && zone.IsOpen)
-                {
-                    zones.Add(zone);
-                }
-            }
-
-            if (commons.Count == 0 || zones.Count == 0)
-            {
-                return;
-            }
-
-            int count = Mathf.Max(6, PlayerIdentity.All.Count * 2);
-            for (int i = 0; i < count; i++)
-            {
-                SpawnZone zone = zones[Random.Range(0, zones.Count)];
-                if (zone.TryRandomPoint(out Vector3 point))
-                {
-                    ItemDefinition item = commons[i % commons.Count];
-                    ItemPickup.Place(prefab, new ItemStack(database.GetId(item), 1), point + Vector3.up * 0.3f, false);
-                }
-            }
-        }
-
-        /// <summary>Host only: leaves the Unique sigil of a god on a temple altar in the city (or a random open spot).</summary>
-        public static bool PlaceUnique(God god)
-        {
-            if (!TryGetContext(out ItemPickup prefab, out ItemDatabase database))
-            {
-                return false;
-            }
-
-            ItemDefinition sigil = null;
             foreach (ItemDefinition item in database.Items)
             {
                 if (item != null && item.IsSigil && item.God == god)
                 {
-                    sigil = item;
+                    return item;
                 }
             }
 
-            if (sigil == null)
+            return null;
+        }
+
+        /// <summary>Host only: leaves a god's sigil lying at a point (a challenge's reward). False if it is unknown.</summary>
+        public static bool Give(God god, Vector3 point)
+        {
+            ItemDefinition sigil = FindSigil(god);
+            if (sigil == null || !TryGetContext(out ItemPickup prefab, out ItemDatabase database))
             {
                 return false;
             }
 
-            Vector3 point = FindAltar();
             ItemPickup.Place(prefab, new ItemStack(database.GetId(sigil), 1), point, false);
-            _uniquePlaced = true;
             return true;
         }
 
-        // The base of a temple statue: a notable place that is easy to find once you know to look.
-        private static Vector3 FindAltar()
+        // Grottos (by their chest, deep inside) first, then the other kind of landmark; open sections only.
+        private static void PlacePassives(int count, LandmarkKind first, LandmarkKind second)
         {
-            List<Transform> altars = new List<Transform>();
-            for (int i = 0; i < SceneManager.sceneCount; i++)
+            List<Vector3> spots = new List<Vector3>();
+            List<Vector3> extra = new List<Vector3>();
+            foreach (Landmark landmark in Landmark.All)
             {
-                Scene scene = SceneManager.GetSceneAt(i);
-                if (!scene.isLoaded || scene.name != "City")
+                if (landmark == null || (landmark.Kind != first && landmark.Kind != second) ||
+                    !MapSections.IsOpen(landmark.transform.position) || !TryFindSpot(landmark, out Vector3 spot))
                 {
                     continue;
                 }
 
-                foreach (GameObject root in scene.GetRootGameObjects())
+                (landmark.Kind == first ? spots : extra).Add(spot);
+            }
+
+            Shuffle(spots);
+            Shuffle(extra);
+            spots.AddRange(extra);
+            for (int i = 0; i < count && i < spots.Count; i++)
+            {
+                God god = Passives[_passiveTurn % Passives.Length];
+                _passiveTurn++;
+                Give(god, spots[i] + Vector3.up * 0.3f);
+            }
+        }
+
+        private static bool TryFindSpot(Landmark landmark, out Vector3 spot)
+        {
+            // A grotto keeps its treasure beside its chest.
+            if (landmark.Kind == LandmarkKind.Secret)
+            {
+                foreach (LootChest chest in LootChest.All)
                 {
-                    foreach (Transform child in root.GetComponentsInChildren<Transform>(true))
+                    if (chest != null && landmark.Contains(chest.transform.position) &&
+                        NavMesh.SamplePosition(chest.transform.position + chest.transform.forward * 1.2f, out NavMeshHit near, 3f, NavMesh.AllAreas))
                     {
-                        if (child.name == "Statue Base")
-                        {
-                            altars.Add(child);
-                        }
+                        spot = near.position;
+                        return true;
                     }
                 }
             }
 
-            if (altars.Count > 0)
+            if (NavMesh.SamplePosition(landmark.transform.position, out NavMeshHit hit, 14f, NavMesh.AllAreas))
             {
-                Transform altar = altars[Random.Range(0, altars.Count)];
-                return altar.position + altar.right * 1.15f + Vector3.up * (altar.lossyScale.y * 0.5f + 0.6f);
+                spot = hit.position;
+                return true;
             }
 
-            foreach (SpawnZone zone in SpawnZone.All)
-            {
-                if (zone != null && zone.IsOpen && zone.TryRandomPoint(out Vector3 point))
-                {
-                    return point + Vector3.up * 0.3f;
-                }
-            }
+            spot = Vector3.zero;
+            return false;
+        }
 
-            return Vector3.up;
+        private static void Shuffle(List<Vector3> list)
+        {
+            for (int i = list.Count - 1; i > 0; i--)
+            {
+                int j = Random.Range(0, i + 1);
+                (list[i], list[j]) = (list[j], list[i]);
+            }
         }
     }
 }

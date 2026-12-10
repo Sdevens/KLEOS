@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d43de3124102564e98a5e4fcb496c14, type: 3}
+  m_Name: SigilAsclepius
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Inventory.ItemDefinition
+  _displayName: Sigil of Asclepius
+  _description: 'A carved stone sigil of Asclepius. Passive, while equipped: you heal 1.5 health a second.
+
+
+    A passive blessing: put it in a spell slot and it works on its own (R skips it).
+
+    Common.'
+  _color: {r: 1, g: 0.45, b: 0.6, a: 1}
+  _icon: {fileID: -39581756983181195, guid: e462832ab53a0b643be6643424e15d23, type: 3}
+  _model: {fileID: 5651757243542253187, guid: a7ef3e9f7fcad224f89216c0e9ea23fe, type: 3}
+  _type: 5
+  _maxStack: 1
+  _weaponType: 0
+  _meleeWeapon: {fileID: 0}
+  _armorSlot: 0
+  _damageReduction: 0
+  _wornShape: []
+  _sharpenedVersion: {fileID: 0}
+  _damageMultiplier: 1
+  _god: 13
+  _sigilClass: 0
+  _healAmount: 0
+  _healDuration: 3

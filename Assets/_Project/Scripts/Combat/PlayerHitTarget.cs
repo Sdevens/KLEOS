@@ -41,6 +41,7 @@ namespace SurvivalGame.Combat
         private Health _health;
         private HitFlash _flash;
         private PlayerInventory _inventory;
+        private IHitModifier _modifier;
         private float _protectedUntil = float.NegativeInfinity;
 
         /// <summary>Raised on every computer when this player is hit, blocks or parries.</summary>
@@ -73,6 +74,7 @@ namespace SurvivalGame.Combat
             _health = GetComponent<Health>();
             _flash = GetComponent<HitFlash>();
             _inventory = GetComponent<PlayerInventory>();
+            _modifier = GetComponent<IHitModifier>();
         }
 
         /// <summary>
@@ -92,9 +94,17 @@ namespace SurvivalGame.Combat
                 return HitOutcome.Ignored;
             }
 
+            // A spell on the victim (a shield in front) may stop the hit or soften it.
+            float share = 1f;
+            if (_modifier != null && _modifier.TryStopHit(hit, out share))
+            {
+                return HitOutcome.Blocked;
+            }
+
             if (hit.IsMagic)
             {
-                return ReceiveMagic(hit, out damageDealt);
+                HitOutcome magic = ReceiveMagic(hit, share, out damageDealt);
+                return magic;
             }
 
             HitOutcome outcome = ResolveDefense(hit);
@@ -107,7 +117,7 @@ namespace SurvivalGame.Combat
             float taken = outcome == HitOutcome.Blocked ? 1f - _combat.Weapon.BlockReduction : 1f;
 
             // Worn armor takes a share off whatever damage is left, whether it came from a player, a mob or an arrow.
-            damageDealt = hit.Damage * taken * (1f - _inventory.ArmorReduction);
+            damageDealt = hit.Damage * taken * share * (1f - _inventory.ArmorReduction);
             _health.ApplyDamage(damageDealt);
             PushRpc(hit.Direction * (hit.Knockback * taken));
 
@@ -125,12 +135,17 @@ namespace SurvivalGame.Combat
         }
 
         // A weapon block only covers part of a spell; there is no parry and no stamina cost.
-        private HitOutcome ReceiveMagic(in HitInfo hit, out float damageDealt)
+        private HitOutcome ReceiveMagic(in HitInfo hit, float share, out float damageDealt)
         {
             bool blocked = IsBlocking(hit);
             float taken = blocked ? 1f - _combat.Weapon.BlockReduction * MagicBlockShare : 1f;
-            damageDealt = hit.Damage * taken * (1f - _inventory.ArmorReduction);
+            damageDealt = hit.Damage * taken * share * (1f - _inventory.ArmorReduction);
             _health.ApplyDamage(damageDealt);
+            if (hit.Knockback > 0f)
+            {
+                PushRpc(hit.Direction * hit.Knockback);
+            }
+
             if (hit.Reaction != HitReaction.None)
             {
                 _combat.React(blocked ? hit.Reaction.Reduced() : hit.Reaction);

@@ -79,6 +79,16 @@ namespace SurvivalGame.Economy
             new Line("SigilHermes", 70, 1, 0.5f, 0.5f),
             new Line("SigilDemeter", 85, 1, 0.5f, 0.5f),
             new Line("SigilZeus", 400, 1, 0f, 0f),
+            new Line("SigilArtemis", 85, 1, 0.5f, 0.5f),
+            new Line("SigilAthena", 80, 1, 0.5f, 0.5f),
+            // Earned at challenges, grottos and landmarks only; listed so they sell for a fair price.
+            new Line("SigilAres", 180, 1, 0f, 0f),
+            new Line("SigilPoseidon", 400, 1, 0f, 0f),
+            new Line("SigilHades", 400, 1, 0f, 0f),
+            new Line("SigilHeracles", 110, 1, 0f, 0f),
+            new Line("SigilAtalanta", 110, 1, 0f, 0f),
+            new Line("SigilAsclepius", 110, 1, 0f, 0f),
+            new Line("SigilHecate", 110, 1, 0f, 0f),
             new Line("BlessingOfFavor", 120, 1, 0.9f, 1f),
         };
 

@@ -8,9 +8,10 @@ namespace SurvivalGame.Combat
     public readonly struct HitInfo
     {
         public HitInfo(float damage, Vector3 direction, float knockback, bool breaksBlock, float treeDamage = 0f,
-            HitReaction reaction = HitReaction.None, bool isMagic = false, float guardDamage = 0f)
+            HitReaction reaction = HitReaction.None, bool isMagic = false, float guardDamage = 0f, bool isRanged = false)
         {
             IsMagic = isMagic;
+            IsRanged = isRanged;
             GuardDamage = guardDamage;
             Damage = damage;
             Direction = direction;
@@ -39,6 +40,9 @@ namespace SurvivalGame.Combat
 
         /// <summary>Spells: they can be dodged, but never parried, and a weapon block only takes part of them away.</summary>
         public bool IsMagic { get; }
+
+        /// <summary>Arrows and thrown weapons: a shield spell (Athena's Aegis) stops them.</summary>
+        public bool IsRanged { get; }
 
         /// <summary>
         /// Extra stamina a blocker loses to this hit, as a share of their block cost (0.8 = 80% more). Heavy weapons

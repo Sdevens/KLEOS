@@ -79,6 +79,7 @@ namespace SurvivalGame.Combat
         private SwordSweep _sweep;
         private PlayerHotbar _hotbar;
         private IActionLock[] _actionLocks;
+        private IHitModifier _modifier;
         private CombatActionData _current;
         private float _elapsed;
         private float _freezeTimer;
@@ -241,6 +242,7 @@ namespace SurvivalGame.Combat
             _switcher = GetComponent<WeaponSwitcher>();
             _daggerThrow = GetComponent<DaggerThrow>();
             _actionLocks = GetComponents<IActionLock>();
+            _modifier = GetComponent<IHitModifier>();
         }
 
         private void OnEnable()
@@ -443,6 +445,12 @@ namespace SurvivalGame.Combat
         public void React(HitReaction reaction)
         {
             if (!IsServer || _health.IsDead || reaction == HitReaction.None)
+            {
+                return;
+            }
+
+            // A war cry shrugs off flinches and staggers; only a knockdown still lands.
+            if (_modifier != null && _modifier.ResistsReactions && reaction < HitReaction.Knockdown)
             {
                 return;
             }
@@ -960,6 +968,12 @@ namespace SurvivalGame.Combat
                 {
                     damage *= Weapon.BackstabMultiplier;
                 }
+            }
+
+            // Spells and blessings (a war cry, Heracles' strength).
+            if (_modifier != null)
+            {
+                damage *= _modifier.OutgoingWeaponMultiplier;
             }
 
             float guardDamage = CurrentAttack.IsBodyAttack ? 0f : Weapon.GuardDamage;

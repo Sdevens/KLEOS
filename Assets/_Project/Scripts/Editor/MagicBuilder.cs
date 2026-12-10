@@ -33,6 +33,15 @@ namespace SurvivalGame.EditorTools
             new Sigil { God = God.Hermes, Class = SigilClass.Common, Asset = "SigilHermes", Name = "Sigil of Hermes" },
             new Sigil { God = God.Demeter, Class = SigilClass.Common, Asset = "SigilDemeter", Name = "Sigil of Demeter" },
             new Sigil { God = God.Zeus, Class = SigilClass.Unique, Asset = "SigilZeus", Name = "Sigil of Zeus" },
+            new Sigil { God = God.Artemis, Class = SigilClass.Common, Asset = "SigilArtemis", Name = "Sigil of Artemis" },
+            new Sigil { God = God.Athena, Class = SigilClass.Common, Asset = "SigilAthena", Name = "Sigil of Athena" },
+            new Sigil { God = God.Ares, Class = SigilClass.Rare, Asset = "SigilAres", Name = "Sigil of Ares" },
+            new Sigil { God = God.Poseidon, Class = SigilClass.Unique, Asset = "SigilPoseidon", Name = "Sigil of Poseidon" },
+            new Sigil { God = God.Hades, Class = SigilClass.Unique, Asset = "SigilHades", Name = "Sigil of Hades" },
+            new Sigil { God = God.Heracles, Class = SigilClass.Common, Asset = "SigilHeracles", Name = "Sigil of Heracles" },
+            new Sigil { God = God.Atalanta, Class = SigilClass.Common, Asset = "SigilAtalanta", Name = "Sigil of Atalanta" },
+            new Sigil { God = God.Asclepius, Class = SigilClass.Common, Asset = "SigilAsclepius", Name = "Sigil of Asclepius" },
+            new Sigil { God = God.Hecate, Class = SigilClass.Common, Asset = "SigilHecate", Name = "Sigil of Hecate" },
         };
 
         [MenuItem("KLEOS/Build Magic Items")]
@@ -47,7 +56,8 @@ namespace SurvivalGame.EditorTools
             foreach (Sigil sigil in Sigils)
             {
                 SpellBook.Spell spell = SpellBook.Get(sigil.God);
-                string kind = spell.Kind == SpellKind.Beam ? "Hold F to channel a beam." :
+                string kind = spell.Kind == SpellKind.Passive ? "A passive blessing: put it in a spell slot and it works on its own (R skips it)." :
+                    spell.Kind == SpellKind.Beam ? "Hold F to channel a beam." :
                     spell.Kind == SpellKind.Bolt ? "Tap F to fire a bolt." : "Tap F to use it.";
                 string rarity = sigil.Class == SigilClass.Unique ? "Unique: only one exists in a match, and everyone sees who holds it." :
                     sigil.Class == SigilClass.Rare ? "Rare." : "Common.";

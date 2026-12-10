@@ -230,7 +230,7 @@ namespace SurvivalGame.Combat
                 direction = direction.sqrMagnitude > 0.001f ? direction.normalized : transform.forward;
 
                 HitInfo hit = new HitInfo(flight.Weapon.ThrowDamage, direction, _knockback, false, 0f,
-                    flight.Weapon.ThrowReaction);
+                    flight.Weapon.ThrowReaction, false, 0f, true);
                 HitOutcome outcome = target.ReceiveHit(hit, out float damageDealt);
                 if (outcome == HitOutcome.Ignored)
                 {

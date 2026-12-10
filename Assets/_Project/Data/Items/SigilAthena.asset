@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d43de3124102564e98a5e4fcb496c14, type: 3}
+  m_Name: SigilAthena
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Inventory.ItemDefinition
+  _displayName: Sigil of Athena
+  _description: 'A carved stone sigil of Athena. Tap F: for 3 s a shield in front of you stops arrows and spells and halves melee blows.
+
+
+    Tap F to use it.
+
+    Common.'
+  _color: {r: 0.9, g: 0.8, b: 0.45, a: 1}
+  _icon: {fileID: -674387408834074472, guid: 23b775ad3ad4b3f4fa87894d16b5f12b, type: 3}
+  _model: {fileID: 4022530060696247827, guid: 16464c7091cab1c428b2ec963d5028d8, type: 3}
+  _type: 5
+  _maxStack: 1
+  _weaponType: 0
+  _meleeWeapon: {fileID: 0}
+  _armorSlot: 0
+  _damageReduction: 0
+  _wornShape: []
+  _sharpenedVersion: {fileID: 0}
+  _damageMultiplier: 1
+  _god: 7
+  _sigilClass: 0
+  _healAmount: 0
+  _healDuration: 3

@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d43de3124102564e98a5e4fcb496c14, type: 3}
+  m_Name: SigilPoseidon
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Inventory.ItemDefinition
+  _displayName: Sigil of Poseidon
+  _description: 'A carved stone sigil of Poseidon. Tap F: a wave crashes ahead, knocking everyone down and back. Soaked targets take double from lightning; it puts out fire.
+
+
+    Tap F to use it.
+
+    Unique: only one exists in a match, and everyone sees who holds it.'
+  _color: {r: 0.15, g: 0.5, b: 1, a: 1}
+  _icon: {fileID: -3521314014596802397, guid: f07b08cbd34abe2449ac94ed97d82871, type: 3}
+  _model: {fileID: 4562008076369743448, guid: d076920ec5461cf4781483964ff510b9, type: 3}
+  _type: 5
+  _maxStack: 1
+  _weaponType: 0
+  _meleeWeapon: {fileID: 0}
+  _armorSlot: 0
+  _damageReduction: 0
+  _wornShape: []
+  _sharpenedVersion: {fileID: 0}
+  _damageMultiplier: 1
+  _god: 9
+  _sigilClass: 2
+  _healAmount: 0
+  _healDuration: 3

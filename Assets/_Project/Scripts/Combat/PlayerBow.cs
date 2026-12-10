@@ -333,9 +333,14 @@ namespace SurvivalGame.Combat
         {
             bool isHeadshot = point.y >= targetFeet.y + target.GetHeadZoneBottom(_bow.HeadFraction);
             float damage = _shotDamage[shotId] * (isHeadshot ? _bow.HeadshotMultiplier : 1f);
+            SurvivalGame.Combat.IHitModifier modifier = GetComponent<SurvivalGame.Combat.IHitModifier>();
+            if (modifier != null)
+            {
+                damage *= modifier.OutgoingWeaponMultiplier;
+            }
 
             Vector3 flat = new Vector3(direction.x, 0f, direction.z).normalized;
-            HitInfo hit = new HitInfo(damage, flat, _bow.Knockback, false);
+            HitInfo hit = new HitInfo(damage, flat, _bow.Knockback, false, 0f, HitReaction.None, false, 0f, true);
             HitOutcome outcome = target.ReceiveHit(hit, out float damageDealt);
             if (outcome == HitOutcome.Ignored)
             {

@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d43de3124102564e98a5e4fcb496c14, type: 3}
+  m_Name: SigilHecate
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Inventory.ItemDefinition
+  _displayName: Sigil of Hecate
+  _description: 'A carved stone sigil of Hecate. Passive, while equipped: 40 more ichor and it refills 40% faster.
+
+
+    A passive blessing: put it in a spell slot and it works on its own (R skips it).
+
+    Common.'
+  _color: {r: 0.65, g: 0.5, b: 1, a: 1}
+  _icon: {fileID: -1135377928542494865, guid: 8739a327d2e6fbb449439a2504365bd0, type: 3}
+  _model: {fileID: 8292238498255713629, guid: ee8cb29991db4134a929ec00a7378a28, type: 3}
+  _type: 5
+  _maxStack: 1
+  _weaponType: 0
+  _meleeWeapon: {fileID: 0}
+  _armorSlot: 0
+  _damageReduction: 0
+  _wornShape: []
+  _sharpenedVersion: {fileID: 0}
+  _damageMultiplier: 1
+  _god: 14
+  _sigilClass: 0
+  _healAmount: 0
+  _healDuration: 3
