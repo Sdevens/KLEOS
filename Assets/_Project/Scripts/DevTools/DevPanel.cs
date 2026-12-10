@@ -323,6 +323,7 @@ namespace SurvivalGame.DevTools
             }
 
             DrawSectionTools(trials);
+            DrawSoloTools(trials, match);
 
             GUILayout.Label("Tunnels:");
             if (GUILayout.Button("Walk me to the nearest tunnel mouth"))
@@ -354,6 +355,54 @@ namespace SurvivalGame.DevTools
             }
 
             DrawMagicTools();
+        }
+
+        // Solo run: one human, no bots. Start at any trial, and test the Minotaur.
+        private void DrawSoloTools(TrialManager trials, MatchManager match)
+        {
+            GUILayout.Space(6f);
+            GUILayout.Label("SOLO RUN (one person, no bots)");
+            GUILayout.Label($"Solo run now: {(trials.IsSoloRun ? "YES" : "no")}   Trial {SoloDirector.TrialNumber}   " +
+                $"Kills {trials.RunKills}\nMob scale x{SoloDirector.MobCountScale:0.0}  toughness x{SoloDirector.MobToughnessScale:0.00}");
+
+            GUILayout.BeginHorizontal();
+            for (int trial = 1; trial <= 3; trial++)
+            {
+                if (GUILayout.Button($"Solo at Trial {trial}"))
+                {
+                    // Solo means nobody else: take the bots away first.
+                    while (match.Bots.RemoveBot())
+                    {
+                    }
+
+                    trials.DevStartAt(trial);
+                }
+            }
+
+            GUILayout.EndHorizontal();
+
+            MinotaurBoss boss = MinotaurBoss.Active;
+            if (boss == null)
+            {
+                if (GUILayout.Button("Spawn the Minotaur in front of me (fights anywhere)"))
+                {
+                    BossFight.SpawnAt(FindSpotAhead(18f), Quaternion.LookRotation(-_player.transform.forward), true);
+                }
+
+                return;
+            }
+
+            GUILayout.Label($"Minotaur: phase {boss.Phase}  {Mathf.CeilToInt(boss.HealthCurrent)}/{Mathf.CeilToInt(boss.HealthMax)}  " +
+                $"{boss.Action}{(boss.IsOpening ? "  (OPENING)" : string.Empty)}");
+            if (GUILayout.Button("Skip boss phase (to the next one, or kill it)"))
+            {
+                boss.DevSkipPhase();
+            }
+
+            if (GUILayout.Button("Kill the Minotaur"))
+            {
+                boss.GetComponent<Health>().Kill();
+            }
         }
 
         private static readonly string[] SectionChoices = { "Auto", "2", "3", "4", "5", "6", "7", "8" };

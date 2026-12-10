@@ -49,6 +49,10 @@ namespace SurvivalGame.AI
         [Tooltip("It stops turning to follow you this far through the wind-up, so a late sidestep works.")]
         [SerializeField, Range(0f, 1f)] private float _aimLockPoint = 0.7f;
 
+        [Header("Hit and run (Harpy)")]
+        [Tooltip("After a swing it backs away for this long before coming again. 0: it stays and fights.")]
+        [SerializeField, Min(0f)] private float _retreatSeconds;
+
         [Header("Death")]
         [Tooltip("How long the body stays, in seconds.")]
         [SerializeField, Min(0f)] private float _corpseTime = 5f;
@@ -68,11 +72,23 @@ namespace SurvivalGame.AI
         private float _nextThink;
         private float _nextWander;
         private float _nextAttack;
+        private float _retreatUntil;
+        private bool _external;
 
         /// <summary>Raised on every computer when the state changes.</summary>
         public event Action StateChanged;
 
         public MobState State => _state.Value;
+
+        /// <summary>
+        /// Host only: something else (the Minotaur) does the thinking. The brain keeps the state, death and
+        /// corpse handling, and ignores everything else.
+        /// </summary>
+        public bool ExternalControl
+        {
+            get => _external;
+            set => _external = value;
+        }
 
         /// <summary>Host only: who it is chasing or attacking, or null.</summary>
         public HitTarget Target => _target;
@@ -119,6 +135,17 @@ namespace SurvivalGame.AI
                 return;
             }
 
+            if (_external)
+            {
+                MinotaurBoss boss = GetComponent<MinotaurBoss>();
+                if (boss != null)
+                {
+                    boss.OnExternalStagger();
+                }
+
+                return;
+            }
+
             _staggerDuration = duration;
             Enter(MobState.Stagger);
 
@@ -135,6 +162,11 @@ namespace SurvivalGame.AI
         /// <summary>Host only: knockback that fades out.</summary>
         public void Push(Vector3 velocity)
         {
+            if (_external)
+            {
+                return;
+            }
+
             _push = velocity;
         }
 
@@ -148,6 +180,11 @@ namespace SurvivalGame.AI
             if (_health.IsDead)
             {
                 UpdateDead();
+                return;
+            }
+
+            if (_external)
+            {
                 return;
             }
 
@@ -233,6 +270,7 @@ namespace SurvivalGame.AI
 
         private void UpdateChase()
         {
+            bool retreating = Time.time < _retreatUntil;
             if (ShouldThink())
             {
                 Retarget();
@@ -244,7 +282,21 @@ namespace SurvivalGame.AI
                     return;
                 }
 
-                _agent.SetDestination(_target.LatestPosition);
+                if (retreating)
+                {
+                    BackAway();
+                }
+                else
+                {
+                    _agent.SetDestination(_target.LatestPosition);
+                }
+            }
+
+            if (retreating)
+            {
+                _agent.speed = _chaseSpeed;
+                _agent.stoppingDistance = 0f;
+                return;
             }
 
             if (_target == null)
@@ -286,7 +338,21 @@ namespace SurvivalGame.AI
             if (_elapsed >= _melee.Duration)
             {
                 _nextAttack = Time.time + _attackCooldown;
+                _retreatUntil = _retreatSeconds > 0f ? Time.time + _retreatSeconds : 0f;
                 Enter(MobState.Chase);
+            }
+        }
+
+        // Runs away from the target for a moment, a little off to one side.
+        private void BackAway()
+        {
+            Vector3 away = transform.position - _target.LatestPosition;
+            away.y = 0f;
+            away = away.sqrMagnitude > 0.01f ? away.normalized : transform.forward;
+            Vector3 spot = transform.position + away * 10f + Vector3.Cross(Vector3.up, away) * UnityEngine.Random.Range(-5f, 5f);
+            if (NavMesh.SamplePosition(spot, out NavMeshHit hit, 5f, NavMesh.AllAreas))
+            {
+                _agent.SetDestination(hit.position);
             }
         }
 

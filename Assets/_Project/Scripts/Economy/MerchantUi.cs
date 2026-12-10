@@ -20,6 +20,9 @@ namespace SurvivalGame.Economy
         private static readonly Color Gold = new Color(0.9f, 0.7f, 0.2f);
         private static readonly Color Muted = new Color(0.62f, 0.65f, 0.72f);
         private static readonly Color Panel = new Color(0.06f, 0.06f, 0.09f, 0.94f);
+        private static readonly Color BuyAccent = new Color(0.95f, 0.75f, 0.25f);
+        private static readonly Color SellAccent = new Color(0.45f, 0.85f, 0.5f);
+        private static readonly Color Short = new Color(1f, 0.42f, 0.36f);
         private static readonly Color Row = new Color(1f, 1f, 1f, 0.06f);
 
         private static MerchantUi _instance;
@@ -102,7 +105,7 @@ namespace SurvivalGame.Economy
             _inventory.Changed += HandleInventory;
 
             _title.text = tunnel.MarketNumber == 1 ? "BLACK MARKET" : "BLACK MARKET II";
-            _message.text = "Click an item to buy it. Hold Shift to sell a whole stack.";
+            _message.text = "Click an item on the LEFT to buy it. Click one on the RIGHT to sell it (Shift: the whole stack).";
             _message.color = Muted;
             _root.SetActive(true);
             _look.SetMenuOpen(this, true);
@@ -178,7 +181,7 @@ namespace SurvivalGame.Economy
         private void Refresh()
         {
             int credits = _wallet.Credits;
-            _credits.text = $"{credits} credits";
+            _credits.text = $"Your credits: {credits}";
 
             Clear(_buyList);
             List<ShopCatalog.Offer> offers = _tunnel.GetOffers(_inventory.Database);
@@ -217,8 +220,15 @@ namespace SurvivalGame.Economy
         {
             bool affordable = credits >= offer.Price;
             string name = offer.Amount > 1 ? $"{offer.Item.DisplayName}  x{offer.Amount}" : offer.Item.DisplayName;
-            Button button = MakeRow(_buyList, name, offer.Item.Color, $"{offer.Price}",
-                affordable ? Gold : new Color(1f, 0.4f, 0.35f), affordable);
+            string detail = Describe(offer.Item);
+            if (offer.Amount > 1)
+            {
+                detail += $"  -  {Mathf.Max(1, Mathf.RoundToInt(offer.Price / (float)offer.Amount))} each";
+            }
+
+            string priceNote = affordable ? string.Empty : $"need {offer.Price - credits} more";
+            Button button = MakeRow(_buyList, offer.Item, name, detail, $"{offer.Price}", priceNote,
+                BuyAccent, affordable ? Gold : Short, affordable, "BUY");
             if (affordable)
             {
                 button.onClick.AddListener(() => _wallet.RequestBuy(_tunnel, index));
@@ -234,15 +244,45 @@ namespace SurvivalGame.Economy
             }
 
             int each = ShopCatalog.SellPrice(item);
-            string name = (stack.Count > 1 ? $"{item.DisplayName}  x{stack.Count}" : item.DisplayName) +
-                (fromSlot ? "  (loadout)" : string.Empty);
-            Button button = MakeRow(_sellList, name, item.Color, $"+{each}", new Color(0.6f, 0.9f, 0.6f), true);
+            string name = stack.Count > 1 ? $"{item.DisplayName}  x{stack.Count}" : item.DisplayName;
+            string detail = Describe(item) + (fromSlot ? "  -  in your loadout" : string.Empty);
+            string note = stack.Count > 1 ? "each (Shift: all)" : string.Empty;
+            Button button = MakeRow(_sellList, item, name, detail, $"+{each}", note, SellAccent, SellAccent, true, "SELL");
             button.onClick.AddListener(() =>
             {
                 bool all = Keyboard.current != null && Keyboard.current.shiftKey.isPressed;
                 _wallet.RequestSell(_tunnel, fromSlot, index, all ? stack.Count : 1);
             });
             return true;
+        }
+
+        // A short line under the item name: what it is and its main number.
+        private static string Describe(ItemDefinition item)
+        {
+            if (item.IsArmor)
+            {
+                return $"{item.ArmorSlot} armor  -  blocks {Mathf.RoundToInt(item.DamageReduction * 100f)}%";
+            }
+
+            if (item.IsSigil)
+            {
+                return $"{item.God} sigil  -  {item.SigilClass}";
+            }
+
+            if (item.HealAmount > 0f)
+            {
+                return $"Heals {Mathf.RoundToInt(item.HealAmount)}";
+            }
+
+            switch (item.Type)
+            {
+                case ItemType.Weapon:
+                    return item.DamageMultiplier > 1f ? $"{item.WeaponType} weapon  -  sharpened" : $"{item.WeaponType} weapon";
+                case ItemType.Blessing:
+                    return "+1 Favor";
+                default:
+                    return item.Type.ToString();
+            }
         }
 
         private void AddNote(RectTransform list, string text)
@@ -253,33 +293,62 @@ namespace SurvivalGame.Economy
 
         // ---------- Building ----------
 
-        private Button MakeRow(RectTransform parent, string label, Color labelColor, string price, Color priceColor, bool enabled)
+        // One row: icon tile, name and detail on the left; on the right a tag (BUY or SELL), the price and a note.
+        private Button MakeRow(RectTransform parent, ItemDefinition item, string label, string detail, string price,
+            string priceNote, Color accent, Color priceColor, bool enabled, string tag)
         {
             GameObject row = new GameObject("Row", typeof(RectTransform), typeof(Image), typeof(Button), typeof(LayoutElement));
             row.transform.SetParent(parent, false);
             Image background = row.GetComponent<Image>();
-            background.color = enabled ? Row : new Color(1f, 1f, 1f, 0.025f);
-            row.GetComponent<LayoutElement>().preferredHeight = 36f;
+            background.color = enabled ? Row : new Color(1f, 1f, 1f, 0.02f);
+            row.GetComponent<LayoutElement>().preferredHeight = 60f;
             Button button = row.GetComponent<Button>();
             button.targetGraphic = background;
             button.interactable = enabled;
             ColorBlock colors = button.colors;
-            colors.highlightedColor = new Color(1.6f, 1.5f, 1.2f, 1f);
+            colors.highlightedColor = new Color(1.7f, 1.6f, 1.3f, 1f);
             colors.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
             colors.disabledColor = Color.white;
             button.colors = colors;
 
-            Color dim = enabled ? labelColor : labelColor * 0.55f;
-            dim.a = 1f;
-            Text name = MakeText(row.transform, "Name", label, 17, FontStyle.Bold, dim, TextAnchor.MiddleLeft);
-            Stretch(name.rectTransform, 12f, 90f);
-            Text cost = MakeText(row.transform, "Price", price, 18, FontStyle.Bold, priceColor, TextAnchor.MiddleRight);
-            Stretch(cost.rectTransform, 0f, 12f);
-            cost.rectTransform.anchorMin = new Vector2(1f, 0f);
-            cost.rectTransform.anchorMax = new Vector2(1f, 1f);
-            cost.rectTransform.pivot = new Vector2(1f, 0.5f);
-            cost.rectTransform.sizeDelta = new Vector2(80f, 0f);
-            cost.rectTransform.anchoredPosition = new Vector2(-12f, 0f);
+            float fade = enabled ? 1f : 0.45f;
+
+            // Coloured edge: gold for things you buy, green for things you sell.
+            Image edge = MakeImage(row.transform, "Edge", new Color(accent.r, accent.g, accent.b, enabled ? 1f : 0.35f));
+            edge.raycastTarget = false;
+            Place(edge.rectTransform, new Vector2(0f, 0.5f), Vector2.zero, new Vector2(5f, 60f), new Vector2(0f, 0.5f));
+
+            // Icon tile: the item's picture, or its colour with the first letter.
+            Image tile = MakeImage(row.transform, "Icon", new Color(item.Color.r * 0.6f, item.Color.g * 0.6f, item.Color.b * 0.6f, fade));
+            tile.raycastTarget = false;
+            Place(tile.rectTransform, new Vector2(0f, 0.5f), new Vector2(14f, 0f), new Vector2(44f, 44f), new Vector2(0f, 0.5f));
+            if (item.Icon != null)
+            {
+                tile.sprite = item.Icon;
+                tile.color = new Color(1f, 1f, 1f, fade);
+                tile.preserveAspect = true;
+            }
+            else
+            {
+                Text letter = MakeText(tile.transform, "Letter", item.DisplayName.Substring(0, 1), 24, FontStyle.Bold,
+                    new Color(1f, 1f, 1f, fade), TextAnchor.MiddleCenter);
+                Stretch(letter.rectTransform, 0f, 0f);
+            }
+
+            Text name = MakeText(row.transform, "Name", label, 20, FontStyle.Bold, new Color(1f, 1f, 1f, fade), TextAnchor.MiddleLeft);
+            Place(name.rectTransform, new Vector2(0f, 0.5f), new Vector2(70f, 10f), new Vector2(230f, 28f));
+            Text sub = MakeText(row.transform, "Detail", detail, 14, FontStyle.Normal, new Color(Muted.r, Muted.g, Muted.b, fade), TextAnchor.MiddleLeft);
+            Place(sub.rectTransform, new Vector2(0f, 0.5f), new Vector2(70f, -14f), new Vector2(260f, 22f));
+
+            // Right side, in a fixed column so prices line up and compare at a glance.
+            Text cost = MakeText(row.transform, "Price", price, 26, FontStyle.Bold, priceColor, TextAnchor.MiddleRight);
+            Place(cost.rectTransform, new Vector2(1f, 0.5f), new Vector2(-14f, 8f), new Vector2(110f, 34f), new Vector2(1f, 0.5f));
+            Text note = MakeText(row.transform, "Note", priceNote, 13, FontStyle.Bold,
+                enabled ? Muted : Short, TextAnchor.MiddleRight);
+            Place(note.rectTransform, new Vector2(1f, 0.5f), new Vector2(-14f, -16f), new Vector2(140f, 20f), new Vector2(1f, 0.5f));
+            Text chip = MakeText(row.transform, "Tag", tag, 12, FontStyle.Bold,
+                new Color(accent.r, accent.g, accent.b, enabled ? 1f : 0.4f), TextAnchor.MiddleRight);
+            Place(chip.rectTransform, new Vector2(1f, 0.5f), new Vector2(-132f, 8f), new Vector2(50f, 20f), new Vector2(1f, 0.5f));
             return button;
         }
 
@@ -296,7 +365,7 @@ namespace SurvivalGame.Economy
 
             _root = canvasObject;
             Image window = MakeImage(canvasObject.transform, "Window", Panel);
-            window.rectTransform.sizeDelta = new Vector2(1060f, 700f);
+            window.rectTransform.sizeDelta = new Vector2(1180f, 780f);
             Outline outline = window.gameObject.AddComponent<Outline>();
             outline.effectColor = new Color(Gold.r, Gold.g, Gold.b, 0.55f);
             outline.effectDistance = new Vector2(2f, -2f);
@@ -306,10 +375,10 @@ namespace SurvivalGame.Economy
             _credits = MakeText(window.transform, "Credits", "0 credits", 28, FontStyle.Bold, Gold, TextAnchor.MiddleRight);
             Place(_credits.rectTransform, new Vector2(1f, 1f), new Vector2(-30f, -40f), new Vector2(400f, 50f), new Vector2(1f, 0.5f));
 
-            MakeHeader(window.transform, "BUY", -250f);
-            MakeHeader(window.transform, "SELL (pays 40%)", 270f);
-            _buyList = MakeList(window.transform, new Vector2(-270f, -30f), new Vector2(480f, 520f));
-            _sellList = MakeList(window.transform, new Vector2(270f, -30f), new Vector2(480f, 520f));
+            MakePanelHeader(window.transform, "BUY", "spend your credits", -300f, BuyAccent);
+            MakePanelHeader(window.transform, "SELL", "you get 40% of the price", 300f, SellAccent);
+            _buyList = MakeList(window.transform, new Vector2(-300f, -30f), new Vector2(560f, 560f), BuyAccent);
+            _sellList = MakeList(window.transform, new Vector2(300f, -30f), new Vector2(560f, 560f), SellAccent);
 
             _message = MakeText(window.transform, "Message", string.Empty, 18, FontStyle.Bold, Muted, TextAnchor.MiddleCenter);
             Place(_message.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 32f), new Vector2(980f, 30f));
@@ -317,16 +386,18 @@ namespace SurvivalGame.Economy
             Place(hint.rectTransform, new Vector2(1f, 0f), new Vector2(-24f, 12f), new Vector2(300f, 20f), new Vector2(1f, 0.5f));
         }
 
-        private void MakeHeader(Transform parent, string text, float x)
+        // A coloured band over each list: gold BUY on the left, green SELL on the right.
+        private void MakePanelHeader(Transform parent, string title, string subtitle, float x, Color accent)
         {
-            Text label = MakeText(parent, text + " Header", text, 17, FontStyle.Bold, Gold, TextAnchor.MiddleLeft);
-            Place(label.rectTransform, new Vector2(0.5f, 1f), new Vector2(x, -88f), new Vector2(480f, 26f));
-            label.rectTransform.anchoredPosition = new Vector2(x + (x < 0f ? 0f : 0f), -88f);
-            Image line = MakeImage(parent, text + " Line", new Color(Gold.r, Gold.g, Gold.b, 0.35f));
-            Place(line.rectTransform, new Vector2(0.5f, 1f), new Vector2(x, -104f), new Vector2(480f, 2f));
+            Image band = MakeImage(parent, title + " Band", new Color(accent.r * 0.3f, accent.g * 0.3f, accent.b * 0.3f, 0.95f));
+            Place(band.rectTransform, new Vector2(0.5f, 1f), new Vector2(x, -100f), new Vector2(560f, 44f), new Vector2(0.5f, 0.5f));
+            Text label = MakeText(band.transform, "Title", title, 24, FontStyle.Bold, accent, TextAnchor.MiddleLeft);
+            Stretch(label.rectTransform, 16f, 0f);
+            Text sub = MakeText(band.transform, "Subtitle", subtitle, 15, FontStyle.Normal, new Color(1f, 1f, 1f, 0.75f), TextAnchor.MiddleRight);
+            Stretch(sub.rectTransform, 0f, 16f);
         }
 
-        private RectTransform MakeList(Transform parent, Vector2 center, Vector2 size)
+        private RectTransform MakeList(Transform parent, Vector2 center, Vector2 size, Color accent)
         {
             GameObject scroll = new GameObject("Scroll", typeof(RectTransform), typeof(Image), typeof(ScrollRect), typeof(Mask));
             scroll.transform.SetParent(parent, false);
@@ -336,6 +407,9 @@ namespace SurvivalGame.Economy
             RectTransform rect = (RectTransform)scroll.transform;
             rect.sizeDelta = size;
             rect.anchoredPosition = center + new Vector2(0f, -20f);
+            Outline edge = scroll.AddComponent<Outline>();
+            edge.effectColor = new Color(accent.r, accent.g, accent.b, 0.5f);
+            edge.effectDistance = new Vector2(1.5f, -1.5f);
 
             GameObject content = new GameObject("Content", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
             content.transform.SetParent(scroll.transform, false);
@@ -345,7 +419,7 @@ namespace SurvivalGame.Economy
             contentRect.pivot = new Vector2(0.5f, 1f);
             contentRect.anchoredPosition = Vector2.zero;
             VerticalLayoutGroup layout = content.GetComponent<VerticalLayoutGroup>();
-            layout.spacing = 4f;
+            layout.spacing = 5f;
             layout.padding = new RectOffset(4, 4, 4, 4);
             layout.childControlHeight = true;
             layout.childControlWidth = true;

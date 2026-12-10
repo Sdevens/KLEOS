@@ -20,6 +20,8 @@ namespace SurvivalGame.AI
         private HitFlash _flash;
         private MobBrain _brain;
         private MobMelee _melee;
+        private MobShield _shield;
+        private MinotaurBoss _boss;
 
         public override float Radius => _collider.radius;
 
@@ -40,6 +42,8 @@ namespace SurvivalGame.AI
             _flash = GetComponent<HitFlash>();
             _brain = GetComponent<MobBrain>();
             _melee = GetComponent<MobMelee>();
+            _shield = GetComponent<MobShield>();
+            _boss = GetComponent<MinotaurBoss>();
         }
 
         public override HitOutcome ReceiveHit(in HitInfo hit, out float damageDealt)
@@ -51,8 +55,38 @@ namespace SurvivalGame.AI
             }
 
             damageDealt = hit.Damage;
+
+            // The Minotaur: untouchable while it roars, takes more in its openings.
+            if (_boss != null)
+            {
+                if (!_boss.CanBeHurt)
+                {
+                    return HitOutcome.Ignored;
+                }
+
+                damageDealt = _boss.AdjustDamage(damageDealt);
+            }
+
+            // A shield (Hoplite) catches blows from the front.
+            if (_shield != null && _shield.Catches(hit, out float scale, out bool guardBroken))
+            {
+                damageDealt *= scale;
+                _health.ApplyDamage(damageDealt);
+                if (guardBroken)
+                {
+                    _brain.StaggerFromHeavy();
+                    return HitOutcome.Hit;
+                }
+
+                return HitOutcome.Blocked;
+            }
+
             _health.ApplyDamage(damageDealt);
             _brain.Push(hit.Direction * hit.Knockback);
+            if (_boss != null)
+            {
+                _boss.OnHit(hit);
+            }
 
             // Only heavy attacks break blocks, and the same weight staggers a mob.
             if (hit.BreaksBlock || hit.Reaction >= HitReaction.Stagger)

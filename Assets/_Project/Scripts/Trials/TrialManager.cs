@@ -75,6 +75,12 @@ namespace SurvivalGame.Trials
         // The map sections in play this round (a run of neighbours; count 0 = none chosen, the island is open).
         private readonly NetworkVariable<byte> _sectionStart = new NetworkVariable<byte>();
         private readonly NetworkVariable<byte> _sectionCount = new NetworkVariable<byte>();
+        // A solo run (one human, no bots): what the summary screen shows.
+        private readonly NetworkVariable<bool> _soloRun = new NetworkVariable<bool>();
+        private readonly NetworkVariable<ushort> _runKills = new NetworkVariable<ushort>();
+        private readonly NetworkVariable<byte> _runTrial = new NetworkVariable<byte>();
+        private readonly NetworkVariable<float> _runDuration = new NetworkVariable<float>();
+        private float _runStartTime;
         private readonly Dictionary<PlayerIdentity, Tunnel> _entered = new Dictionary<PlayerIdentity, Tunnel>();
         private int _trialStartAlive;
         private int _jumpTo;
@@ -92,6 +98,27 @@ namespace SurvivalGame.Trials
         private bool _handlersAdded;
 
         public static TrialManager Instance { get; private set; }
+
+        /// <summary>This round is a solo run (one human, no bots). Set when the trials begin.</summary>
+        public bool IsSoloRun => _soloRun.Value;
+
+        /// <summary>Solo run: ordinary mobs killed.</summary>
+        public int RunKills => _runKills.Value;
+
+        /// <summary>Solo run: the furthest trial reached (1 to 3).</summary>
+        public int RunTrial => Mathf.Max(1, (int)_runTrial.Value);
+
+        /// <summary>Solo run: seconds from the start to the end.</summary>
+        public float RunDuration => _runDuration.Value;
+
+        /// <summary>Host only: a mob was killed by a player. Counted for the solo summary.</summary>
+        public void ServerCountKill()
+        {
+            if (IsServer && _soloRun.Value && _runKills.Value < ushort.MaxValue)
+            {
+                _runKills.Value++;
+            }
+        }
 
         /// <summary>Raised on every computer when the phase changes.</summary>
         public event Action PhaseChanged;
@@ -168,7 +195,10 @@ namespace SurvivalGame.Trials
                     case TrialPhase.Trial2: return "Trial II: The City\nSurvive";
                     case TrialPhase.Window2: return why1 + "\nThe colosseum opens.\nEnter a tunnel!";
                     case TrialPhase.Transit2: return "The gates are sealed.\nThe arena awaits.";
-                    case TrialPhase.Trial3: return "Trial III: The Colosseum\nLast one standing";
+                    case TrialPhase.Trial3:
+                        return _soloRun.Value && BossFight.Available
+                            ? "Trial III: The Colosseum\nSlay the Minotaur"
+                            : "Trial III: The Colosseum\nLast one standing";
                     default: return string.Empty;
                 }
             }
@@ -230,7 +260,9 @@ namespace SurvivalGame.Trials
                 case TrialPhase.Countdown3:
                     return "Get ready. Fighting starts when the countdown ends.";
                 case TrialPhase.Trial3:
-                    return "Last one standing wins.";
+                    return _soloRun.Value && BossFight.Available
+                        ? "Slay the Minotaur. Watch the warnings on the floor, then block, parry or dodge. Hit it in its openings."
+                        : "Last one standing wins.";
                 default:
                     return string.Empty;
             }
@@ -255,6 +287,16 @@ namespace SurvivalGame.Trials
             if (GetComponent<TrialHud>() == null)
             {
                 gameObject.AddComponent<TrialHud>();
+            }
+
+            if (GetComponent<SurvivalGame.UI.BossHealthBar>() == null)
+            {
+                gameObject.AddComponent<SurvivalGame.UI.BossHealthBar>();
+            }
+
+            if (GetComponent<SurvivalGame.UI.RunSummaryHud>() == null)
+            {
+                gameObject.AddComponent<SurvivalGame.UI.RunSummaryHud>();
             }
 
             if (GetComponent<SectionBarrier>() == null)
@@ -404,6 +446,12 @@ namespace SurvivalGame.Trials
             _soloWon = false;
             _cityReady = false;
             _exitsOpen = false;
+            _soloRun.Value = _match.IsSolo;
+            _runKills.Value = 0;
+            _runTrial.Value = 1;
+            _runDuration.Value = 0f;
+            _runStartTime = Time.time;
+            BossFight.Reset();
             ResetTunnels(TunnelGroup.CityWall, TunnelMode.Loop);
             if (_jumpTo >= 2)
             {
@@ -425,6 +473,11 @@ namespace SurvivalGame.Trials
                 return;
             }
 
+            if (_soloRun.Value)
+            {
+                _runDuration.Value = Time.time - _runStartTime;
+            }
+
             _phase.Value = (byte)TrialPhase.Inactive;
             _phaseEnd.Value = 0.0;
             MobSpawner.Paused = true;
@@ -439,6 +492,15 @@ namespace SurvivalGame.Trials
             else
             {
                 _endAt.Value = 0;
+            }
+
+            if (_soloRun.Value)
+            {
+                int number = phase == TrialPhase.Trial3 ? 3 : phase == TrialPhase.Trial2 ? 2 : phase == TrialPhase.Trial1 ? 1 : 0;
+                if (number > _runTrial.Value)
+                {
+                    _runTrial.Value = (byte)number;
+                }
             }
 
             _entered.Clear();
@@ -521,7 +583,8 @@ namespace SurvivalGame.Trials
 
                     break;
                 case TrialPhase.Trial3:
-                    if (_match.IsSolo && now >= _phaseEnd.Value)
+                    // Solo: beat the Minotaur (or, if there is no boss prefab, last out the clock).
+                    if (_match.IsSolo && (BossFight.Available ? BossFight.IsDefeated : now >= _phaseEnd.Value))
                     {
                         _soloWon = true;
                     }
@@ -748,7 +811,12 @@ namespace SurvivalGame.Trials
 
             SurvivalGame.Magic.PlayerMagic.ServerAddFavorToAll(1);
             SurvivalGame.Magic.SigilPlacer.OnTrialStart(trial == TrialPhase.Trial2 ? 2 : 3);
-            SetPhase(trial, trial == TrialPhase.Trial2 ? _trial2Seconds : _match.IsSolo ? _soloWinSeconds : 0f);
+            bool soloBoss = trial == TrialPhase.Trial3 && _match.IsSolo && BossFight.Available;
+            SetPhase(trial, trial == TrialPhase.Trial2 ? _trial2Seconds : soloBoss ? 0f : _match.IsSolo ? _soloWinSeconds : 0f);
+            if (soloBoss)
+            {
+                BossFight.Begin();
+            }
         }
 
         // ---------- Testing (the developer panel calls these; host only) ----------

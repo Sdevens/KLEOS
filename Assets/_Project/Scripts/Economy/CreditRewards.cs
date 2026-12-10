@@ -17,6 +17,9 @@ namespace SurvivalGame.Economy
         /// <summary>A hostile mob, taken out.</summary>
         public const int MobKill = 15;
 
+        /// <summary>The Minotaur, defeated (paid to everyone still alive).</summary>
+        public const int BossKill = 300;
+
         /// <summary>Opening a chest.</summary>
         public const int Chest = 20;
 
@@ -94,6 +97,10 @@ namespace SurvivalGame.Economy
 
                 bool wasPlayer = !gone && victim is PlayerHitTarget;
                 credits.ServerAdd(wasPlayer ? PlayerKill : MobKill, wasPlayer ? "Kill" : "Mob");
+                if (!wasPlayer && SurvivalGame.Trials.TrialManager.Instance != null)
+                {
+                    SurvivalGame.Trials.TrialManager.Instance.ServerCountKill();
+                }
             }
 
             if (done != null)

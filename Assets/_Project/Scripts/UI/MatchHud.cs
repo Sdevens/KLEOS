@@ -150,7 +150,7 @@ namespace SurvivalGame.UI
 
             bool waiting = match.State == MatchState.Finished && Time.unscaledTime - _stateStart < _resultsDelay;
             // The inventory screen takes the middle of the screen, so the lobby panel hides while it is up.
-            bool isOpen = isBetweenRounds && _wantsPanel && !waiting && !InventoryPanel.IsShown;
+            bool isOpen = isBetweenRounds && _wantsPanel && !waiting && !InventoryPanel.IsShown && !RunSummaryHud.IsShown;
             if (isOpen != _isPanelOpen)
             {
                 _isPanelOpen = isOpen;

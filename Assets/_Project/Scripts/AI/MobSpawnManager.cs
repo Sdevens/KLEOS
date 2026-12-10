@@ -60,8 +60,14 @@ namespace SurvivalGame.AI
         {
             get
             {
+                // A solo run's last trial is the boss alone.
+                if (SoloDirector.BossFightOnly)
+                {
+                    return 0;
+                }
+
                 int players = Mathf.Max(1, PlayerIdentity.All.Count);
-                return Mathf.Max(_minTotal, Mathf.RoundToInt(_mobsPerPlayer * players * _difficulty));
+                return Mathf.Max(_minTotal, Mathf.RoundToInt(_mobsPerPlayer * players * _difficulty * SoloDirector.MobCountScale));
             }
         }
 
@@ -277,8 +283,10 @@ namespace SurvivalGame.AI
                 return;
             }
 
+            // Solo runs swap in the harder kinds and scale toughness with the trial.
+            prefab = SoloDirector.PickMob(prefab);
             slot.Mob = SpawnMob(prefab, slot.Point, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f),
-                slot.Zone.Toughness);
+                slot.Zone.Toughness * SoloDirector.MobToughnessScale);
             slot.Health = slot.Mob.GetComponent<Health>();
             slot.HadMob = true;
             slot.DiedAt = -1f;
