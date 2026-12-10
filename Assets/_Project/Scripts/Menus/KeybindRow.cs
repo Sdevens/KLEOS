@@ -51,6 +51,7 @@ namespace SurvivalGame.Menus
                 ("Crouch", "Player/Crouch", null), ("Auto-run", "Player/AutoSprint", null),
                 ("Interact / pick up", "Player/Interact", null), ("Drop item", "Player/DropItem", null),
                 ("Wood axe", "Player/AxeToggle", null), ("Inventory", "Player/Inventory", null),
+                ("Map", "Player/Map", null), ("Journal", "Player/Journal", null),
                 ("Cast spell", "Player/CastSpell", null), ("Next spell", "Player/CycleSpell", null),
                 ("Slot 1", "Player/Hotbar1", null), ("Slot 2", "Player/Hotbar2", null), ("Slot 3", "Player/Hotbar3", null),
                 ("Slot 4", "Player/Hotbar4", null), ("Slot 5", "Player/Hotbar5", null),

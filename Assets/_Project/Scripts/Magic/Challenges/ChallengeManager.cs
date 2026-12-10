@@ -36,7 +36,6 @@ namespace SurvivalGame.Magic
         private readonly HashSet<int> _hinted = new HashSet<int>();
         private NetworkList<ChallengeSync> _states;
         private int _trial = -1;
-        private bool _timerShown;
 
         public static ChallengeManager Instance { get; private set; }
 
@@ -369,23 +368,38 @@ namespace SurvivalGame.Magic
 
         // ---------- Messages ----------
 
-        /// <summary>Host only: a short line for one player (ignored for bots).</summary>
-        public void ServerTell(PlayerIdentity player, string text)
+        /// <summary>
+        /// Host only: a short line for one player (ignored for bots). With a challenge index it also becomes that
+        /// challenge's next step in the player's journal, so it stays readable after the toast fades.
+        /// </summary>
+        public void ServerTell(PlayerIdentity player, string text, int challenge = -1)
         {
             if (IsServer && player != null && !player.IsBot)
             {
-                TellRpc(player.NetworkObjectId, text);
+                TellRpc(player.NetworkObjectId, text, challenge);
             }
         }
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
-        private void TellRpc(ulong playerObject, string text)
+        private void TellRpc(ulong playerObject, string text, int challenge)
         {
             PlayerIdentity local = LocalPlayer();
-            if (local != null && local.NetworkObjectId == playerObject)
+            if (local == null || local.NetworkObjectId != playerObject)
             {
-                HudMessages.Notify(text, HudTone.Calm);
+                return;
             }
+
+            HudMessages.Notify(text, HudTone.Calm);
+            if (challenge >= 0 && challenge < _challenges.Count)
+            {
+                _hinted.Add(challenge);
+                HudJournal.SetObjective(GoalKey(challenge), _challenges[challenge].Title, text);
+            }
+        }
+
+        private static string GoalKey(int index)
+        {
+            return "challenge:" + index;
         }
 
         private static PlayerIdentity LocalPlayer()
@@ -403,49 +417,53 @@ namespace SurvivalGame.Magic
                 ? found.GetComponent<PlayerIdentity>() : null;
         }
 
-        // A hint the first time you come near an open challenge, and the timer of one you are doing.
+        // The first time you come near an open challenge (that can be done now) you get its hint, and it becomes a
+        // goal in your journal: kept on screen in the goals tracker with its timer, until it is won or closes. Nothing
+        // here uses the big banner, so a challenge's words never cover the middle of the screen.
         private void LocalHints()
         {
             PlayerIdentity local = LocalPlayer();
-            string timer = string.Empty;
-            string title = string.Empty;
             for (int i = 0; i < _challenges.Count; i++)
             {
                 GodChallenge challenge = _challenges[i];
                 ChallengeSync s = _states[i];
+                string key = GoalKey(i);
+                bool open = s.State == ChallengeStatus.Ready || s.State == ChallengeStatus.Active;
+                if (!open)
+                {
+                    if (HudJournal.Has(key))
+                    {
+                        HudJournal.Complete(key, s.State == ChallengeStatus.Won
+                            ? $"{challenge.Title}: the sigil has been won." : $"{challenge.Title}: closed for this trial.");
+                    }
+
+                    continue;
+                }
+
                 if (local == null || !challenge.IsBuilt)
                 {
                     continue;
                 }
 
-                bool open = s.State == ChallengeStatus.Ready || s.State == ChallengeStatus.Active;
-                if (open && challenge.AvailableNow && !_hinted.Contains(i) && (local.transform.position - challenge.Center).sqrMagnitude < _hintDistance * _hintDistance)
+                if (challenge.AvailableNow && !_hinted.Contains(i) &&
+                    (local.transform.position - challenge.Center).sqrMagnitude < _hintDistance * _hintDistance)
                 {
                     _hinted.Add(i);
                     HudMessages.Notify($"{challenge.Title}: {challenge.Hint}", HudTone.Gold);
+                    HudJournal.SetObjective(key, challenge.Title, Capitalize(challenge.Hint));
                 }
 
-                if (open && s.Holder == local.NetworkObjectId)
+                if (HudJournal.Has(key))
                 {
-                    string label = challenge.TimerLabel(s);
-                    if (!string.IsNullOrEmpty(label))
-                    {
-                        timer = label;
-                        title = challenge.Title;
-                    }
+                    HudJournal.SetNote(key, challenge.AvailableNow ? string.Empty : "Can be done " + challenge.WaitText + ".");
+                    HudJournal.SetTimer(key, s.Holder == local.NetworkObjectId ? challenge.TimerLabel(s) : string.Empty);
                 }
             }
+        }
 
-            if (!string.IsNullOrEmpty(timer))
-            {
-                HudMessages.Hold("challenge", title, timer, HudTone.Gold, 5);
-                _timerShown = true;
-            }
-            else if (_timerShown)
-            {
-                HudMessages.Release("challenge");
-                _timerShown = false;
-            }
+        private static string Capitalize(string text)
+        {
+            return string.IsNullOrEmpty(text) ? text : char.ToUpperInvariant(text[0]) + text.Substring(1);
         }
 
         // Whatever a holder carries floats over their head, for everyone to see.
@@ -514,6 +532,7 @@ namespace SurvivalGame.Magic
         private void ResetLocalRpc()
         {
             _hinted.Clear();
+            HudJournal.ClearObjectives("challenge:");
             SignalEffects.ClearAll();
         }
 

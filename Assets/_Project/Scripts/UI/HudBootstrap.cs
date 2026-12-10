@@ -18,6 +18,7 @@ namespace SurvivalGame.UI
             {
                 root.gameObject.AddComponent<HudMessageView>();
                 root.gameObject.AddComponent<HudStatusPanel>();
+                root.gameObject.AddComponent<ObjectiveTracker>();
             }
 
             SceneManager.sceneLoaded -= HandleSceneLoaded;
@@ -31,6 +32,7 @@ namespace SurvivalGame.UI
             if (mode == LoadSceneMode.Single)
             {
                 HudMessages.Clear();
+                HudJournal.Clear();
             }
 
             ArrangeAll();

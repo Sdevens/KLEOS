@@ -271,7 +271,7 @@ namespace SurvivalGame.Magic
 
         protected void Tell(PlayerIdentity player, string text)
         {
-            Manager.ServerTell(player, text);
+            Manager.ServerTell(player, text, Index);
         }
     }
 }

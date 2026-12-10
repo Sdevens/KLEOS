@@ -13,6 +13,7 @@ namespace SurvivalGame.UI
     ///   top centre    : trial status panel (phase, clock, alive), then the objective line, then the boss bar
     ///   upper middle  : the big banner (announcements and countdowns, one at a time)
     ///   top right     : minimap, with credits and arrows in a column under it
+    ///   top left      : the goals tracker (open objectives from the journal, compact)
     ///   left middle   : short notices (toasts)
     ///   right middle  : pickup feed
     ///   bottom left   : health
@@ -60,9 +61,13 @@ namespace SurvivalGame.UI
         /// <summary>How far the column under the minimap moves up when the player has the minimap switched off.</summary>
         public static Vector2 ColumnShift => GameSettings.ShowMinimap ? Vector2.zero : new Vector2(0f, MinimapSize + 10f);
 
+        // Top left goals tracker, anchored to the top left corner; it grows downwards and stops above the toasts.
+        public static readonly Vector2 TrackerPosition = new Vector2(24f, -24f);
+        public const float TrackerWidth = 430f;
+
         // Left middle toasts, anchored to the left edge's middle; they stack downwards.
         public static readonly Vector2 ToastStart = new Vector2(28f, 120f);
-        public static readonly Vector2 ToastSize = new Vector2(440f, 36f);
+        public static readonly Vector2 ToastSize = new Vector2(500f, 54f);
         public const int ToastRows = 4;
 
         // Bottom left health, anchored to the bottom left corner.

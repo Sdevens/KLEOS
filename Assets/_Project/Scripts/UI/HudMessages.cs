@@ -40,9 +40,16 @@ namespace SurvivalGame.UI
             public string Text;
             public HudTone Tone;
             public float ShownAt;
+            public float Seconds = ToastSeconds;
         }
 
-        public const float ToastSeconds = 4f;
+        /// <summary>The shortest time a toast stays up. Longer ones stay longer (<see cref="ReadingSeconds"/>).</summary>
+        public const float ToastSeconds = 5f;
+        private const float LongestToast = 15f;
+
+        // About 15 characters a second while also playing, plus a moment to notice the message.
+        private const float CharactersPerSecond = 15f;
+        private const float NoticeSeconds = 2f;
         private const int MaxQueued = 4;
 
         private static readonly List<Banner> Queue = new List<Banner>();
@@ -85,7 +92,10 @@ namespace SurvivalGame.UI
                 Queue.RemoveAt(Queue[0].ShownAt >= 0f && Queue.Count > 1 ? 1 : 0);
             }
 
-            Queue.Add(new Banner { Title = title, Subtitle = subtitle ?? string.Empty, Tone = tone, Seconds = seconds });
+            subtitle = subtitle ?? string.Empty;
+            seconds = Mathf.Max(seconds, Mathf.Min(9f, ReadingSeconds(title.Length + subtitle.Length) - 1f));
+            Queue.Add(new Banner { Title = title, Subtitle = subtitle, Tone = tone, Seconds = seconds });
+            HudJournal.Record(string.IsNullOrEmpty(subtitle) ? title : title + ": " + subtitle, tone);
         }
 
         /// <summary>
@@ -137,6 +147,7 @@ namespace SurvivalGame.UI
             }
 
             float now = Time.unscaledTime;
+            HudJournal.Record(text, tone);
             foreach (Toast toast in Toasts)
             {
                 if (toast.Text == text)
@@ -146,7 +157,9 @@ namespace SurvivalGame.UI
                 }
             }
 
-            Toasts.Add(new Toast { Text = text, Tone = tone, ShownAt = now });
+            // Important news (gold, danger) stays a little longer than chatter.
+            float seconds = ReadingSeconds(text.Length) + (tone == HudTone.Gold || tone == HudTone.Danger ? 1.5f : 0f);
+            Toasts.Add(new Toast { Text = text, Tone = tone, ShownAt = now, Seconds = Mathf.Clamp(seconds, ToastSeconds, LongestToast) });
             while (Toasts.Count > HudLayout.ToastRows)
             {
                 Toasts.RemoveAt(0);
@@ -165,7 +178,7 @@ namespace SurvivalGame.UI
         public static Banner Current()
         {
             float now = Time.unscaledTime;
-            Toasts.RemoveAll(toast => now - toast.ShownAt > ToastSeconds);
+            Toasts.RemoveAll(toast => now - toast.ShownAt > toast.Seconds);
 
             Banner held = null;
             foreach (Banner banner in Held.Values)
@@ -198,6 +211,12 @@ namespace SurvivalGame.UI
             }
 
             return null;
+        }
+
+        /// <summary>How long a message of this many characters needs to be read comfortably.</summary>
+        public static float ReadingSeconds(int characters)
+        {
+            return NoticeSeconds + characters / CharactersPerSecond;
         }
 
         public static Color ColorOf(HudTone tone)

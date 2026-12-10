@@ -66,9 +66,14 @@ namespace SurvivalGame.UI
                 Text text = HudLayout.Text(back.transform, "Text", 19, HudLayout.Parchment, TextAnchor.MiddleLeft,
                     FontStyle.Normal);
                 HudLayout.Fill(text.rectTransform);
-                text.rectTransform.offsetMin = new Vector2(14f, 0f);
-                text.rectTransform.offsetMax = new Vector2(-8f, 0f);
-                text.horizontalOverflow = HorizontalWrapMode.Overflow;
+                text.rectTransform.offsetMin = new Vector2(14f, 2f);
+                text.rectTransform.offsetMax = new Vector2(-8f, -2f);
+                // Long notices wrap onto a second line (shrinking a little if they must) instead of running off the box.
+                text.horizontalOverflow = HorizontalWrapMode.Wrap;
+                text.verticalOverflow = VerticalWrapMode.Truncate;
+                text.resizeTextForBestFit = true;
+                text.resizeTextMinSize = 13;
+                text.resizeTextMaxSize = 19;
                 _toastBacks[i] = back;
                 _toastEdges[i] = edge;
                 _toastTexts[i] = text;
@@ -149,7 +154,7 @@ namespace SurvivalGame.UI
 
                 HudMessages.Toast toast = toasts[index];
                 Color color = HudMessages.ColorOf(toast.Tone);
-                float left = HudMessages.ToastSeconds - (now - toast.ShownAt);
+                float left = toast.Seconds - (now - toast.ShownAt);
                 float alpha = Mathf.Clamp01(left / 0.5f) * Mathf.Clamp01((now - toast.ShownAt) / 0.15f);
                 _toastTexts[i].text = toast.Text;
                 _toastTexts[i].color = new Color(HudLayout.Parchment.r, HudLayout.Parchment.g, HudLayout.Parchment.b, alpha);

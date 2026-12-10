@@ -32,6 +32,8 @@ namespace SurvivalGame.Menus
         private bool _paused;
         private float _savedScale = 1f;
 
+        private InputAction _journalKey;
+        private InputAction _mapKey;
         private GameObject _hintRoot;
         private Text _hintText;
 
@@ -164,7 +166,39 @@ namespace SurvivalGame.Menus
                     break;
             }
 
+            UpdateGameKeys(match, menus);
             UpdateHint(match, menus);
+        }
+
+        // ---------- J journal, M map ----------
+
+        private static InputAction FindKey(string name)
+        {
+            InputAction action = GameSettings.Actions != null ? GameSettings.Actions.FindAction("Player/" + name) : null;
+            action?.Enable();
+            return action;
+        }
+
+        /// <summary>The map key (M by default), shared with the lobby (it reopens the lobby screen there).</summary>
+        private bool MapPressed()
+        {
+            _mapKey ??= FindKey("Map");
+            return _mapKey != null && _mapKey.WasPressedThisFrame() && !KeybindRow.IsBusy;
+        }
+
+        private void UpdateGameKeys(MatchManager match, MenuManager menus)
+        {
+            _journalKey ??= FindKey("Journal");
+            if (menus.IsOpen || _menuWasOpen || _player.Look.IsMenuOpen || LoadingOverlay.IsShowing ||
+                SurvivalGame.UI.InventoryPanel.IsShown || SurvivalGame.Economy.MerchantUi.IsShown)
+            {
+                return;
+            }
+
+            if (_journalKey != null && _journalKey.WasPressedThisFrame() && !KeybindRow.IsBusy)
+            {
+                menus.Push<JournalScreen>();
+            }
         }
 
         private void OnStateChanged(MatchManager match, MenuManager menus)
@@ -199,8 +233,7 @@ namespace SurvivalGame.Menus
         private void OpenLobbyWithKey(MenuManager menus)
         {
             bool online = GameSession.Mode == SessionMode.Host || GameSession.Mode == SessionMode.Client;
-            if (online && !menus.IsOpen && !_player.Look.IsMenuOpen && Keyboard.current != null &&
-                Keyboard.current.mKey.wasPressedThisFrame)
+            if (online && !menus.IsOpen && !_player.Look.IsMenuOpen && MapPressed())
             {
                 menus.Push<LobbyScreen>();
             }
