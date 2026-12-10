@@ -199,6 +199,11 @@ namespace SurvivalGame.Menus
             {
                 menus.Push<JournalScreen>();
             }
+            else if (MapPressed() && SurvivalGame.Trials.TrialManager.Instance != null &&
+                     SurvivalGame.Trials.TrialManager.Instance.IsIslandMap)
+            {
+                menus.Push<MapScreen>();
+            }
         }
 
         private void OnStateChanged(MatchManager match, MenuManager menus)

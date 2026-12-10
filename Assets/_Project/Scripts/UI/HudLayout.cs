@@ -10,6 +10,7 @@ namespace SurvivalGame.UI
     /// hand-made scene canvas (1280 x 720) is converted when <see cref="ArrangeSceneHud"/> moves its pieces.
     ///
     /// The screen is split into zones that never share space:
+    ///   top edge      : the compass strip (heading, N/E/S/W, markers)
     ///   top centre    : trial status panel (phase, clock, alive), then the objective line, then the boss bar
     ///   upper middle  : the big banner (announcements and countdowns, one at a time)
     ///   top right     : minimap, with credits and arrows in a column under it
@@ -39,16 +40,20 @@ namespace SurvivalGame.UI
 
         // ---------- Zones (1920 x 1080, anchored as noted) ----------
 
-        // Top centre, anchored to the top edge.
-        public const float StatusTop = 14f;
+        // The compass strip along the very top, anchored to the top edge.
+        public const float CompassTop = 6f;
+        public static readonly Vector2 CompassSize = new Vector2(760f, 42f);
+
+        // Top centre, under the compass, anchored to the top edge.
+        public const float StatusTop = 56f;
         public static readonly Vector2 StatusSize = new Vector2(620f, 84f);
-        public const float ObjectiveY = -118f;
-        public const float BossNameY = -170f;
-        public const float BossBarY = -206f;
-        public const float BossStatusY = -244f;
+        public const float ObjectiveY = -160f;
+        public const float BossNameY = -208f;
+        public const float BossBarY = -244f;
+        public const float BossStatusY = -280f;
 
         // Upper middle banner, anchored to the top edge.
-        public const float BannerY = -382f;
+        public const float BannerY = -396f;
         public static readonly Vector2 BannerSize = new Vector2(1300f, 176f);
 
         // Top right column, anchored to the top right corner.

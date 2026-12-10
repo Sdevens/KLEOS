@@ -294,6 +294,13 @@ namespace SurvivalGame.Magic
             challenge.PlaySignal(reward != Vector3.zero ? reward : challenge.Center);
             string where = challenge.IsBuilt ? $" (to the {ChallengeKit.Compass(challenge.Center)})" : string.Empty;
             HudMessages.Notify($"{challenge.SignalText}{where}", HudTone.Gold);
+            if (challenge.IsBuilt)
+            {
+                // The signal shows on the map and the compass for two minutes.
+                MapMarkers.Remove(GoalKey(index));
+                MapMarkers.Set("signal:" + index, reward != Vector3.zero ? reward : challenge.Center,
+                    challenge.God + " sigil won", spell.Color, 120f);
+            }
         }
 
         /// <summary>Host only: a one-off effect of a challenge, shown on every computer (a splash, a strike...).</summary>
@@ -394,6 +401,7 @@ namespace SurvivalGame.Magic
             {
                 _hinted.Add(challenge);
                 HudJournal.SetObjective(GoalKey(challenge), _challenges[challenge].Title, text);
+                MarkFound(challenge);
             }
         }
 
@@ -431,6 +439,7 @@ namespace SurvivalGame.Magic
                 bool open = s.State == ChallengeStatus.Ready || s.State == ChallengeStatus.Active;
                 if (!open)
                 {
+                    MapMarkers.Remove(key);
                     if (HudJournal.Has(key))
                     {
                         HudJournal.Complete(key, s.State == ChallengeStatus.Won
@@ -451,6 +460,7 @@ namespace SurvivalGame.Magic
                     _hinted.Add(i);
                     HudMessages.Notify($"{challenge.Title}: {challenge.Hint}", HudTone.Gold);
                     HudJournal.SetObjective(key, challenge.Title, Capitalize(challenge.Hint));
+                    MarkFound(i);
                 }
 
                 if (HudJournal.Has(key))
@@ -458,6 +468,16 @@ namespace SurvivalGame.Magic
                     HudJournal.SetNote(key, challenge.AvailableNow ? string.Empty : "Can be done " + challenge.WaitText + ".");
                     HudJournal.SetTimer(key, s.Holder == local.NetworkObjectId ? challenge.TimerLabel(s) : string.Empty);
                 }
+            }
+        }
+
+        // A challenge you found stays marked on the map and the compass until it is over.
+        private void MarkFound(int index)
+        {
+            GodChallenge challenge = _challenges[index];
+            if (challenge.IsBuilt)
+            {
+                MapMarkers.Set(GoalKey(index), challenge.Center, challenge.Title, SpellBook.Get(challenge.God).Color);
             }
         }
 
@@ -533,6 +553,8 @@ namespace SurvivalGame.Magic
         {
             _hinted.Clear();
             HudJournal.ClearObjectives("challenge:");
+            MapMarkers.Clear("challenge:");
+            MapMarkers.Clear("signal:");
             SignalEffects.ClearAll();
         }
 
