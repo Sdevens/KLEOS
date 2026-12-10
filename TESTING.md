@@ -18,10 +18,17 @@ to test lobby features alone.
 
 ---
 
-## 00000. Playtest fixes: bugs, information and navigation (new) [compile only]
-Written while the Unity MCP connection was down: every script compiles, but **nothing here has been run in Unity yet.**
-When Unity next compiles, the console should say the tunnel prefabs were rebuilt (layout 2); if it does not, run
-**KLEOS > Rebuild Tunnel Prefabs** by hand.
+## 00000. Playtest fixes: bugs, information and navigation (new) [script]
+Checked in play mode by script on 2026-12-10 (solo runs with 2, 4 and 8 sections, driven from code with screenshots):
+practice yard, title backdrop and no doubled objects, challenge availability and sections, owl riddle rule, blessing
+spacing, the Sun Temple steps (climbed 3 steps of 0.4 m without jumping), toasts, goals box and journal, the Zeus timer in
+the goals box, map (Trial 1 and 2), compass, solo pause (trial clock and sky held), tunnel Loop and on-time walk
+(both swaps, hall, door, exit), merchant buy, crafting Make / All, F1 panel. Found and fixed then: challenges opening
+behind the mist walls, the owl always using its fallback riddle, a blessing on the owl's perch, the stag's home at
+the city wall, the win toast's direction, the merchant trade spot left at the old hall (14 m from the route; now 2.6 m;
+tunnel layout 3), the map title and close hint under N and S, the see-through F1 panel.
+**Still by hand:** real keys and mouse (E, M, J, Esc, F1 clicks), a 720p window, bots in the tunnels, multiplayer
+(Esc must not pause), and the messenger timer and Minotaur under pause.
 
 ### Bugs
 - [ ] **Practice**: Play > Practice. The training yard has no towns or trees floating in the sky, no mist walls, no trial clock.
@@ -29,7 +36,7 @@ When Unity next compiles, the console should say the tunnel prefabs were rebuilt
   houses and the colosseum inside the wall. Then start Solo, Host (or the F1 offline lobby) and Practice from it: each starts
   normally, with no doubled chests, mobs or towns.
 - [ ] **Artemis**: by day, walk to Phoibeion's Sun Court: only the mirror hint appears, not the stag. At night (F1 > SKY AND
-  CHALLENGES > Midnight) walk down the mountain toward the island middle (about 75 m from the summit): the stag hint and the stag.
+  CHALLENGES > Midnight) walk round the mountain's slope (about 80 m from the summit, halfway down): the stag hint and the stag.
 - [ ] **Athena**: F1 > SKY AND CHALLENGES > Athena Go. The owl is at a sight (Colossus, Watchtower, Aqueduct) or a hidden grotto, never at a
   town or the beacon. Press E on the owl **before** reading the riddle: "The owl only stares at you". Read the riddle at the
   omphalos, then the owl gives the sigil.
@@ -38,6 +45,10 @@ When Unity next compiles, the console should say the tunnel prefabs were rebuilt
 - [ ] **Poseidon's valves** are on the north, south and west avenues; none on the Acropolis. The obol never lies in a district.
 - [ ] **Steps**: walk and run up the temple steps (city temples, Phoibeion's sun temple, the herm step) without jumping. Check
   you can still not walk onto tables or crates you should have to jump onto (0.62 m step limit).
+
+- [ ] **Closed sections**: with 2 or 4 sections (lobby or F1 MAP SECTIONS), only the challenges whose town lies in an open
+  section show hints or goals; walk to a town behind the mist from inside: nothing. With 8 sections all six Trial 1
+  challenges are there.
 
 ### Information
 - [ ] Toasts stay up longer when longer (5 to 15 s); long ones wrap onto two lines; banners too.

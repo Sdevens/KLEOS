@@ -45,12 +45,14 @@ namespace SurvivalGame.Magic
             return ChallengeKit.Find("Outskirts", "Phoibeion", "Phoibeion (Landmark)");
         }
 
-        // Down the slope toward the middle of the island, so it never shares a place with the mirrors.
+        // Down the slope, sideways round the mountain (same distance from the island middle, so it stays clear of the
+        // city wall and in the mountain's own map section), so it never shares a place with the mirrors on the summit.
         protected override Vector3 AnchorPoint(Transform anchor)
         {
-            Vector3 inward = -anchor.position;
-            inward.y = 0f;
-            Vector3 point = anchor.position + inward.normalized * SlopeOffset;
+            Vector3 outward = anchor.position;
+            outward.y = 0f;
+            Vector3 along = Vector3.Cross(Vector3.up, outward.normalized);
+            Vector3 point = anchor.position + along * SlopeOffset;
             return ChallengeKit.Walkable(ChallengeKit.Ground(point, 80f), 25f);
         }
 

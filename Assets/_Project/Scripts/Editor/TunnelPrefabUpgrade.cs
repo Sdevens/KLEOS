@@ -26,8 +26,18 @@ namespace SurvivalGame.EditorTools
 
         private static void CheckOnce()
         {
-            if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling || EditorApplication.isUpdating)
+            // Still importing or compiling: look again on a later editor tick (giving up here once left the prefabs old).
+            if (EditorApplication.isCompiling || EditorApplication.isUpdating)
             {
+                EditorApplication.delayCall += CheckOnce;
+                return;
+            }
+
+            // Never rebuild prefabs during play: check again once back in edit mode.
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                EditorApplication.playModeStateChanged -= AfterPlay;
+                EditorApplication.playModeStateChanged += AfterPlay;
                 return;
             }
 
@@ -41,6 +51,15 @@ namespace SurvivalGame.EditorTools
                     Rebuild();
                     return;
                 }
+            }
+        }
+
+        private static void AfterPlay(PlayModeStateChange change)
+        {
+            if (change == PlayModeStateChange.EnteredEditMode)
+            {
+                EditorApplication.playModeStateChanged -= AfterPlay;
+                EditorApplication.delayCall += CheckOnce;
             }
         }
 

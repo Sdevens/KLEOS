@@ -146,7 +146,9 @@ namespace SurvivalGame.DevTools
             {
                 if (_isOpen)
                 {
-                    GUILayout.BeginArea(new Rect(10f, 10f, Width, Screen.height / scale - 20f), GUI.skin.box);
+                    Rect offline = new Rect(10f, 10f, Width, Screen.height / scale - 20f);
+                    DrawBackdrop(offline);
+                    GUILayout.BeginArea(offline, GUI.skin.box);
                     _scroll = GUILayout.BeginScrollView(_scroll);
                     GUILayout.Label("DEVELOPER TOOLS  (F1 closes)");
                     DevNetworkTools.DrawOffline();
@@ -167,8 +169,9 @@ namespace SurvivalGame.DevTools
                 return;
             }
 
-            float height = Screen.height / scale - 20f;
-            GUILayout.BeginArea(new Rect(10f, 10f, Width, height), GUI.skin.box);
+            Rect area = new Rect(10f, 10f, Width, Screen.height / scale - 20f);
+            DrawBackdrop(area);
+            GUILayout.BeginArea(area, GUI.skin.box);
             GUILayout.BeginHorizontal();
             GUILayout.Label("DEVELOPER TOOLS  (F1 closes)");
             if (GUILayout.Button("Close all", GUILayout.Width(80f)))
@@ -213,6 +216,15 @@ namespace SurvivalGame.DevTools
 
             GUILayout.EndScrollView();
             GUILayout.EndArea();
+        }
+
+        // A solid dark backing, so the HUD under the panel (goals, toasts) does not show through its words.
+        private static void DrawBackdrop(Rect area)
+        {
+            Color old = GUI.color;
+            GUI.color = new Color(0.06f, 0.06f, 0.08f, 0.96f);
+            GUI.DrawTexture(area, Texture2D.whiteTexture);
+            GUI.color = old;
         }
 
         // ---------- Sections ----------

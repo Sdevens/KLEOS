@@ -4,6 +4,7 @@ using SurvivalGame.Match;
 using SurvivalGame.Player;
 using SurvivalGame.Trials;
 using SurvivalGame.UI;
+using SurvivalGame.World;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -190,14 +191,9 @@ namespace SurvivalGame.Magic
                 return;
             }
 
-            int trial = CurrentTrial();
-            if (trial != _trial)
+            if (CurrentTrial() != _trial)
             {
-                _trial = trial;
-                for (int i = 0; i < _challenges.Count; i++)
-                {
-                    UpdateOpen(i);
-                }
+                ServerOpenForTrial();
             }
 
             for (int i = 0; i < _challenges.Count; i++)
@@ -238,6 +234,29 @@ namespace SurvivalGame.Magic
             }
         }
 
+        /// <summary>
+        /// Host only: opens the current trial's challenges now (built first, so their places are known). Called at a trial
+        /// start before loose blessings are placed, so the owl picks its perch first and the blessings keep clear of it.
+        /// </summary>
+        public void ServerOpenForTrial()
+        {
+            if (!IsServer || _states.Count != _challenges.Count)
+            {
+                return;
+            }
+
+            _trial = CurrentTrial();
+            for (int i = 0; i < _challenges.Count; i++)
+            {
+                if (_challenges[i].Trial == _trial)
+                {
+                    _challenges[i].BuildNow();
+                }
+
+                UpdateOpen(i);
+            }
+        }
+
         // 1 in Trial 1, 2 in Trial 2, else 0 (nothing open).
         private static int CurrentTrial()
         {
@@ -259,7 +278,12 @@ namespace SurvivalGame.Magic
                 return;
             }
 
-            bool open = _forced.Contains(index) || (_trial != 0 && _challenges[index].Trial == _trial);
+            // A challenge behind the mist walls (a closed map section) stays shut: nobody could reach it.
+            GodChallenge challenge = _challenges[index];
+            // Outskirts challenges are judged by their section alone (the stag's slope lies near the city wall).
+            bool reachable = !challenge.IsBuilt || !MapSections.Restricted ||
+                (challenge.Trial == 1 ? MapSections.IsActiveSection(MapSections.SectionOf(challenge.Center)) : MapSections.IsOpen(challenge.Center));
+            bool open = _forced.Contains(index) || (_trial != 0 && challenge.Trial == _trial && reachable);
             if (open && s.State == ChallengeStatus.Dormant)
             {
                 s = new ChallengeSync { Seed = Random.Range(1, int.MaxValue), State = ChallengeStatus.Ready };
@@ -309,7 +333,7 @@ namespace SurvivalGame.Magic
             }
 
             challenge.PlaySignal(reward != Vector3.zero ? reward : challenge.Center);
-            string where = challenge.IsBuilt ? $" (to the {ChallengeKit.Compass(challenge.Center)})" : string.Empty;
+            string where = challenge.IsBuilt ? $" (in the {ChallengeKit.Compass(reward != Vector3.zero ? reward : challenge.Center)} of the island)" : string.Empty;
             HudMessages.Notify($"{challenge.SignalText}{where}", HudTone.Gold);
             if (challenge.IsBuilt)
             {

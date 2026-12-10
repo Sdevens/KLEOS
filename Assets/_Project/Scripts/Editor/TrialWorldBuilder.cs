@@ -199,7 +199,7 @@ namespace SurvivalGame.EditorTools
 
             GameObject spot = new GameObject("Trade Spot");
             spot.transform.SetParent(stall.transform, false);
-            spot.transform.localPosition = new Vector3(x, 0.9f, 77.8f);
+            spot.transform.localPosition = new Vector3(x, 0.9f, z - 1.4f);
             return spot.transform;
         }
 

@@ -68,6 +68,12 @@ namespace SurvivalGame.Magic
                 return;
             }
 
+            // Challenges claim their places first (the owl's perch included); blessings then keep clear of them.
+            if (ChallengeManager.Instance != null)
+            {
+                ChallengeManager.Instance.ServerOpenForTrial();
+            }
+
             if (trial == 1)
             {
                 PlacePassives(Mathf.Max(OutskirtsMinimum, PlayerIdentity.All.Count), LandmarkKind.Secret, LandmarkKind.Sight);

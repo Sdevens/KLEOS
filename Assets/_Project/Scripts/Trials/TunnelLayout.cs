@@ -28,9 +28,10 @@ namespace SurvivalGame.Trials
 
         /// <summary>
         /// Bump when the shape changes: the editor then rebuilds the tunnel prefabs once on its own
-        /// (TunnelPrefabUpgrade). 2: the hidden route was shortened from about 145 m to about 80 m.
+        /// (TunnelPrefabUpgrade). 2: the hidden route was shortened from about 145 m to about 80 m. 3: the trade spot follows
+        /// the stall (it was left at the old hall).
         /// </summary>
-        public const int Version = 2;
+        public const int Version = 3;
 
         public const float HallZ = 40f;          // middle of the hall along z
         public const float HallHalfDepth = 6f;

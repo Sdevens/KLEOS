@@ -50,9 +50,13 @@ namespace SurvivalGame.Magic
         public override IEnumerable<Vector3> KeepClearPoints()
         {
             yield return Center;
-            if (_owl != null && _owl.gameObject.activeSelf)
+
+            // The stored perch (the owl model only appears a frame later), so blessings placed right after see it.
+            ChallengeSync s = State;
+            bool open = s.State == ChallengeStatus.Ready || s.State == ChallengeStatus.Active;
+            if (open && s.Progress > 0)
             {
-                yield return _owl.transform.position;
+                yield return new Vector3(s.A, s.B, s.C);
             }
         }
 

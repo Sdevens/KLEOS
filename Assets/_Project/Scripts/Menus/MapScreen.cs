@@ -69,15 +69,16 @@ namespace SurvivalGame.Menus
 
             Compass(root);
 
-            Text title = UiKit.Label(root, "THE ISLAND", 40, FontStyle.Bold, UiKit.Gold, TextAnchor.MiddleCenter);
-            UiKit.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -8f), new Vector2(800f, 50f));
+            // The map fills the screen's height, so the title and the close hint sit in the left column, clear of N and S.
+            Text title = UiKit.Label(root, "THE ISLAND", 40, FontStyle.Bold, UiKit.Gold, TextAnchor.MiddleLeft);
+            UiKit.Place(title.rectTransform, new Vector2(0f, 1f), new Vector2(40f, -40f), new Vector2(380f, 50f));
 
             _legend = UiKit.Label(root, string.Empty, 20, FontStyle.Normal, HudLayout.Parchment, TextAnchor.UpperLeft);
             UiKit.Place(_legend.rectTransform, new Vector2(0f, 0.5f), new Vector2(40f, 0f), new Vector2(380f, 520f));
             _legend.supportRichText = true;
 
-            Text close = UiKit.Label(root, string.Empty, 20, FontStyle.Italic, UiKit.Muted, TextAnchor.MiddleCenter);
-            UiKit.Place(close.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 10f), new Vector2(800f, 30f));
+            Text close = UiKit.Label(root, string.Empty, 20, FontStyle.Italic, UiKit.Muted, TextAnchor.MiddleLeft);
+            UiKit.Place(close.rectTransform, new Vector2(0f, 1f), new Vector2(40f, -92f), new Vector2(380f, 30f));
             close.text = "M or Esc to close";
 
             _you = new GameObject("You", typeof(RectTransform), typeof(ArrowGraphic)).GetComponent<ArrowGraphic>();

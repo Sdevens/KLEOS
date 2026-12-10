@@ -93,6 +93,23 @@ namespace SurvivalGame.Magic
         /// <summary>Builds the props under `holder` (world scale 1).</summary>
         protected abstract void Build(Transform holder, Transform anchor);
 
+        /// <summary>Builds the props now if the place is loaded (no waiting for the next look). True when built.</summary>
+        public bool BuildNow()
+        {
+            _nextLook = 0f;
+            if (_holder == null)
+            {
+                _anchor = FindAnchor();
+                if (_anchor != null)
+                {
+                    _holder = ChallengeKit.Holder(_anchor, "Challenge: " + God);
+                    Build(_holder, _anchor);
+                }
+            }
+
+            return _holder != null;
+        }
+
         /// <summary>Every frame, on every computer: build when the place appears, then draw it.</summary>
         public void Frame()
         {
