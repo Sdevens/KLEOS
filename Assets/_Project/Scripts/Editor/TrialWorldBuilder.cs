@@ -193,6 +193,9 @@ namespace SurvivalGame.EditorTools
             text.font = font;
             sign.GetComponent<MeshRenderer>().sharedMaterial = font.material;
 
+            // At run time it swaps to a depth-tested material and hides when out of sight.
+            sign.AddComponent<SurvivalGame.UI.WorldLabel>();
+
             GameObject spot = new GameObject("Trade Spot");
             spot.transform.SetParent(stall.transform, false);
             spot.transform.localPosition = new Vector3(x, 0.9f, 77.8f);

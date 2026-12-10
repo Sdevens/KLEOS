@@ -312,6 +312,15 @@ namespace SurvivalGame.Trials
             }
         }
 
+        private void Awake()
+        {
+            // The BLACK MARKET signs are hidden behind walls (Unity's own text shader draws through them).
+            foreach (TextMesh sign in GetComponentsInChildren<TextMesh>(true))
+            {
+                SurvivalGame.UI.WorldLabel.Attach(sign.gameObject, sign.transform.parent);
+            }
+        }
+
         public override void OnNetworkSpawn()
         {
             _turnRight.OnValueChanged += HandleTurnChanged;

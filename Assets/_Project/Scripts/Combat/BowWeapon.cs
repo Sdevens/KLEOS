@@ -54,6 +54,8 @@ namespace SurvivalGame.Combat
         [SerializeField, Min(0f)] private float _stuckTime = 6f;
 
         public float DrawTime => _drawTime;
+        public float MinDamage => _minDamage;
+        public float MaxDamage => _maxDamage;
         public float MinDraw => _minDraw;
         public float ShotCooldown => _shotCooldown;
         public float DrawingMoveMultiplier => _drawingMoveMultiplier;

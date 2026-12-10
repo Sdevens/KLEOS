@@ -105,7 +105,7 @@ namespace SurvivalGame.Combat
             }
         }
 
-        // Kick (F), feint (V) and throw (middle mouse). These work whatever else is going on, as
+        // Kick (X), feint (V) and throw (middle mouse). These work whatever else is going on, as
         // long as the combat rules allow them.
         private void UpdateMoves()
         {

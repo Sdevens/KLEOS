@@ -125,6 +125,9 @@ namespace SurvivalGame.Combat
         /// <summary>The part of a body, from the top, that counts as a headshot.</summary>
         public float HeadFraction => _bow.HeadFraction;
 
+        /// <summary>The bow's numbers, for the inventory's item card.</summary>
+        public BowWeapon Bow => _bow;
+
         public float ArrowGravity => _bow.ArrowGravity;
 
         /// <summary>How fast an arrow leaves at a draw strength from 0 to 1.</summary>

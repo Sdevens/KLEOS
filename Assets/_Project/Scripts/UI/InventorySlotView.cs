@@ -28,6 +28,7 @@ namespace SurvivalGame.UI
 
         private bool _isSelected;
         private bool _isHovered;
+        private Text _pairTag;
 
         public event Action<InventorySlotView, PointerEventData> DragStarted;
         public event Action<PointerEventData> Dragged;
@@ -164,8 +165,41 @@ namespace SurvivalGame.UI
             }
 
             _nameText.text = item != null ? item.DisplayName : string.Empty;
+            ShowPairTag(item != null && item.Type == ItemType.Weapon && item.WeaponType.CanDualWield());
             _nameText.color = count > 0 ? Color.white : new Color(1f, 1f, 1f, 0.4f);
             Paint();
+        }
+
+        /// <summary>
+        /// The small gold "PAIR" mark in the top right corner of weapons that can be dual wielded (two in melee slots
+        /// 1 and 2 are held together). Made the first time it is needed, so hand-made scene squares get it too.
+        /// </summary>
+        private void ShowPairTag(bool isShown)
+        {
+            if (_pairTag == null)
+            {
+                if (!isShown)
+                {
+                    return;
+                }
+
+                float size = ((RectTransform)transform).rect.width;
+                if (size <= 1f)
+                {
+                    size = ((RectTransform)transform).sizeDelta.x;
+                }
+
+                // Top right, under where a stack count would be, so it covers neither the slot's key nor the count.
+                _pairTag = MakeText(transform, "Pair Tag", _nameText.font, Mathf.Max(8, Mathf.RoundToInt(size * 0.13f)),
+                    TextAnchor.UpperRight, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
+                    new Vector2(size * 0.6f, size * 0.2f), new Vector2(-3f, -size * 0.25f));
+                _pairTag.fontStyle = FontStyle.Bold;
+                _pairTag.color = new Color(0.95f, 0.75f, 0.25f);
+                _pairTag.horizontalOverflow = HorizontalWrapMode.Overflow;
+                _pairTag.text = "PAIR";
+            }
+
+            _pairTag.enabled = isShown;
         }
 
         public void OnBeginDrag(PointerEventData eventData)

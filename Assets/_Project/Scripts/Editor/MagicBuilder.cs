@@ -47,8 +47,8 @@ namespace SurvivalGame.EditorTools
             foreach (Sigil sigil in Sigils)
             {
                 SpellBook.Spell spell = SpellBook.Get(sigil.God);
-                string kind = spell.Kind == SpellKind.Beam ? "Hold R to channel a beam." :
-                    spell.Kind == SpellKind.Bolt ? "Tap R to fire a bolt." : "Tap R to use it.";
+                string kind = spell.Kind == SpellKind.Beam ? "Hold F to channel a beam." :
+                    spell.Kind == SpellKind.Bolt ? "Tap F to fire a bolt." : "Tap F to use it.";
                 string rarity = sigil.Class == SigilClass.Unique ? "Unique: only one exists in a match, and everyone sees who holds it." :
                     sigil.Class == SigilClass.Rare ? "Rare." : "Common.";
                 string text = $"A carved stone sigil of {sigil.God}. {spell.Text}\n\n{kind}\n{rarity}";

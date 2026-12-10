@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: SigilZeus
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Inventory.ItemDefinition
   _displayName: Sigil of Zeus
-  _description: 'A carved stone sigil of Zeus. Hold R: a lightning beam that arcs to a second target nearby. At full charge it stuns.
+  _description: 'A carved stone sigil of Zeus. Hold F: a lightning beam that arcs to a second target nearby. At full charge it stuns.
 
 
-    Hold R to channel a beam.
+    Hold F to channel a beam.
 
     Unique: only one exists in a match, and everyone sees who holds it.'
   _color: {r: 0.75, g: 0.8, b: 1, a: 1}

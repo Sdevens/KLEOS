@@ -108,6 +108,9 @@ namespace SurvivalGame.Player
             textRect.anchorMax = Vector2.one;
             textRect.offsetMin = Vector2.zero;
             textRect.offsetMax = Vector2.zero;
+
+            // Hidden behind walls like everything else.
+            SurvivalGame.UI.WorldLabel.Attach(root, transform);
         }
 
         private static Mesh MakeCone(float radius, float height, int sides)

@@ -159,10 +159,10 @@ MonoBehaviour:
     _hand: 2
     _isBodyAttack: 0
     _swingStart:
-      HandPosition: {x: 0.65, y: 1.4, z: 0.0}
+      HandPosition: {x: 0.65, y: 1.4, z: 0}
       BladeAngles: {x: -20, y: 165, z: 0}
     _swingEnd:
-      HandPosition: {x: -0.25, y: 1.0, z: 0.5}
+      HandPosition: {x: -0.25, y: 1, z: 0.5}
       BladeAngles: {x: 10, y: -100, z: 0}
     _clip: {fileID: 0}
     _animationState: 
@@ -194,7 +194,7 @@ MonoBehaviour:
     _animationState: 
   _canChop: 0
   _chop:
-    _name: 'Chop (unused)'
+    _name: Chop (unused)
     _damage: 5
     _staminaCost: 8
     _knockback: 2
@@ -248,7 +248,7 @@ MonoBehaviour:
     _clip: {fileID: 0}
     _animationState: 
   _lowSweep:
-    _name: 'Low sweep'
+    _name: Low sweep
     _damage: 6
     _staminaCost: 9
     _knockback: 5
@@ -274,7 +274,7 @@ MonoBehaviour:
     _clip: {fileID: 0}
     _animationState: 
   _kick:
-    _name: 'Kick'
+    _name: Kick
     _damage: 5
     _staminaCost: 12
     _knockback: 8
@@ -315,9 +315,21 @@ MonoBehaviour:
   _backstabAngle: 110
   _closeRange: 0
   _closeRangeDamage: 0.5
+  _moveSpeed: 1.04
+  _parryWindowMultiplier: 0.7
+  _guardDamage: 0
+  _sweetSpotDistance: 0
+  _sweetSpotDamage: 1.25
+  _playstyle: 'Twin blades: long, fast combos.'
+  _strengths: 'Long five-hit combos
+
+    Strong heavy for a light weapon'
+  _weaknesses: 'Weak block
+
+    Short parry window'
   _canThrow: 0
   _throw:
-    _name: 'Throw'
+    _name: Throw
     _damage: 0
     _staminaCost: 10
     _knockback: 0
@@ -352,7 +364,7 @@ MonoBehaviour:
     HandPosition: {x: 0.34, y: 0.95, z: 0.1}
     BladeAngles: {x: 70, y: 0, z: 0}
   _restPose:
-    HandPosition: {x: 0.6, y: 1.0, z: 0.35}
+    HandPosition: {x: 0.6, y: 1, z: 0.35}
     BladeAngles: {x: -40, y: 10, z: 0}
   _blockPose:
     HandPosition: {x: 0.35, y: 1.15, z: 0.6}

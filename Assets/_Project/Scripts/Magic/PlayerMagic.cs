@@ -10,7 +10,7 @@ using UnityEngine;
 namespace SurvivalGame.Magic
 {
     /// <summary>
-    /// A player's spells. Up to three sigils are equipped, one per slot; T picks the slot and R casts it (hold for a
+    /// A player's spells. Up to three sigils are equipped, one per slot; R picks the slot and F casts it (hold for a
     /// beam). The owner's computer reads the keys and aims, the host does everything else: ichor, cooldowns, damage,
     /// vines, bolts. Everyone sees the results through effect RPCs (<see cref="MagicVisuals"/>). Bots press the same
     /// buttons and only supply an aim point.
@@ -139,7 +139,7 @@ namespace SurvivalGame.Magic
             return -1;
         }
 
-        /// <summary>Owner side: picks the slot R will cast.</summary>
+        /// <summary>Owner side: picks the slot the cast key (F) will cast.</summary>
         public void Select(int slot)
         {
             if (slot >= 0 && slot < SlotCount)
@@ -181,6 +181,7 @@ namespace SurvivalGame.Magic
                 _ichorExact = SpellBook.IchorPool(1);
                 _ichor.Value = _ichorExact;
                 _nextReveal = Time.time + _revealEvery;
+                _inventory.ServerItemAdded += HandleItemAdded;
             }
 
             if (IsOwner && !_identity.IsBot)
@@ -199,6 +200,11 @@ namespace SurvivalGame.Magic
             if (Local == this)
             {
                 Local = null;
+            }
+
+            if (IsServer)
+            {
+                _inventory.ServerItemAdded -= HandleItemAdded;
             }
 
             if (IsOwner && _controller != null)
@@ -240,6 +246,15 @@ namespace SurvivalGame.Magic
             ServerUnequip(slot);
         }
 
+        // Host only: a new sigil (picked up, bought) goes straight onto a free spell slot. It never replaces one.
+        private void HandleItemAdded(ItemDefinition item)
+        {
+            if (item != null && item.IsSigil && FindSlot(item.God) < 0 && FindSlot(God.None) >= 0)
+            {
+                ServerEquip(item);
+            }
+        }
+
         /// <summary>Host only: equips a sigil from the pouch. It goes in the first free slot, else it replaces the selected one.</summary>
         public bool ServerEquip(ItemDefinition item)
         {
@@ -271,7 +286,7 @@ namespace SurvivalGame.Magic
             _slots[slot] = _inventory.Database.GetId(item);
             if (old != null)
             {
-                _inventory.Add(old, 1);
+                _inventory.Add(old, 1, false);
             }
 
             EquipEffectRpc();
@@ -288,7 +303,7 @@ namespace SurvivalGame.Magic
             }
 
             _slots[slot] = 0;
-            _inventory.Add(item, 1);
+            _inventory.Add(item, 1, false);
             return true;
         }
 

@@ -188,13 +188,13 @@ namespace SurvivalGame.Trials
                 {
                     case TrialPhase.Trial1:
                         return MapSections.Restricted
-                            ? $"Trial I: The Outskirts\nSurvive\nThe gods have closed off {MapSections.Total - MapSections.Count} of {MapSections.Total} lands"
+                            ? $"Trial I: The Outskirts\nSurvive. The gods have closed off {MapSections.Total - MapSections.Count} of {MapSections.Total} lands."
                             : "Trial I: The Outskirts\nSurvive";
-                    case TrialPhase.Window1: return why1 + "\nThe gates of the city open.\nEnter a tunnel!";
-                    case TrialPhase.Transit1: return "The gates are sealed.\nThe city awaits.";
+                    case TrialPhase.Window1: return "The gates of the city open\n" + why1 + " Enter a tunnel before they close!";
+                    case TrialPhase.Transit1: return "The gates are sealed\nThe city awaits beyond the passage.";
                     case TrialPhase.Trial2: return "Trial II: The City\nSurvive";
-                    case TrialPhase.Window2: return why1 + "\nThe colosseum opens.\nEnter a tunnel!";
-                    case TrialPhase.Transit2: return "The gates are sealed.\nThe arena awaits.";
+                    case TrialPhase.Window2: return "The colosseum opens\n" + why1 + " Enter a tunnel before the gates close!";
+                    case TrialPhase.Transit2: return "The gates are sealed\nThe arena awaits beyond the passage.";
                     case TrialPhase.Trial3:
                         return _soloRun.Value && BossFight.Available
                             ? "Trial III: The Colosseum\nSlay the Minotaur"
@@ -203,6 +203,93 @@ namespace SurvivalGame.Trials
                 }
             }
         }
+
+        /// <summary>Which trial (1 to 3) the match is in or heading to, or 0 between matches.</summary>
+        public int TrialNumber
+        {
+            get
+            {
+                switch (Phase)
+                {
+                    case TrialPhase.Trial1:
+                    case TrialPhase.Window1:
+                    case TrialPhase.Transit1:
+                        return 1;
+                    case TrialPhase.Trial2:
+                    case TrialPhase.Window2:
+                    case TrialPhase.Transit2:
+                    case TrialPhase.Countdown2:
+                        return 2;
+                    case TrialPhase.Trial3:
+                    case TrialPhase.Countdown3:
+                        return 3;
+                    default:
+                        return 0;
+                }
+            }
+        }
+
+        /// <summary>The short step name in the status panel: what kind of moment this is.</summary>
+        public string StepLabel
+        {
+            get
+            {
+                switch (Phase)
+                {
+                    case TrialPhase.Trial1:
+                    case TrialPhase.Trial2:
+                    case TrialPhase.Trial3:
+                        return "FIGHT";
+                    case TrialPhase.Window1:
+                    case TrialPhase.Window2:
+                        return "GATES OPEN";
+                    case TrialPhase.Transit1:
+                    case TrialPhase.Transit2:
+                        return "THE PASSAGE";
+                    case TrialPhase.Countdown2:
+                    case TrialPhase.Countdown3:
+                        return "GET READY";
+                    default:
+                        return string.Empty;
+                }
+            }
+        }
+
+        /// <summary>What the clock counts down to, in a few words, or empty when there is no clock.</summary>
+        public string ClockLabel
+        {
+            get
+            {
+                if (!HasClock)
+                {
+                    return Phase == TrialPhase.Transit1 || Phase == TrialPhase.Transit2 ? "way opening..." : string.Empty;
+                }
+
+                switch (Phase)
+                {
+                    case TrialPhase.Trial1:
+                    case TrialPhase.Trial2:
+                        return "trial ends in";
+                    case TrialPhase.Trial3:
+                        return "survive";
+                    case TrialPhase.Window1:
+                    case TrialPhase.Window2:
+                        return "gates close in";
+                    case TrialPhase.Transit1:
+                    case TrialPhase.Transit2:
+                        return "tunnel closes in";
+                    case TrialPhase.Countdown2:
+                    case TrialPhase.Countdown3:
+                        return "starts in";
+                    default:
+                        return string.Empty;
+                }
+            }
+        }
+
+        /// <summary>True while nobody can be hurt (windows, tunnels, countdowns). Works on every computer.</summary>
+        public bool IsPeaceful => Phase == TrialPhase.Window1 || Phase == TrialPhase.Window2 ||
+            Phase == TrialPhase.Transit1 || Phase == TrialPhase.Transit2 || IsCountdown;
 
         /// <summary>True in the short wait before a trial, when the big countdown shows.</summary>
         public bool IsCountdown => Phase == TrialPhase.Countdown2 || Phase == TrialPhase.Countdown3;
@@ -226,7 +313,7 @@ namespace SurvivalGame.Trials
 
             if (local.Parts.Health.IsDead)
             {
-                return "You have fallen. Spectating.";
+                return "You have fallen. You are watching the others.";
             }
 
             TunnelGroup group = CurrentGroup;
@@ -242,27 +329,27 @@ namespace SurvivalGame.Trials
                 case TrialPhase.Trial1:
                 case TrialPhase.Trial2:
                     return _endAt.Value > 0
-                        ? $"Survive. The trial ends when {_endAt.Value} are left, or when time runs out."
-                        : "Survive. The trial ends when time runs out.";
+                        ? $"Survive and gather loot. The gates open when {_endAt.Value} are left or the clock runs out."
+                        : "Survive and gather loot. The gates open when the clock runs out.";
                 case TrialPhase.Window1:
                 case TrialPhase.Window2:
                     return inside
-                        ? "You are in. Waiting for the others... (no fighting now)"
-                        : $"Run to a tunnel and go in before time runs out, or you die. Nobody can be hurt. It leads to {target}.";
+                        ? "You are in. Walk on to the hall and wait for the others."
+                        : $"Get into a tunnel before the gates close, or the gods strike you down. It leads to {target}.";
                 case TrialPhase.Transit1:
                 case TrialPhase.Transit2:
                     return !_exitsOpen && !HasClock
-                        ? "The gates are sealed. Wait: the way ahead is opening."
+                        ? "The gates are sealed. Wait in the tunnel: the way ahead is opening."
                         : inside
-                            ? "Walk on through the tunnel, or stay and shop. You are moved out when the time ends."
-                            : "Wait for the others. The next trial starts soon.";
+                            ? "The way is open. Shop at the merchant, then walk out. You are pushed out when time ends."
+                            : "Wait for the others to come out. The next trial starts soon.";
                 case TrialPhase.Countdown2:
                 case TrialPhase.Countdown3:
                     return "Get ready. Fighting starts when the countdown ends.";
                 case TrialPhase.Trial3:
                     return _soloRun.Value && BossFight.Available
-                        ? "Slay the Minotaur. Watch the warnings on the floor, then block, parry or dodge. Hit it in its openings."
-                        : "Last one standing wins.";
+                        ? "Slay the Minotaur. Read the warnings on the floor; strike in its openings."
+                        : "Last one standing wins. There is no clock.";
                 default:
                     return string.Empty;
             }

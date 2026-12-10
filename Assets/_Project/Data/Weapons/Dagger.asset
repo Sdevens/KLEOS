@@ -111,7 +111,7 @@ MonoBehaviour:
       HandPosition: {x: 0.2, y: 1.7, z: 0.3}
       BladeAngles: {x: -100, y: 0, z: 0}
     _swingEnd:
-      HandPosition: {x: 0.15, y: 1.0, z: 0.65}
+      HandPosition: {x: 0.15, y: 1, z: 0.65}
       BladeAngles: {x: 20, y: 0, z: 0}
     _clip: {fileID: 0}
     _animationState: 
@@ -134,7 +134,7 @@ MonoBehaviour:
     _hand: 0
     _isBodyAttack: 0
     _swingStart:
-      HandPosition: {x: 0.3, y: 1.1, z: 0.0}
+      HandPosition: {x: 0.3, y: 1.1, z: 0}
       BladeAngles: {x: 0, y: 0, z: 0}
     _swingEnd:
       HandPosition: {x: 0.2, y: 1.1, z: 0.95}
@@ -169,7 +169,7 @@ MonoBehaviour:
     _animationState: 
   _canChop: 0
   _chop:
-    _name: 'Chop (unused)'
+    _name: Chop (unused)
     _damage: 5
     _staminaCost: 8
     _knockback: 2
@@ -223,7 +223,7 @@ MonoBehaviour:
     _clip: {fileID: 0}
     _animationState: 
   _lowSweep:
-    _name: 'Low sweep'
+    _name: Low sweep
     _damage: 5
     _staminaCost: 9
     _knockback: 5
@@ -249,7 +249,7 @@ MonoBehaviour:
     _clip: {fileID: 0}
     _animationState: 
   _kick:
-    _name: 'Kick'
+    _name: Kick
     _damage: 5
     _staminaCost: 12
     _knockback: 8
@@ -286,13 +286,29 @@ MonoBehaviour:
   _blockReduction: 0.45
   _blockHitCost: 22
   _blockAngle: 150
-  _backstabMultiplier: 2.0
+  _backstabMultiplier: 2
   _backstabAngle: 120
   _closeRange: 0
   _closeRangeDamage: 0.5
+  _moveSpeed: 1.08
+  _parryWindowMultiplier: 1
+  _guardDamage: 0
+  _sweetSpotDistance: 0
+  _sweetSpotDamage: 1.25
+  _playstyle: Get behind them. Quick stabs, a deadly backstab, and you can throw it.
+  _strengths: 'Fastest attacks and quickest draw
+
+    Double damage from behind
+
+    Move 8% faster with it in hand
+
+    Throw it (middle mouse)'
+  _weaknesses: 'Shortest reach
+
+    Weak block that drains your stamina fast'
   _canThrow: 1
   _throw:
-    _name: 'Throw'
+    _name: Throw
     _damage: 0
     _staminaCost: 10
     _knockback: 0
@@ -327,7 +343,7 @@ MonoBehaviour:
     HandPosition: {x: 0.34, y: 0.9, z: 0.12}
     BladeAngles: {x: 75, y: 0, z: 0}
   _restPose:
-    HandPosition: {x: 0.55, y: 1.0, z: 0.35}
+    HandPosition: {x: 0.55, y: 1, z: 0.35}
     BladeAngles: {x: -30, y: 0, z: 0}
   _blockPose:
     HandPosition: {x: 0.35, y: 1.2, z: 0.6}
@@ -340,7 +356,7 @@ MonoBehaviour:
     Color: {r: 0.85, g: 0.88, b: 0.93, a: 1}
     IsBlade: 1
   - Shape: 3
-    Position: {x: 0, y: 0, z: 0.0}
+    Position: {x: 0, y: 0, z: 0}
     Euler: {x: 0, y: 0, z: 0}
     Scale: {x: 0.15, y: 0.04, z: 0.04}
     Color: {r: 0.8, g: 0.52, b: 0.24, a: 1}

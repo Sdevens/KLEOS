@@ -178,12 +178,13 @@ namespace SurvivalGame.Combat
                 return HitOutcome.Hit;
             }
 
-            if (_combat.CanParry && _combat.Elapsed <= _parryWindow)
+            // Some weapons are easier to parry with than others (the sword best of all).
+            if (_combat.CanParry && _combat.Elapsed <= _parryWindow * _combat.Weapon.ParryWindowMultiplier)
             {
                 return HitOutcome.Parried;
             }
 
-            if (!hit.BreaksBlock && _stamina.TrySpend(_combat.Weapon.BlockHitCost))
+            if (!hit.BreaksBlock && _stamina.TrySpend(_combat.Weapon.BlockHitCost * (1f + hit.GuardDamage)))
             {
                 return HitOutcome.Blocked;
             }

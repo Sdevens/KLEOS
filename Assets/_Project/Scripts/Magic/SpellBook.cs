@@ -61,15 +61,15 @@ namespace SurvivalGame.Magic
         {
             None,
             new Spell(God.Hephaestus, "Forge Fire", SpellKind.Beam, new Color(1f, 0.45f, 0.1f), 20f, 0.4f, 24f, 9f,
-                "Hold R: a short-range flamethrower cone. Damage builds while it stays on target. Sets Demeter's vines on fire."),
+                "Hold F: a short-range flamethrower cone. Damage builds while it stays on target. Sets Demeter's vines on fire."),
             new Spell(God.Apollo, "Sun Bolt", SpellKind.Bolt, new Color(1f, 0.9f, 0.3f), 16f, 0.7f, 24f, 70f,
-                "Tap R: a fast bolt of sunlight."),
+                "Tap F: a fast bolt of sunlight."),
             new Spell(God.Hermes, "Swift Step", SpellKind.Tactical, new Color(0.4f, 0.9f, 1f), 22f, 2.5f, 0f, 9f,
-                "Tap R: blink a short way in the direction you are moving."),
+                "Tap F: blink a short way in the direction you are moving."),
             new Spell(God.Demeter, "Grasping Vines", SpellKind.Tactical, new Color(0.4f, 0.85f, 0.3f), 30f, 6f, 20f, 28f,
-                "Tap R: vines root an enemy where they stand. Fire burns them away and hurts whoever they held."),
+                "Tap F: vines root an enemy where they stand. Fire burns them away and hurts whoever they held."),
             new Spell(God.Zeus, "Thunder", SpellKind.Beam, new Color(0.75f, 0.8f, 1f), 28f, 0.5f, 28f, 30f,
-                "Hold R: a lightning beam that arcs to a second target nearby. At full charge it stuns."),
+                "Hold F: a lightning beam that arcs to a second target nearby. At full charge it stuns."),
         };
 
         public static Spell Get(God god)

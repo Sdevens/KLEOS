@@ -9,11 +9,72 @@ How to read this file
   of rendered UI) and never by a person using keys and mouse. Treat those as the highest priority.
 - **[not checked]** means it could not be checked at all without a second person, a gamepad, a real internet connection, or a
   real build.
-- Last updated: 2026-12-09 (menus, stats, lag simulation).
+- Last updated: 2026-12-10 (HUD, messages and clarity pass; new spell and kick keys; inventory stacking and auto-equip; weapon cards).
 
 Every test starts from the editor: open `Scenes/TestMap`, press Play. You land on the title screen.
 **F1 opens the developer panel**, also on the title screen. Its "Start an offline lobby (no internet)" button is the quickest way
 to test lobby features alone.
+
+---
+
+## 0. HUD, messages and clarity pass (new) [script]
+
+Checked by script only: play mode driven from code with screenshots of the HUD (solo, Trial 1, then the gates-open window),
+auto-equip read back from the inventory, and the camera tested in a tunnel corner. Nothing was played with keys and mouse.
+
+### 0.1 Layout: nothing overlaps
+- [ ] Play > Solo. Top centre: a panel with TRIAL I of III, FIGHT (red), the clock with "trial ends in" above it, SOLO RUN. A thin
+  bar under it drains with the clock; one objective line under that.
+- [ ] Top right: minimap. Under it: Credits. Pick up a bow or arrows: an Arrows row appears under Credits (not by the crosshair).
+- [ ] Bottom left: health bar. Bottom centre: hotbar, stamina bar under it, the held-item hint above it, the E prompt above that.
+- [ ] Settings > turn the minimap off: Credits and Arrows move up to the top right corner.
+- [ ] Try different window sizes (Game view aspect 16:9, 16:10, 21:9): still no overlaps.
+- [ ] Open the inventory (Tab): minimap, Credits and Arrows step aside; the banner hides; everything comes back on close.
+
+### 0.2 Banner and messages
+- [ ] Match start: "Fight!" then "Trial I: The Outskirts" one after the other in the banner (never on top of each other).
+- [ ] F1 "End this step now": "The gates of the city open" (red) with a subtitle; the panel says GATES OPEN (amber), "gates close in",
+  NO FIGHTING. The objective line tells you to get into a tunnel.
+- [ ] Inside a tunnel during the window the objective changes to "You are in...". After sealing: THE PASSAGE (blue), "way opening..."
+  then "tunnel closes in".
+- [ ] Before Trials 2 and 3: a big 3, 2, 1 in the banner with "Trial II begins..." under it; the panel says GET READY.
+- [ ] Last 10 seconds of any clock: it turns red and pulses.
+- [ ] Favor change (F1 MAGIC, Favor 2): a short notice at the left middle, not in the centre.
+- [ ] Die with bots in the match: "Eliminated" for 4 s; the top line says who you are watching.
+- [ ] Solo Trial 3: boss name and bar sit under the objective line, the banner below them.
+- [ ] Lobby (offline lobby): one status line at the top, no panel.
+
+### 0.3 Controls (changed)
+- [ ] **R** picks the next spell, **F** casts (hold for beams), **X** kicks. T does nothing now.
+- [ ] Spell bar to the right of the hotbar: no numbers on the slots; the chosen slot has an F key cap; "R next spell" shows only with 2+
+  spells; "hold F to channel" / "tap F to cast" above the right end; ichor under the slots; FAVOR in Roman numerals at the side.
+- [ ] Settings > Controls: rebind Cast spell to another key: the F on the spell bar changes to the new key within a second.
+
+### 0.4 Inventory: stacking and auto-equip
+- [ ] Pick up two of the same weapon (or helmet): one pouch square with a count, not two squares.
+- [ ] Empty loadout: pick up a dagger, it goes into slot 1; a second dagger goes into slot 2 (a pair: DUAL WIELD under slots 1-2);
+  a third goes to the pouch. A spear with slot 2 free goes there; a second spear does not (two spears don't pair).
+- [ ] A bow goes into slot 3 if empty; a heal tops up the same heal in slot 4/5, else takes an empty heal slot.
+- [ ] Armor is worn if that body part is empty; a second helmet goes to the pouch.
+- [ ] A sigil goes into a free spell slot; with three slots full it goes to the pouch. Unequipping a sigil (click its slot with the
+  inventory open) puts it in the pouch and it stays there.
+- [ ] Nothing already equipped is ever swapped out by a pickup.
+
+### 0.5 Weapon clarity and feel
+- [ ] Hover each weapon in the inventory: play style line, six stat bars, green/red differences from your equipped melee weapon,
+  strengths (+) and weaknesses (-), and a dual wield line ("pairs with a Dagger or a Short Sword" / "Two-handed").
+- [ ] Daggers and short swords show a gold PAIR tag on their squares (top right), also in the hotbar.
+- [ ] Bow, armor and heal cards: bow damage range and headshot; armor compared with what you wear.
+- [ ] Feel: dagger and short sword move a little faster, spear and staff a little slower. Parrying is easiest with the sword.
+  Blocking a staff drains much more stamina. Spear hits at full reach deal more than hits at middle range (training dummies show numbers).
+
+### 0.6 Visual leaks
+- [ ] F1 "Go to the merchant": the BLACK MARKET sign is hidden when a wall is between you and it (walk back down the corridor and
+  round the corner).
+- [ ] Bot labels, health bars and pickup names vanish behind walls and hills.
+- [ ] In tunnel nooks and corners, back into walls and turn the camera all round: the view never goes through a wall.
+- [ ] In the city during Transit 1 and the countdown, and in the tunnels: no way to see into the colosseum arena.
+- [ ] Anywhere (houses, ruins, trees): the camera never clips into walls.
 
 ---
 
@@ -108,7 +169,7 @@ to test lobby features alone.
 ### 3.1 Controls and camera (CLAUDE.md "Controls", "Camera and movement")
 - [ ] WASD, Shift to run, double-tap Shift to sprint (uses stamina), Space jump, C crouch toggle, Left Ctrl dodge, Caps Lock auto-run (S or crouch cancels).
 - [ ] Mouse turns the camera; standing still the body does not turn; moving it turns toward the run direction; attacking/blocking/aiming faces the camera.
-- [ ] Left click attack, right click block or aim, E interact, G drop the item in hand, Q wood axe (press again to go back), 1 to 5 and the scroll wheel, Tab inventory, F kick, V feint, middle mouse throws a dagger.
+- [ ] Left click attack, right click block or aim, E interact, G drop the item in hand, Q wood axe (press again to go back), 1 to 5 and the scroll wheel, Tab inventory, X kick, V feint, middle mouse throws a dagger.
 - [ ] Teleports (tunnel swaps, respawn) carry the camera with you without a swing.
 
 ### 3.2 Body and look
@@ -159,7 +220,7 @@ to test lobby features alone.
 - [ ] Bots buy as they pass.
 
 ### 3.9 Magic
-- [ ] Equip sigils (Shift+click), dress animation, glow at the hip. T cycles, R casts.
+- [ ] Equip sigils (Shift+click), dress animation, glow at the hip. R picks the next spell, F casts.
 - [ ] Hephaestus flames (hold), Apollo bolt, Hermes blink, Demeter vines, Zeus thunder (stagger at full charge, arcs to a second target).
 - [ ] Fire on vines burns them and hurts everyone caught. Ichor drains and refills, Favor 1 to 5 (trial starts, Blessing, Magic Source).
 - [ ] Zeus is left once at the start of Trial 2 on a temple altar; the holder gets a storm cloud every 25 s.

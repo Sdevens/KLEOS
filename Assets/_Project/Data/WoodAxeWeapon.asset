@@ -12,6 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4b95f3652548b224ca66452089fb95a4, type: 3}
   m_Name: WoodAxeWeapon
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Combat.MeleeWeapon
+  _swingSpeed: 1
+  _arcWidth: 1
   _lightCombo:
   - _name: 'Axe 1: right swing'
     _damage: 6
@@ -19,36 +21,50 @@ MonoBehaviour:
     _knockback: 2
     _breaksBlock: 0
     _reaction: 1
+    _fullChargeReaction: 0
     _windup: 0.18
     _active: 0.14
     _recovery: 0.3
     _moveMultiplier: 0.5
     _dashSpeed: 0
     _dashDuration: 0
+    _slamSpeed: 0
+    _reach: 0
+    _hand: 0
+    _isBodyAttack: 0
     _swingStart:
       HandPosition: {x: 0.7, y: 1.2, z: 0.2}
       BladeAngles: {x: 0, y: 100, z: 0}
     _swingEnd:
       HandPosition: {x: -0.45, y: 1.1, z: 0.5}
       BladeAngles: {x: 5, y: -85, z: 0}
+    _clip: {fileID: 0}
+    _animationState: 
   - _name: 'Axe 2: left swing'
     _damage: 6
     _staminaCost: 9
     _knockback: 2
     _breaksBlock: 0
     _reaction: 1
+    _fullChargeReaction: 0
     _windup: 0.18
     _active: 0.14
     _recovery: 0.3
     _moveMultiplier: 0.5
     _dashSpeed: 0
     _dashDuration: 0
+    _slamSpeed: 0
+    _reach: 0
+    _hand: 0
+    _isBodyAttack: 0
     _swingStart:
       HandPosition: {x: -0.45, y: 1.2, z: 0.4}
       BladeAngles: {x: 0, y: -100, z: 0}
     _swingEnd:
       HandPosition: {x: 0.6, y: 1.1, z: 0.5}
       BladeAngles: {x: 5, y: 85, z: 0}
+    _clip: {fileID: 0}
+    _animationState: 
   _heavy:
     _name: 'Axe heavy: wide swing'
     _damage: 28
@@ -56,18 +72,25 @@ MonoBehaviour:
     _knockback: 6
     _breaksBlock: 1
     _reaction: 2
+    _fullChargeReaction: 0
     _windup: 0.3
     _active: 0.18
     _recovery: 0.65
     _moveMultiplier: 0.2
     _dashSpeed: 0
     _dashDuration: 0
+    _slamSpeed: 0
+    _reach: 0
+    _hand: 0
+    _isBodyAttack: 0
     _swingStart:
       HandPosition: {x: 0.6, y: 1.4, z: 0}
       BladeAngles: {x: -20, y: 140, z: 0}
     _swingEnd:
       HandPosition: {x: -0.5, y: 1, z: 0.45}
       BladeAngles: {x: 10, y: -100, z: 0}
+    _clip: {fileID: 0}
+    _animationState: 
   _runningCharge:
     _name: Axe running swing
     _damage: 10
@@ -75,18 +98,25 @@ MonoBehaviour:
     _knockback: 9
     _breaksBlock: 0
     _reaction: 2
+    _fullChargeReaction: 0
     _windup: 0.18
     _active: 0.25
     _recovery: 0.55
     _moveMultiplier: 0.3
     _dashSpeed: 9
     _dashDuration: 0.4
+    _slamSpeed: 0
+    _reach: 0
+    _hand: 0
+    _isBodyAttack: 0
     _swingStart:
       HandPosition: {x: 0.4, y: 1.1, z: 0.1}
       BladeAngles: {x: 0, y: 0, z: 0}
     _swingEnd:
       HandPosition: {x: 0.15, y: 1.15, z: 0.8}
       BladeAngles: {x: 0, y: 0, z: 0}
+    _clip: {fileID: 0}
+    _animationState: 
   _canChop: 1
   _chop:
     _name: 'Chop: diagonal side swing'
@@ -95,34 +125,27 @@ MonoBehaviour:
     _knockback: 3
     _breaksBlock: 0
     _reaction: 1
+    _fullChargeReaction: 0
     _windup: 0.25
     _active: 0.15
     _recovery: 0.4
     _moveMultiplier: 0.35
     _dashSpeed: 0
     _dashDuration: 0
+    _slamSpeed: 0
+    _reach: 0
+    _hand: 0
+    _isBodyAttack: 0
     _swingStart:
       HandPosition: {x: 0.7, y: 1.55, z: 0.25}
       BladeAngles: {x: -50, y: 75, z: 0}
     _swingEnd:
       HandPosition: {x: -0.4, y: 0.95, z: 0.55}
       BladeAngles: {x: 40, y: -70, z: 0}
+    _clip: {fileID: 0}
+    _animationState: 
   _treeDamage: 34
   _chopRange: 1.6
-  _comboWindow: 0.7
-  _fullChargeTime: 1
-  _unchargedDamage: 0.5
-  _chargingMoveMultiplier: 0.5
-  _lungeSpeed: 6
-  _lungeDuration: 0.15
-  _bladeLength: 1.3
-  _bladeRadius: 0.18
-  _restPose:
-    HandPosition: {x: 0.6, y: 1, z: 0.25}
-    BladeAngles: {x: -50, y: 0, z: 0}
-  _blockPose:
-    HandPosition: {x: 0.5, y: 1.1, z: 0.65}
-    BladeAngles: {x: -20, y: -90, z: 0}
   _plunge:
     _name: 'Plunge: downward strike'
     _damage: 10
@@ -150,7 +173,7 @@ MonoBehaviour:
     _clip: {fileID: 0}
     _animationState: 
   _lowSweep:
-    _name: 'Low sweep'
+    _name: Low sweep
     _damage: 5
     _staminaCost: 9
     _knockback: 4
@@ -176,7 +199,7 @@ MonoBehaviour:
     _clip: {fileID: 0}
     _animationState: 
   _kick:
-    _name: 'Kick'
+    _name: Kick
     _damage: 5
     _staminaCost: 12
     _knockback: 8
@@ -201,8 +224,35 @@ MonoBehaviour:
       BladeAngles: {x: 0, y: 0, z: 0}
     _clip: {fileID: 0}
     _animationState: 
+  _comboWindow: 0.7
+  _fullChargeTime: 1
+  _unchargedDamage: 0.5
+  _chargingMoveMultiplier: 0.5
+  _lungeSpeed: 6
+  _lungeDuration: 0.15
+  _bladeLength: 1.3
+  _offBladeLength: 0
+  _bladeRadius: 0.18
+  _blockReduction: 0.5
+  _blockHitCost: 18
+  _blockAngle: 170
+  _backstabMultiplier: 1
+  _backstabAngle: 110
+  _closeRange: 0
+  _closeRangeDamage: 0.5
+  _moveSpeed: 1
+  _parryWindowMultiplier: 0.9
+  _guardDamage: 0.2
+  _sweetSpotDistance: 0
+  _sweetSpotDamage: 1.25
+  _playstyle: 'A tool first: fells trees for wood. A poor weapon.'
+  _strengths: 'Fells trees
+
+    Always with you (Q)'
+  _weaknesses: Slow and weak in a fight
+  _canThrow: 0
   _throw:
-    _name: 'Throw'
+    _name: Throw
     _damage: 0
     _staminaCost: 10
     _knockback: 0
@@ -227,13 +277,21 @@ MonoBehaviour:
       BladeAngles: {x: 0, y: 0, z: 0}
     _clip: {fileID: 0}
     _animationState: 
-  _blockReduction: 0.5
-  _blockHitCost: 18
-  _blockAngle: 170
+  _throwDamage: 14
+  _throwSpeed: 22
+  _throwGravity: 6
+  _throwLifetime: 1.2
+  _throwReaction: 1
   _switchTime: 0.5
   _holsterPose:
     HandPosition: {x: 0.26, y: 0.95, z: -0.2}
     BladeAngles: {x: 80, y: 15, z: 0}
+  _restPose:
+    HandPosition: {x: 0.6, y: 1, z: 0.25}
+    BladeAngles: {x: -50, y: 0, z: 0}
+  _blockPose:
+    HandPosition: {x: 0.5, y: 1.1, z: 0.65}
+    BladeAngles: {x: -20, y: -90, z: 0}
   _shape:
   - Shape: 3
     Position: {x: 0, y: 0, z: 0.45}

@@ -109,10 +109,10 @@ MonoBehaviour:
     _hand: 0
     _isBodyAttack: 0
     _swingStart:
-      HandPosition: {x: 0.7, y: 1.35, z: 0.0}
+      HandPosition: {x: 0.7, y: 1.35, z: 0}
       BladeAngles: {x: -15, y: 170, z: 0}
     _swingEnd:
-      HandPosition: {x: -0.55, y: 1.0, z: 0.5}
+      HandPosition: {x: -0.55, y: 1, z: 0.5}
       BladeAngles: {x: 10, y: -130, z: 0}
     _clip: {fileID: 0}
     _animationState: 
@@ -135,7 +135,7 @@ MonoBehaviour:
     _hand: 0
     _isBodyAttack: 0
     _swingStart:
-      HandPosition: {x: 0.3, y: 1.15, z: 0.0}
+      HandPosition: {x: 0.3, y: 1.15, z: 0}
       BladeAngles: {x: 0, y: -90, z: 0}
     _swingEnd:
       HandPosition: {x: 0.3, y: 1.15, z: 0.6}
@@ -144,7 +144,7 @@ MonoBehaviour:
     _animationState: 
   _canChop: 0
   _chop:
-    _name: 'Chop (unused)'
+    _name: Chop (unused)
     _damage: 5
     _staminaCost: 8
     _knockback: 2
@@ -198,7 +198,7 @@ MonoBehaviour:
     _clip: {fileID: 0}
     _animationState: 
   _lowSweep:
-    _name: 'Low sweep'
+    _name: Low sweep
     _damage: 7
     _staminaCost: 9
     _knockback: 12
@@ -224,7 +224,7 @@ MonoBehaviour:
     _clip: {fileID: 0}
     _animationState: 
   _kick:
-    _name: 'Kick'
+    _name: Kick
     _damage: 5
     _staminaCost: 12
     _knockback: 8
@@ -265,9 +265,23 @@ MonoBehaviour:
   _backstabAngle: 110
   _closeRange: 0
   _closeRangeDamage: 0.5
+  _moveSpeed: 0.96
+  _parryWindowMultiplier: 1
+  _guardDamage: 0.8
+  _sweetSpotDistance: 0
+  _sweetSpotDamage: 1.25
+  _playstyle: Batter and shove. Knock them away and crush their guard.
+  _strengths: 'Huge knockback
+
+    Best block of any weapon
+
+    Blocking its hits costs 80% more stamina'
+  _weaknesses: 'Low damage for such slow swings
+
+    Move 4% slower with it in hand'
   _canThrow: 0
   _throw:
-    _name: 'Throw'
+    _name: Throw
     _damage: 0
     _staminaCost: 10
     _knockback: 0
@@ -311,7 +325,7 @@ MonoBehaviour:
   - Shape: 2
     Position: {x: 0, y: 0, z: 0.5}
     Euler: {x: 90, y: 0, z: 0}
-    Scale: {x: 0.07, y: 1.0, z: 0.07}
+    Scale: {x: 0.07, y: 1, z: 0.07}
     Color: {r: 0.5, g: 0.34, b: 0.18, a: 1}
     IsBlade: 0
   - Shape: 3

@@ -8,9 +8,10 @@ using UnityEngine;
 namespace SurvivalGame.Inventory
 {
     /// <summary>
-    /// Everything a player carries. Picked-up items go into the pouch, which has no limit.
-    /// The quick loadout (keys 1 to 5) holds only what the player chose to equip: two melee
-    /// weapons, one long-range weapon and two heals. The wood axe is separate: every player
+    /// Everything a player carries. Picked-up items go into the pouch, which has no limit and
+    /// stacks identical items. The quick loadout (keys 1 to 5) holds two melee weapons, one
+    /// long-range weapon and two heals; a new item fills an empty place that fits by itself
+    /// (see <see cref="Add"/>), and otherwise the player drags it there. The wood axe is separate: every player
     /// always has it and it takes no slot. Only the host can change anything. The owner
     /// receives a copy; other players can't see inside.
     /// </summary>
@@ -254,8 +255,20 @@ namespace SurvivalGame.Inventory
 
         // ---------- Changing (host only) ----------
 
-        /// <summary>Host only: puts items in the pouch and returns how many went in (all of them).</summary>
-        public int Add(ItemDefinition item, int count)
+        /// <summary>
+        /// Host only: something new was added with auto-equip allowed (picked up, bought, crafted). Other systems that
+        /// own their own slots (spell sigils) use it to equip into an empty slot.
+        /// </summary>
+        public event Action<ItemDefinition> ServerItemAdded;
+
+        /// <summary>
+        /// Host only: gives items to the player and returns how many were taken (all of them). With
+        /// <paramref name="autoEquip"/> on, the new item first goes where it is useful when that place is empty:
+        /// armor is worn, a weapon goes in an empty loadout slot that fits, a heal tops up the same heal or takes an
+        /// empty heal slot. Nothing already equipped is ever replaced. Everything else goes into the pouch, where
+        /// identical items always share one stack.
+        /// </summary>
+        public int Add(ItemDefinition item, int count, bool autoEquip = true)
         {
             if (!IsServer || item == null || count <= 0 || item == _axeItem)
             {
@@ -268,14 +281,10 @@ namespace SurvivalGame.Inventory
                 return 0;
             }
 
-            // The first of a weapon kind, or of a heal, goes straight into its loadout slot.
             int left = count;
-            int slot = FindSlotForNew(item);
-            if (slot >= 0)
+            if (autoEquip)
             {
-                int equipped = item.Type == ItemType.Weapon ? 1 : Mathf.Min(count, item.MaxStack);
-                _hotbar[slot] = new ItemStack(id, equipped);
-                left -= equipped;
+                left -= AutoEquip(item, id, left);
             }
 
             if (left > 0)
@@ -283,7 +292,72 @@ namespace SurvivalGame.Inventory
                 AddToPouch(id, left);
             }
 
+            if (autoEquip)
+            {
+                ServerItemAdded?.Invoke(item);
+            }
+
             return count;
+        }
+
+        // Host only: puts as much of a new item as is sensible into empty places, and returns how many went.
+        private int AutoEquip(ItemDefinition item, ushort id, int count)
+        {
+            if (item.IsArmor)
+            {
+                NetworkVariable<ushort> worn = GetWornVariable(item.ArmorSlot);
+                if (worn != null && worn.Value == 0)
+                {
+                    worn.Value = id;
+                    return 1;
+                }
+
+                return 0;
+            }
+
+            if (!item.CanBeEquipped)
+            {
+                return 0;
+            }
+
+            if (item.Type == ItemType.Consumable)
+            {
+                int placed = 0;
+
+                // More of a heal already in a slot tops that slot up first.
+                for (int slot = 0; slot < _hotbar.Count && placed < count; slot++)
+                {
+                    ItemStack stack = _hotbar[slot];
+                    if (stack.ItemId == id && stack.Count < item.MaxStack)
+                    {
+                        int added = Mathf.Min(count - placed, item.MaxStack - stack.Count);
+                        _hotbar[slot] = new ItemStack(id, stack.Count + added);
+                        placed += added;
+                    }
+                }
+
+                if (placed == 0)
+                {
+                    int empty = FindEmptySlotFor(item);
+                    if (empty >= 0)
+                    {
+                        int added = Mathf.Min(count, item.MaxStack);
+                        _hotbar[empty] = new ItemStack(id, added);
+                        placed += added;
+                    }
+                }
+
+                return placed;
+            }
+
+            int target = FindSlotForNew(item);
+            if (target < 0)
+            {
+                return 0;
+            }
+
+            _hotbar[target] = new ItemStack(id, 1);
+            return 1;
         }
 
         /// <summary>Host only: tells every screen to show an item swooshing into this player's pouch.</summary>
@@ -445,34 +519,45 @@ namespace SurvivalGame.Inventory
             return taken;
         }
 
-        // The first empty slot that fits, but only when nothing like it is equipped already:
-        // no weapon of the same kind, or no stack of the same heal.
+        // The empty loadout slot a new weapon should take, or -1. Weapons fill any empty slot that fits, except that a
+        // second weapon of a kind already carried in the other melee slot only goes in when the two make a dual-wield
+        // pair (two spears in hand would be pointless; two daggers are a pair).
         private int FindSlotForNew(ItemDefinition item)
         {
-            if (!item.CanBeEquipped)
+            if (item.Type != ItemType.Weapon || !item.CanBeEquipped)
             {
                 return -1;
             }
 
-            int empty = -1;
-            for (int slot = 0; slot < _hotbar.Count; slot++)
+            int empty = FindEmptySlotFor(item);
+            if (empty < 0 || !item.WeaponType.IsLoadoutMelee())
             {
-                ItemDefinition held = _database.Get(_hotbar[slot].ItemId);
-                bool isSame = held != null && (item.Type == ItemType.Weapon
-                    ? held.Type == ItemType.Weapon && held.WeaponType == item.WeaponType
-                    : held == item);
-                if (isSame)
-                {
-                    return -1;
-                }
+                return empty;
+            }
 
-                if (empty < 0 && _hotbar[slot].IsEmpty && item.FitsLoadoutSlot(slot))
-                {
-                    empty = slot;
-                }
+            int other = empty == LoadoutSlots.MeleeA ? LoadoutSlots.MeleeB : LoadoutSlots.MeleeA;
+            ItemDefinition held = GetItem(other);
+            if (held != null && held.WeaponType == item.WeaponType &&
+                !WeaponTypeRules.IsValidPair(held.WeaponType, item.WeaponType))
+            {
+                return -1;
             }
 
             return empty;
+        }
+
+        // The first empty loadout slot the item fits, or -1.
+        private int FindEmptySlotFor(ItemDefinition item)
+        {
+            for (int slot = 0; slot < _hotbar.Count; slot++)
+            {
+                if (_hotbar[slot].IsEmpty && item.FitsLoadoutSlot(slot))
+                {
+                    return slot;
+                }
+            }
+
+            return -1;
         }
 
         /// <summary>Host only: takes a weapon out of its loadout slot for good, for example when thrown.</summary>
@@ -800,23 +885,13 @@ namespace SurvivalGame.Inventory
             _pouch[index] = stack;
         }
 
-        // Weapons are always one entry each, so duplicates are fine. Everything else stacks.
+        // Identical items always share one stack, weapons and armor included (they carry no state of their own).
         private int AddToPouch(ushort id, int count)
         {
             ItemDefinition item = _database.Get(id);
             if (item == null || count <= 0)
             {
                 return 0;
-            }
-
-            if (item.Type == ItemType.Weapon || item.Type == ItemType.Armor)
-            {
-                for (int i = 0; i < count; i++)
-                {
-                    _pouch.Add(new ItemStack(id, 1));
-                }
-
-                return count;
             }
 
             int left = count;

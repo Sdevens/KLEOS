@@ -7,8 +7,9 @@ using UnityEngine.UI;
 namespace SurvivalGame.UI
 {
     /// <summary>
-    /// The local player's hotbar at the bottom of the screen, the arrow count by the crosshair,
-    /// and the name of the item just picked up into the hand.
+    /// The local player's hotbar at the bottom of the screen, the name of the item just taken into the hand, the
+    /// arrow count (a readout under the minimap, <see cref="HudLayout.ArrowsChip"/>) and a gold "DUAL WIELD" mark under
+    /// melee slots 1 and 2 while they hold a pair that is wielded together.
     /// </summary>
     public class HotbarHud : MonoBehaviour
     {
@@ -31,6 +32,39 @@ namespace SurvivalGame.UI
         private PlayerConsumables _consumables;
         private ItemDefinition _held;
         private float _nameUntil;
+        private GameObject _arrowChip;
+        private Text _arrowValue;
+        private GameObject _dualMark;
+        private GameObject _extras;
+        private bool _showArrows;
+
+        private void Awake()
+        {
+            // The scene's own arrow text by the crosshair is replaced by a readout under the minimap.
+            if (_arrowText != null)
+            {
+                _arrowText.gameObject.SetActive(false);
+            }
+
+            // Its own root canvas (not inside the scene canvas, whose scaler uses another frame).
+            Canvas canvas = HudLayout.CreateCanvas("Hotbar Extras", HudLayout.Root, 34);
+            _extras = canvas.gameObject;
+            HudLayout.Chip(canvas.transform, "Arrows", "Arrows", _arrowColor, HudLayout.ArrowsChip, out _arrowValue);
+            _arrowChip = _arrowValue.transform.parent.gameObject;
+            _arrowChip.SetActive(false);
+
+            // Under hotbar slots 1 and 2 (centres at -216 and -108 in the HUD frame, 99 wide).
+            RectTransform mark = new GameObject("Dual Wield Mark", typeof(RectTransform)).GetComponent<RectTransform>();
+            mark.SetParent(canvas.transform, false);
+            HudLayout.Place(mark, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(-162f, 60f), new Vector2(206f, 18f));
+            Image line = HudLayout.Box(mark, "Line", HudLayout.Gold);
+            HudLayout.Place(line.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(206f, 3f));
+            Text label = HudLayout.Text(mark, "Label", 12, HudLayout.Gold, TextAnchor.LowerCenter);
+            HudLayout.Place(label.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(206f, 15f));
+            label.text = "DUAL WIELD";
+            _dualMark = mark.gameObject;
+            _dualMark.SetActive(false);
+        }
 
         private void OnEnable()
         {
@@ -50,6 +84,14 @@ namespace SurvivalGame.UI
             Unsubscribe();
         }
 
+        private void OnDestroy()
+        {
+            if (_extras != null)
+            {
+                Destroy(_extras);
+            }
+        }
+
         private void Attach(LocalPlayer player)
         {
             _inventory = player.Inventory;
@@ -57,6 +99,7 @@ namespace SurvivalGame.UI
             _quiver = player.Quiver;
             _consumables = player.Consumables;
             _hotbar.Changed += Refresh;
+            _inventory.Changed += Refresh;
             _quiver.Changed += Refresh;
             _panel.SetActive(true);
             Refresh();
@@ -71,6 +114,12 @@ namespace SurvivalGame.UI
             {
                 _panel.SetActive(false);
             }
+
+            if (_arrowChip != null)
+            {
+                _arrowChip.SetActive(false);
+                _dualMark.SetActive(false);
+            }
         }
 
         private void Unsubscribe()
@@ -78,6 +127,7 @@ namespace SurvivalGame.UI
             if (_inventory != null)
             {
                 _hotbar.Changed -= Refresh;
+                _inventory.Changed -= Refresh;
                 _quiver.Changed -= Refresh;
                 _inventory = null;
             }
@@ -102,8 +152,17 @@ namespace SurvivalGame.UI
                 _axeSlot.Show(_inventory.AxeItem, 1, _hotbar.IsAxeSelected);
             }
 
-            _arrowText.text = _quiver.IsInfinite ? "Arrows: \u221e" : $"Arrows: {_quiver.Count}";
-            _arrowText.color = _quiver.HasArrows ? _arrowColor : _emptyColor;
+            // Arrows matter once you carry a bow or any arrows.
+            bool hasBow = _inventory.GetItem(LoadoutSlots.Ranged) != null;
+            bool showArrows = hasBow || _quiver.Count > 0 || _quiver.IsInfinite;
+            _showArrows = showArrows;
+            _arrowValue.text = _quiver.IsInfinite ? "\u221e" : _quiver.Count.ToString();
+            _arrowValue.color = _quiver.HasArrows ? _arrowColor : _emptyColor;
+
+            ItemDefinition first = _inventory.GetItem(LoadoutSlots.MeleeA);
+            ItemDefinition second = _inventory.GetItem(LoadoutSlots.MeleeB);
+            _dualMark.SetActive(first != null && second != null &&
+                WeaponTypeRules.IsValidPair(first.WeaponType, second.WeaponType));
 
             if (_hotbar.HeldItem != _held)
             {
@@ -118,6 +177,18 @@ namespace SurvivalGame.UI
             {
                 return;
             }
+
+            // The column under the minimap moves up when the minimap is switched off; menus hide it.
+            bool menuOpen = SurvivalGame.Menus.MenuManager.Instance != null && SurvivalGame.Menus.MenuManager.Instance.IsOpen;
+            _extras.SetActive(!menuOpen);
+
+            // The inventory window covers the column under the minimap, so the readout steps aside while it is open.
+            bool arrowsShown = _showArrows && !InventoryPanel.IsShown;
+            if (_arrowChip.activeSelf != arrowsShown)
+            {
+                _arrowChip.SetActive(arrowsShown);
+            }
+            ((RectTransform)_arrowChip.transform).anchoredPosition = HudLayout.ArrowsChip + HudLayout.ColumnShift;
 
             string hint = string.Empty;
             if (_consumables.IsHealing)

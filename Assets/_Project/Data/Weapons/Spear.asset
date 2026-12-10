@@ -144,7 +144,7 @@ MonoBehaviour:
     _animationState: 
   _canChop: 0
   _chop:
-    _name: 'Chop (unused)'
+    _name: Chop (unused)
     _damage: 5
     _staminaCost: 8
     _knockback: 2
@@ -198,7 +198,7 @@ MonoBehaviour:
     _clip: {fileID: 0}
     _animationState: 
   _lowSweep:
-    _name: 'Low sweep'
+    _name: Low sweep
     _damage: 6
     _staminaCost: 9
     _knockback: 5
@@ -224,7 +224,7 @@ MonoBehaviour:
     _clip: {fileID: 0}
     _animationState: 
   _kick:
-    _name: 'Kick'
+    _name: Kick
     _damage: 5
     _staminaCost: 12
     _knockback: 8
@@ -250,7 +250,7 @@ MonoBehaviour:
     _clip: {fileID: 0}
     _animationState: 
   _comboWindow: 0.7
-  _fullChargeTime: 1.0
+  _fullChargeTime: 1
   _unchargedDamage: 0.5
   _chargingMoveMultiplier: 0.4
   _lungeSpeed: 6
@@ -265,9 +265,25 @@ MonoBehaviour:
   _backstabAngle: 110
   _closeRange: 1.5
   _closeRangeDamage: 0.5
+  _moveSpeed: 0.94
+  _parryWindowMultiplier: 0.8
+  _guardDamage: 0.3
+  _sweetSpotDistance: 2.2
+  _sweetSpotDamage: 1.25
+  _playstyle: Keep them at the tip. Strike from where they can't reach you.
+  _strengths: 'Longest reach
+
+    +25% damage at the tip (2.2 m and beyond)
+
+    A fully charged thrust knocks down'
+  _weaknesses: 'Half damage up close (under 1.5 m)
+
+    Slow swings, 6% slower movement
+
+    Short parry window'
   _canThrow: 0
   _throw:
-    _name: 'Throw'
+    _name: Throw
     _damage: 0
     _staminaCost: 10
     _knockback: 0
@@ -302,7 +318,7 @@ MonoBehaviour:
     HandPosition: {x: 0.12, y: 0.95, z: -0.62}
     BladeAngles: {x: -75, y: 90, z: 0}
   _restPose:
-    HandPosition: {x: 0.45, y: 1.0, z: 0.35}
+    HandPosition: {x: 0.45, y: 1, z: 0.35}
     BladeAngles: {x: -25, y: 0, z: 0}
   _blockPose:
     HandPosition: {x: 0.75, y: 1.2, z: 0.6}
@@ -315,7 +331,7 @@ MonoBehaviour:
     Color: {r: 0.5, g: 0.34, b: 0.18, a: 1}
     IsBlade: 0
   - Shape: 3
-    Position: {x: 0, y: 0, z: 2.0}
+    Position: {x: 0, y: 0, z: 2}
     Euler: {x: 0, y: 0, z: 0}
     Scale: {x: 0.05, y: 0.16, z: 0.5}
     Color: {r: 0.78, g: 0.82, b: 0.88, a: 1}

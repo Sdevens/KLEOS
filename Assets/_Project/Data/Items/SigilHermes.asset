@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: SigilHermes
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Inventory.ItemDefinition
   _displayName: Sigil of Hermes
-  _description: 'A carved stone sigil of Hermes. Tap R: blink a short way in the direction you are moving.
+  _description: 'A carved stone sigil of Hermes. Tap F: blink a short way in the direction you are moving.
 
 
-    Tap R to use it.
+    Tap F to use it.
 
     Common.'
   _color: {r: 0.4, g: 0.9, b: 1, a: 1}

@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: SigilHephaestus
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Inventory.ItemDefinition
   _displayName: Sigil of Hephaestus
-  _description: 'A carved stone sigil of Hephaestus. Hold R: a short-range flamethrower cone. Damage builds while it stays on target. Sets Demeter''s vines on fire.
+  _description: 'A carved stone sigil of Hephaestus. Hold F: a short-range flamethrower cone. Damage builds while it stays on target. Sets Demeter''s vines on fire.
 
 
-    Hold R to channel a beam.
+    Hold F to channel a beam.
 
     Common.'
   _color: {r: 1, g: 0.45, b: 0.1, a: 1}

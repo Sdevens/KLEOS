@@ -74,6 +74,7 @@ namespace SurvivalGame.UI
         private Text _detailTitle;
         private Text _detailSub;
         private Text _detailBody;
+        private SurvivalGame.Combat.BowWeapon _bow;
         private Text _armorSummary;
         private Text _pouchHeader;
         private Text _splitLabel;
@@ -208,6 +209,9 @@ namespace SurvivalGame.UI
             _look = player.Look;
             _health = player.Health;
             _hotbar.Changed += Refresh;
+
+            PlayerBow bow = player.GetComponent<PlayerBow>();
+            _bow = bow != null ? bow.Bow : null;
 
             _crafting = player.GetComponent<PlayerCrafting>();
             if (_crafting != null)
@@ -412,8 +416,11 @@ namespace SurvivalGame.UI
                 22, FontStyle.Bold, Color.white, TextAnchor.MiddleLeft);
             _detailSub = MakeLabel(_window, "Detail Subtitle", string.Empty, new Vector2(548f, 174f), new Vector2(240f, 24f),
                 13, FontStyle.Normal, Muted, TextAnchor.MiddleLeft);
-            _detailBody = MakeLabel(_window, "Detail Body", string.Empty, new Vector2(548f, 30f), new Vector2(240f, 260f),
-                15, FontStyle.Normal, new Color(0.88f, 0.9f, 0.95f), TextAnchor.UpperLeft);
+            // Tall enough for a weapon's whole card: stat bars, strengths, weaknesses and dual wielding.
+            _detailBody = MakeLabel(_window, "Detail Body", string.Empty, new Vector2(548f, -12f), new Vector2(244f, 350f),
+                13, FontStyle.Normal, new Color(0.9f, 0.88f, 0.82f), TextAnchor.UpperLeft);
+            _detailBody.supportRichText = true;
+            _detailBody.lineSpacing = 0.95f;
 
             // Appears only while a stack is being split.
             _splitLabel = MakeLabel(_window, "Split Label", string.Empty, new Vector2(548f, -190f), new Vector2(240f, 24f),
@@ -1251,24 +1258,15 @@ namespace SurvivalGame.UI
                 return;
             }
 
-            string body = item.Description;
-            if (item.IsArmor)
-            {
-                body += $"\n\nStops {item.DamageReduction * 100f:0}% of the damage you take.";
-            }
-            else if (item.Type == ItemType.Consumable && item.HealAmount > 0f)
-            {
-                body += $"\n\nHeals {item.HealAmount:0} health over {item.HealDuration:0} seconds.";
-            }
+            bool isEquipped = _hovered != null && (System.Array.IndexOf(_loadoutSlots, _hovered) >= 0 ||
+                System.Array.IndexOf(_armorSlots, _hovered) >= 0);
+            string body = ItemInfo.Describe(item, _inventory, _bow, isEquipped);
 
             int carried = _inventory.GetTotal(item);
             if (carried > 1)
             {
                 body += $"\n\nYou carry {carried}.";
             }
-
-            bool isEquipped = _hovered != null && (System.Array.IndexOf(_loadoutSlots, _hovered) >= 0 ||
-                System.Array.IndexOf(_armorSlots, _hovered) >= 0);
             bool isCraftSlot = _hovered != null && System.Array.IndexOf(_craftSlots, _hovered) >= 0;
             if (isEquipped)
             {
@@ -1280,7 +1278,7 @@ namespace SurvivalGame.UI
             }
             else if (_hovered != _resultSlot && (item.IsArmor || item.CanBeEquipped || item.IsSigil))
             {
-                body += item.IsSigil ? "\n\nShift+Click to bind it to a spell slot (T picks the slot, R casts)." : "\n\nShift+Click to equip it.";
+                body += item.IsSigil ? "\n\nShift+Click to bind it to a spell slot (R picks the spell, F casts)." : "\n\nShift+Click to equip it.";
             }
 
             SetDetails(item, DescribeType(item), body);

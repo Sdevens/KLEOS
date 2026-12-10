@@ -761,7 +761,7 @@
                 {
                     "name": "",
                     "id": "d6d1106d-ba94-13c5-a6c2-488f8f39b9f4",
-                    "path": "<Keyboard>/f",
+                    "path": "<Keyboard>/x",
                     "interactions": "",
                     "processors": "",
                     "groups": "Keyboard&Mouse",
@@ -794,7 +794,7 @@
                 {
                     "name": "",
                     "id": "bc34634e-78ab-4580-9bf2-f51321d620c9",
-                    "path": "<Keyboard>/r",
+                    "path": "<Keyboard>/f",
                     "interactions": "",
                     "processors": "",
                     "groups": "Keyboard&Mouse",
@@ -805,7 +805,7 @@
                 {
                     "name": "",
                     "id": "acc47dcf-d715-4e32-88be-9cc02c4f1cf2",
-                    "path": "<Keyboard>/t",
+                    "path": "<Keyboard>/r",
                     "interactions": "",
                     "processors": "",
                     "groups": "Keyboard&Mouse",

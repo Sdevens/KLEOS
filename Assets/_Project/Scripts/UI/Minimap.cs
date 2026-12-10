@@ -72,7 +72,8 @@ namespace SurvivalGame.UI
             }
 
             // The player can switch the minimap off in the settings.
-            bool wanted = SurvivalGame.Menus.GameSettings.ShowMinimap;
+            // Also hidden while the inventory is open: its window sits where the map is.
+            bool wanted = SurvivalGame.Menus.GameSettings.ShowMinimap && !InventoryPanel.IsShown;
             if (_panel != null && _panel.activeSelf != wanted)
             {
                 _panel.SetActive(wanted);

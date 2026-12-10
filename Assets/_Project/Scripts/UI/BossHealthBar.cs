@@ -120,12 +120,11 @@ namespace SurvivalGame.UI
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 30;
             CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            HudLayout.ConfigureScaler(scaler);
             _root = canvasObject;
 
             RectTransform frame = Image(canvasObject.transform, "Frame", new Color(0f, 0f, 0f, 0.7f)).rectTransform;
-            Anchor(frame, new Vector2(0.5f, 1f), new Vector2(0f, -190f), new Vector2(Width + 8f, 30f));
+            Anchor(frame, new Vector2(0.5f, 1f), new Vector2(0f, HudLayout.BossBarY), new Vector2(Width + 8f, 30f));
             Outline outline = frame.gameObject.AddComponent<Outline>();
             outline.effectColor = new Color(Gold.r, Gold.g, Gold.b, 0.7f);
             outline.effectDistance = new Vector2(2f, -2f);
@@ -147,9 +146,9 @@ namespace SurvivalGame.UI
             }
 
             _name = Label(canvasObject.transform, "Name", 26, FontStyle.Bold, Gold);
-            Anchor(_name.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -150f), new Vector2(Width, 36f));
+            Anchor(_name.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, HudLayout.BossNameY), new Vector2(Width, 36f));
             _status = Label(canvasObject.transform, "Status", 20, FontStyle.Bold, Color.white);
-            Anchor(_status.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -232f), new Vector2(Width + 200f, 30f));
+            Anchor(_status.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, HudLayout.BossStatusY), new Vector2(Width + 200f, 30f));
         }
 
         private static Image Image(Transform parent, string name, Color color)

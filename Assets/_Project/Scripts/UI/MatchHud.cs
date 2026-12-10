@@ -8,8 +8,9 @@ using UnityEngine.UI;
 namespace SurvivalGame.UI
 {
     /// <summary>
-    /// The on-screen words of a round: the countdown, "Fight!", how many are still alive and who won. The room
-    /// panel that used to live here is now the lobby screen (<see cref="LobbyScreen"/>).
+    /// The on-screen words of a round: the countdown, "Fight!", how many are still alive and who won. They are drawn by
+    /// the shared message system (<see cref="HudMessages"/>): the big words in the banner, the status line in the status
+    /// panel. The scene's own Banner and Status texts are kept only so old scenes still load; they stay hidden.
     /// </summary>
     public class MatchHud : MonoBehaviour
     {
@@ -19,9 +20,13 @@ namespace SurvivalGame.UI
         [SerializeField] private SpectatorCamera _spectator;
 
         private LocalPlayer _player;
+        private const string CountdownKey = "match.countdown";
+        private const string ResultKey = "match.result";
+
         private MatchState _lastState;
-        private float _stateStart;
         private bool _isFresh;
+        private bool _announceFight;
+        private bool _wasDead;
 
         private void OnEnable()
         {
@@ -64,6 +69,9 @@ namespace SurvivalGame.UI
         {
             _banner.text = string.Empty;
             _status.text = string.Empty;
+            HudMessages.Release(CountdownKey);
+            HudMessages.Release(ResultKey);
+            HudMessages.MatchStatus = string.Empty;
         }
 
         private void Update()
@@ -76,9 +84,9 @@ namespace SurvivalGame.UI
 
             if (_isFresh || match.State != _lastState)
             {
+                _announceFight = !_isFresh && match.State == MatchState.Playing;
                 _isFresh = false;
                 _lastState = match.State;
-                _stateStart = Time.unscaledTime;
             }
 
             UpdateAnnouncements(match);
@@ -86,66 +94,59 @@ namespace SurvivalGame.UI
 
         private void UpdateAnnouncements(MatchManager match)
         {
-            string banner = string.Empty;
             string status = string.Empty;
             bool isDead = _player.Health.IsDead;
+            bool online = GameSession.Mode == SessionMode.Host || GameSession.Mode == SessionMode.Client;
 
             switch (match.State)
             {
                 case MatchState.Lobby:
-                    bool online = GameSession.Mode == SessionMode.Host || GameSession.Mode == SessionMode.Client;
                     status = online ? "Lobby  -  press M for the lobby screen" : string.Empty;
                     break;
                 case MatchState.Countdown:
-                    banner = match.Countdown.ToString();
-                    status = "Get ready";
+                    HudMessages.Hold(CountdownKey, match.Countdown.ToString(), "Get ready", HudTone.Gold, 60);
                     break;
                 case MatchState.Playing:
                     status = $"Alive: {match.AliveCount} / {match.ContestantCount}";
                     if (isDead)
                     {
-                        banner = "Eliminated";
-                        if (_spectator.WatchingName.Length > 0)
+                        string watching = _spectator != null && _spectator.WatchingName.Length > 0
+                            ? $"watching {_spectator.WatchingName}" : "watching the others";
+                        status += "  -  " + watching;
+                        if (!_wasDead)
                         {
-                            status += $"  -  watching {_spectator.WatchingName}";
+                            HudMessages.Announce("Eliminated", "You are out of this round. Watching the others.",
+                                HudTone.Danger, 4f);
                         }
                     }
-                    else if (Time.unscaledTime - _stateStart < 1.2f)
+                    else if (_announceFight)
                     {
-                        banner = "Fight!";
+                        _announceFight = false;
+                        HudMessages.Announce("Fight!", string.Empty, HudTone.Danger, 1.2f);
                     }
 
                     break;
                 case MatchState.Finished:
-                    if (match.LocalPlayerWon)
-                    {
-                        banner = "You win!";
-                    }
-                    else
-                    {
-                        banner = match.WinnerName.Length > 0 ? $"{match.WinnerName} wins!" : "Draw!";
-                    }
-
+                    string banner = match.LocalPlayerWon ? "Victory!"
+                        : match.WinnerName.Length > 0 ? $"{match.WinnerName} wins" : "Draw";
+                    HudMessages.Hold(ResultKey, banner, match.LocalPlayerWon ? "The gods will sing of you" : string.Empty,
+                        match.LocalPlayerWon ? HudTone.Gold : HudTone.Normal, 70);
                     break;
             }
 
-            // Nothing is drawn over the inventory screen or a menu.
-            if (InventoryPanel.IsShown || MenuManager.Instance != null && MenuManager.Instance.IsOpen)
+            // Held words go as soon as their state ends (held ones are kept, not re-made, so they don't flicker).
+            if (match.State != MatchState.Countdown)
             {
-                banner = string.Empty;
-                status = string.Empty;
+                HudMessages.Release(CountdownKey);
             }
 
-            SetText(_banner, banner);
-            SetText(_status, status);
-        }
-
-        private static void SetText(Text label, string value)
-        {
-            if (label.text != value)
+            if (match.State != MatchState.Finished)
             {
-                label.text = value;
+                HudMessages.Release(ResultKey);
             }
+
+            _wasDead = isDead;
+            HudMessages.MatchStatus = status;
         }
     }
 }

@@ -37,7 +37,7 @@ namespace SurvivalGame.Player
 
         public ControlButton Dodge { get; } = new ControlButton();
 
-        /// <summary>F: kick. Breaks blocks and staggers, whatever is in hand.</summary>
+        /// <summary>X: kick. Breaks blocks and staggers, whatever is in hand.</summary>
         public ControlButton Kick { get; } = new ControlButton();
 
         /// <summary>V: cancels a swing or charge that has not landed yet.</summary>
@@ -50,10 +50,10 @@ namespace SurvivalGame.Player
         /// <summary>G: drops the item in hand.</summary>
         public ControlButton DropItem { get; } = new ControlButton();
 
-        /// <summary>R: casts the selected spell (hold for a beam).</summary>
+        /// <summary>F: casts the selected spell (hold for a beam).</summary>
         public ControlButton CastSpell { get; } = new ControlButton();
 
-        /// <summary>T: selects the next spell.</summary>
+        /// <summary>R: selects the next spell.</summary>
         public ControlButton CycleSpell { get; } = new ControlButton();
 
         /// <summary>The movement keys: x is left/right, y is back/forward.</summary>

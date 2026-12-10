@@ -25,6 +25,9 @@ namespace SurvivalGame.UI
         {
             _camera = Camera.main.transform;
             _player = GetComponentInParent<PlayerController>();
+
+            // Hidden behind walls; the body it floats over never hides it.
+            WorldLabel.Attach(_canvas.gameObject, _health != null ? _health.transform : transform.root);
         }
 
         private void LateUpdate()

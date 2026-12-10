@@ -1,13 +1,19 @@
+using SurvivalGame.Menus;
+using SurvivalGame.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace SurvivalGame.Economy
 {
-    /// <summary>The player's credits in the top left corner, with a short "+15" that floats up when they rise.</summary>
+    /// <summary>
+    /// The player's credits, as a readout in the column under the minimap (<see cref="HudLayout.CreditsChip"/>),
+    /// with a short "+15" beside it when they change.
+    /// </summary>
     public class CreditsHud : MonoBehaviour
     {
         private static readonly Color Gold = new Color(0.95f, 0.75f, 0.25f);
 
+        private GameObject _chip;
         private Text _total;
         private Text _change;
         private float _changeUntil;
@@ -15,42 +21,16 @@ namespace SurvivalGame.Economy
 
         private void Awake()
         {
-            GameObject canvasObject = new GameObject("Credits HUD", typeof(Canvas), typeof(CanvasScaler));
-            canvasObject.transform.SetParent(transform, false);
-            Canvas canvas = canvasObject.GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 35;
-            CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            Canvas canvas = HudLayout.CreateCanvas("Credits HUD", transform, 35);
+            HudLayout.Chip(canvas.transform, "Credits", "Credits", Gold, HudLayout.CreditsChip, out _total);
+            _chip = _total.transform.parent.gameObject;
 
-            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            _total = Make("Total", canvasObject.transform, font, 30, new Vector2(30f, -30f));
-            _change = Make("Change", canvasObject.transform, font, 24, new Vector2(30f, -66f));
-            _total.text = string.Empty;
+            // The change floats just left of the readout, outside the column, so it never covers the arrows.
+            _change = HudLayout.Text(_chip.transform, "Change", 20, Gold, TextAnchor.MiddleRight);
+            HudLayout.Place(_change.rectTransform, new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-8f, 0f),
+                new Vector2(90f, HudLayout.ChipSize.y));
             _change.text = string.Empty;
-        }
-
-        private static Text Make(string name, Transform parent, Font font, int size, Vector2 position)
-        {
-            Text text = new GameObject(name, typeof(RectTransform), typeof(Text)).GetComponent<Text>();
-            text.transform.SetParent(parent, false);
-            text.font = font;
-            text.fontSize = size;
-            text.fontStyle = FontStyle.Bold;
-            text.color = Gold;
-            text.alignment = TextAnchor.UpperLeft;
-            text.raycastTarget = false;
-            text.horizontalOverflow = HorizontalWrapMode.Overflow;
-            RectTransform rect = text.rectTransform;
-            rect.anchorMin = new Vector2(0f, 1f);
-            rect.anchorMax = new Vector2(0f, 1f);
-            rect.pivot = new Vector2(0f, 1f);
-            rect.sizeDelta = new Vector2(400f, 40f);
-            rect.anchoredPosition = position;
-            Shadow shadow = text.gameObject.AddComponent<Shadow>();
-            shadow.effectColor = new Color(0f, 0f, 0f, 0.8f);
-            return text;
+            _chip.SetActive(false);
         }
 
         private void Update()
@@ -70,10 +50,36 @@ namespace SurvivalGame.Economy
                 }
             }
 
-            _total.text = local != null ? $"{local.Credits} credits" : string.Empty;
+            bool menuOpen = MenuManager.Instance != null && MenuManager.Instance.IsOpen;
+            bool isShown = local != null && !menuOpen && !InventoryPanel.IsShown;
+            if (_chip.activeSelf != isShown)
+            {
+                _chip.SetActive(isShown);
+            }
+
+            if (!isShown)
+            {
+                return;
+            }
+
+            ((RectTransform)_chip.transform).anchoredPosition = HudLayout.CreditsChip + HudLayout.ColumnShift;
+            string total = local.Credits.ToString();
+            if (_total.text != total)
+            {
+                _total.text = total;
+            }
+
             if (Time.unscaledTime > _changeUntil)
             {
                 _change.text = string.Empty;
+            }
+            else
+            {
+                // Floats a little to the left as it fades.
+                float left = Mathf.Clamp01((_changeUntil - Time.unscaledTime) / 2f);
+                Color color = _change.color;
+                _change.color = new Color(color.r, color.g, color.b, left);
+                _change.rectTransform.anchoredPosition = new Vector2(-8f - (1f - left) * 20f, 0f);
             }
         }
 

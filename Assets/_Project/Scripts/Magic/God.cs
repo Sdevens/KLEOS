@@ -19,7 +19,7 @@ namespace SurvivalGame.Magic
         Unique,
     }
 
-    /// <summary>How a spell is cast: hold R for a beam, tap R for a bolt or a tactical effect.</summary>
+    /// <summary>How a spell is cast: hold F for a beam, tap F for a bolt or a tactical effect.</summary>
     public enum SpellKind : byte
     {
         Beam,

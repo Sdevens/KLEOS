@@ -69,6 +69,9 @@ namespace SurvivalGame.Inventory
 
         private void Start()
         {
+            // The name label is hidden behind walls.
+            SurvivalGame.UI.WorldLabel.Attach(_labelCanvas.gameObject, transform.root);
+
             Camera main = Camera.main;
             _camera = main != null ? main.transform : null;
         }

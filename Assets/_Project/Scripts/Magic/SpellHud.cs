@@ -6,121 +6,117 @@ using UnityEngine.UI;
 namespace SurvivalGame.Magic
 {
     /// <summary>
-    /// The spell hotbar (three slots, the chosen one outlined), the ichor bar and Favor, bottom centre. Built in code.
-    /// While the inventory is open, clicking a slot puts its sigil back in the pouch.
+    /// The spell bar, to the right of the item hotbar (<see cref="HudLayout"/>): three slots (the chosen one outlined
+    /// in gold with the cast key on it), a key hint for picking the next spell, the ichor bar under the slots and
+    /// Favor beside them. Spells are picked with the cycle key, never with number keys, so the slots carry no numbers.
+    /// Built in code. While the inventory is open, clicking a slot puts its sigil back in the pouch.
     /// </summary>
     public class SpellHud : MonoBehaviour
     {
-        private const float SlotSize = 76f;
+        private const float Slot = HudLayout.SpellSlot;
+        private const float Gap = HudLayout.SpellGap;
+        private static readonly Color EmptyFrame = new Color(0.9f, 0.85f, 0.7f, 0.25f);
 
         private sealed class SlotView
         {
             public Image Frame;
-            public Image Fill;
+            public Image Rune;
             public Image Cooldown;
-            public Text Label;
-            public Text Key;
+            public Text Name;
+            public Text CastKey;
         }
 
         private readonly SlotView[] _slots = new SlotView[PlayerMagic.SlotCount];
         private RectTransform _root;
         private Image _ichorFill;
         private Text _ichorText;
-        private Text _favorText;
-        private Text _hint;
-        private Text _noticeText;
+        private Text _favor;
+        private Text _cycleKey;
+        private Text _cycleHint;
+        private Text _castHint;
 
         private void Awake()
         {
-            GameObject canvasObject = new GameObject("Spell HUD", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-            canvasObject.transform.SetParent(transform, false);
-            Canvas canvas = canvasObject.GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 36;
-            CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            Canvas canvas = HudLayout.CreateCanvas("Spell HUD", transform, 36, true);
 
-            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            _root = new GameObject("Root", typeof(RectTransform)).GetComponent<RectTransform>();
-            _root.SetParent(canvasObject.transform, false);
-            _root.anchorMin = _root.anchorMax = new Vector2(0.5f, 0f);
-            _root.pivot = new Vector2(0.5f, 0f);
-            _root.anchoredPosition = new Vector2(0f, 150f);
-            _root.sizeDelta = new Vector2(300f, 130f);
+            float width = PlayerMagic.SlotCount * Slot + (PlayerMagic.SlotCount - 1) * Gap;
+            _root = new GameObject("Spell Bar", typeof(RectTransform)).GetComponent<RectTransform>();
+            _root.SetParent(canvas.transform, false);
+            HudLayout.Place(_root, new Vector2(0.5f, 0f), new Vector2(0f, 0.5f),
+                new Vector2(HudLayout.SpellLeft, HudLayout.HotbarY), new Vector2(width, Slot));
 
             for (int i = 0; i < _slots.Length; i++)
             {
-                _slots[i] = BuildSlot(i, font);
+                _slots[i] = BuildSlot(i);
             }
 
-            Image barBack = MakeImage("Ichor Back", _root, new Color(0f, 0f, 0f, 0.55f));
-            barBack.rectTransform.anchorMin = barBack.rectTransform.anchorMax = new Vector2(0.5f, 0f);
-            barBack.rectTransform.pivot = new Vector2(0.5f, 0f);
-            barBack.rectTransform.sizeDelta = new Vector2(264f, 16f);
-            barBack.rectTransform.anchoredPosition = new Vector2(0f, 0f);
-
-            _ichorFill = MakeImage("Ichor Fill", barBack.transform, new Color(0.95f, 0.8f, 0.3f));
-            _ichorFill.rectTransform.anchorMin = new Vector2(0f, 0f);
-            _ichorFill.rectTransform.anchorMax = new Vector2(1f, 1f);
-            _ichorFill.rectTransform.offsetMin = new Vector2(2f, 2f);
-            _ichorFill.rectTransform.offsetMax = new Vector2(-2f, -2f);
+            // Ichor: a thin gold bar under the slots, with its number on it.
+            Image barBack = HudLayout.Box(_root, "Ichor Back", new Color(0f, 0f, 0f, 0.6f));
+            HudLayout.Place(barBack.rectTransform, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, -8f),
+                new Vector2(width, 14f));
+            _ichorFill = HudLayout.Box(barBack.transform, "Ichor Fill", new Color(0.95f, 0.78f, 0.3f));
+            HudLayout.Fill(_ichorFill.rectTransform, 2f);
             _ichorFill.type = Image.Type.Filled;
             _ichorFill.fillMethod = Image.FillMethod.Horizontal;
+            _ichorText = HudLayout.Text(barBack.transform, "Ichor Text", 12, new Color(0.15f, 0.1f, 0.03f),
+                TextAnchor.MiddleCenter);
+            HudLayout.Fill(_ichorText.rectTransform);
+            Destroy(_ichorText.GetComponent<Shadow>());
 
-            _ichorText = MakeText("Ichor Text", _root, font, 15, TextAnchor.MiddleCenter, new Vector2(0f, 26f), new Vector2(264f, 22f));
-            _favorText = MakeText("Favor", _root, font, 16, TextAnchor.MiddleCenter, new Vector2(0f, 120f), new Vector2(264f, 22f));
-            _favorText.color = new Color(1f, 0.85f, 0.4f);
-            _hint = MakeText("Hint", _root, font, 14, TextAnchor.MiddleCenter, new Vector2(0f, 142f), new Vector2(360f, 20f));
-            _hint.color = new Color(0.85f, 0.85f, 0.85f);
+            // Above the slots: how to pick the next spell, and how to cast the chosen one.
+            _cycleKey = HudLayout.KeyCap(_root, "R", 22f);
+            RectTransform cycleCap = (RectTransform)_cycleKey.transform.parent;
+            HudLayout.Place(cycleCap, new Vector2(0f, 1f), new Vector2(0f, 0f), new Vector2(0f, 8f), cycleCap.sizeDelta);
+            _cycleHint = HudLayout.Text(_root, "Cycle Hint", 15, HudLayout.Parchment, TextAnchor.MiddleLeft, FontStyle.Normal);
+            HudLayout.Place(_cycleHint.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 0f), new Vector2(30f, 8f),
+                new Vector2(90f, 22f));
+            _cycleHint.text = "next spell";
+            _castHint = HudLayout.Text(_root, "Cast Hint", 15, HudLayout.Parchment, TextAnchor.MiddleRight, FontStyle.Normal);
+            HudLayout.Place(_castHint.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 0f), new Vector2(0f, 8f),
+                new Vector2(150f, 22f));
+
+            // Favor sits to the right of the slots, as a Roman numeral.
+            _favor = HudLayout.Text(_root, "Favor", 20, HudLayout.Gold, TextAnchor.MiddleLeft);
+            HudLayout.Place(_favor.rectTransform, new Vector2(1f, 0.5f), new Vector2(0f, 0.5f), new Vector2(12f, 0f),
+                new Vector2(110f, Slot));
+
             _root.gameObject.SetActive(false);
-
-            _noticeText = MakeText("Notice", canvasObject.transform, font, 24, TextAnchor.MiddleCenter, new Vector2(0f, 330f), new Vector2(800f, 36f));
-            _noticeText.color = new Color(1f, 0.9f, 0.5f);
         }
 
-        private SlotView BuildSlot(int index, Font font)
+        private SlotView BuildSlot(int index)
         {
             SlotView view = new SlotView();
-            view.Frame = MakeImage("Slot " + (index + 1), _root, new Color(0.9f, 0.9f, 0.9f, 0.3f));
-            RectTransform rect = view.Frame.rectTransform;
-            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0f);
-            rect.pivot = new Vector2(0.5f, 0f);
-            rect.sizeDelta = new Vector2(SlotSize, SlotSize);
-            rect.anchoredPosition = new Vector2((index - 1) * (SlotSize + 10f), 48f);
+            view.Frame = HudLayout.Box(_root, "Spell Slot " + (index + 1), EmptyFrame);
+            view.Frame.raycastTarget = true;
+            HudLayout.Place(view.Frame.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
+                new Vector2(index * (Slot + Gap), 0f), new Vector2(Slot, Slot));
 
-            Image inner = MakeImage("Inner", rect, new Color(0.1f, 0.1f, 0.12f, 0.8f));
-            inner.rectTransform.anchorMin = Vector2.zero;
-            inner.rectTransform.anchorMax = Vector2.one;
-            inner.rectTransform.offsetMin = new Vector2(3f, 3f);
-            inner.rectTransform.offsetMax = new Vector2(-3f, -3f);
-            inner.raycastTarget = false;
+            Image inner = HudLayout.Box(view.Frame.transform, "Inner", new Color(0.07f, 0.06f, 0.06f, 0.85f));
+            HudLayout.Fill(inner.rectTransform, 3f);
 
-            view.Fill = MakeImage("Rune", rect, Color.clear);
-            view.Fill.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
-            view.Fill.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-            view.Fill.rectTransform.sizeDelta = new Vector2(SlotSize * 0.5f, SlotSize * 0.5f);
-            view.Fill.raycastTarget = false;
+            view.Rune = HudLayout.Box(view.Frame.transform, "Rune", Color.clear);
+            HudLayout.Place(view.Rune.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 6f),
+                new Vector2(Slot * 0.42f, Slot * 0.42f));
+            view.Rune.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
 
-            view.Cooldown = MakeImage("Cooldown", rect, new Color(0f, 0f, 0f, 0.6f));
-            view.Cooldown.rectTransform.anchorMin = Vector2.zero;
-            view.Cooldown.rectTransform.anchorMax = Vector2.one;
-            view.Cooldown.rectTransform.offsetMin = new Vector2(3f, 3f);
-            view.Cooldown.rectTransform.offsetMax = new Vector2(-3f, -3f);
+            view.Cooldown = HudLayout.Box(view.Frame.transform, "Cooldown", new Color(0f, 0f, 0f, 0.65f));
+            HudLayout.Fill(view.Cooldown.rectTransform, 3f);
             view.Cooldown.type = Image.Type.Filled;
             view.Cooldown.fillMethod = Image.FillMethod.Vertical;
             view.Cooldown.fillOrigin = 0;
-            view.Cooldown.raycastTarget = false;
 
-            view.Label = MakeText("Name", rect, font, 13, TextAnchor.LowerCenter, new Vector2(0f, 3f), new Vector2(SlotSize, 20f));
-            view.Label.rectTransform.anchorMin = view.Label.rectTransform.anchorMax = new Vector2(0.5f, 0f);
-            view.Label.rectTransform.pivot = new Vector2(0.5f, 0f);
-            view.Key = MakeText("Key", rect, font, 14, TextAnchor.UpperLeft, new Vector2(5f, -3f), new Vector2(30f, 20f));
-            view.Key.rectTransform.anchorMin = view.Key.rectTransform.anchorMax = new Vector2(0f, 1f);
-            view.Key.rectTransform.pivot = new Vector2(0f, 1f);
-            view.Key.text = (index + 1).ToString();
+            view.Name = HudLayout.Text(view.Frame.transform, "Name", 12, HudLayout.Parchment, TextAnchor.LowerCenter);
+            HudLayout.Place(view.Name.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 4f),
+                new Vector2(Slot - 4f, 18f));
+            view.Name.horizontalOverflow = HorizontalWrapMode.Overflow;
+
+            // The cast key, shown only on the chosen slot.
+            view.CastKey = HudLayout.KeyCap(view.Frame.transform, "F", 20f);
+            RectTransform cap = (RectTransform)view.CastKey.transform.parent;
+            HudLayout.Place(cap, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(4f, -4f), cap.sizeDelta);
 
             Button button = view.Frame.gameObject.AddComponent<Button>();
+            button.transition = Selectable.Transition.None;
             int slot = index;
             button.onClick.AddListener(() => ClickSlot(slot));
             return view;
@@ -144,92 +140,89 @@ namespace SurvivalGame.Magic
             }
         }
 
-        private static Image MakeImage(string name, Transform parent, Color color)
-        {
-            Image image = new GameObject(name, typeof(RectTransform), typeof(Image)).GetComponent<Image>();
-            image.transform.SetParent(parent, false);
-            image.color = color;
-            return image;
-        }
-
-        private static Text MakeText(string name, Transform parent, Font font, int size, TextAnchor anchor, Vector2 position, Vector2 box)
-        {
-            Text text = new GameObject(name, typeof(RectTransform), typeof(Text)).GetComponent<Text>();
-            text.transform.SetParent(parent, false);
-            text.font = font;
-            text.fontSize = size;
-            text.fontStyle = FontStyle.Bold;
-            text.color = Color.white;
-            text.alignment = anchor;
-            text.raycastTarget = false;
-            text.horizontalOverflow = HorizontalWrapMode.Overflow;
-            RectTransform rect = text.rectTransform;
-            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0f);
-            rect.pivot = new Vector2(0.5f, 0f);
-            rect.sizeDelta = box;
-            rect.anchoredPosition = position;
-            text.gameObject.AddComponent<Shadow>().effectColor = new Color(0f, 0f, 0f, 0.8f);
-            return text;
-        }
-
-        private static string _notice;
-        private static float _noticeUntil;
-
-        /// <summary>A short message in the middle of the lower screen, for Favor changes.</summary>
+        /// <summary>A short notice (Favor changes and the like). Goes to the shared toast list.</summary>
         public static void Notice(string text)
         {
-            _notice = text;
-            _noticeUntil = Time.unscaledTime + 4f;
+            HudMessages.Notify(text, HudTone.Gold);
         }
 
         private void Update()
         {
-            _noticeText.text = Time.unscaledTime < _noticeUntil ? _notice : string.Empty;
             PlayerMagic magic = PlayerMagic.Local;
             bool any = false;
+            int equipped = 0;
             if (magic != null)
             {
                 for (int i = 0; i < PlayerMagic.SlotCount; i++)
                 {
-                    any |= magic.GetSigil(i) != null;
+                    if (magic.GetSigil(i) != null)
+                    {
+                        any = true;
+                        equipped++;
+                    }
                 }
             }
 
             // Hidden until the first sigil is equipped, so players without magic see nothing new.
-            _root.gameObject.SetActive(magic != null && (any || magic.Favor > 1));
-            if (magic == null || !_root.gameObject.activeSelf)
+            bool menuOpen = SurvivalGame.Menus.MenuManager.Instance != null && SurvivalGame.Menus.MenuManager.Instance.IsOpen;
+            bool isShown = magic != null && (any || magic.Favor > 1) && !menuOpen;
+            if (_root.gameObject.activeSelf != isShown)
+            {
+                _root.gameObject.SetActive(isShown);
+            }
+
+            if (!isShown)
             {
                 return;
             }
 
+            string castKey = KeyNames.Of("CastSpell", "F");
+            string cycleKey = KeyNames.Of("CycleSpell", "R");
             for (int i = 0; i < _slots.Length; i++)
             {
                 SlotView view = _slots[i];
                 ItemDefinition sigil = magic.GetSigil(i);
                 bool selected = i == magic.SelectedSlot && sigil != null;
-                view.Frame.color = selected ? new Color(1f, 0.9f, 0.5f, 1f) : new Color(0.9f, 0.9f, 0.9f, 0.3f);
+                view.Frame.color = selected ? HudLayout.Gold : EmptyFrame;
+                view.CastKey.transform.parent.gameObject.SetActive(selected);
+                if (view.CastKey.text != castKey)
+                {
+                    view.CastKey.text = castKey;
+                }
+
                 if (sigil == null)
                 {
-                    view.Fill.color = Color.clear;
-                    view.Label.text = string.Empty;
+                    view.Rune.color = Color.clear;
+                    view.Name.text = string.Empty;
                     view.Cooldown.fillAmount = 0f;
                     continue;
                 }
 
                 SpellBook.Spell spell = SpellBook.Get(sigil.God);
-                view.Fill.color = spell.Color;
-                view.Label.text = spell.Name;
+                view.Rune.color = spell.Color;
+                view.Name.text = spell.Name;
+                view.Name.color = selected ? HudLayout.Parchment : HudLayout.Muted;
                 float left = magic.GetCooldownLeft(i);
                 view.Cooldown.fillAmount = spell.Cooldown > 0f ? Mathf.Clamp01(left / spell.Cooldown) : 0f;
             }
 
             float max = magic.IchorMax;
             _ichorFill.fillAmount = max > 0f ? Mathf.Clamp01(magic.Ichor / max) : 0f;
-            _ichorText.text = $"Ichor {magic.Ichor:0} / {max:0}";
-            _favorText.text = $"Favor {magic.Favor}";
+            _ichorText.text = $"ICHOR {magic.Ichor:0}/{max:0}";
+            _favor.text = $"<size=13><color=#B8AE98>FAVOR</color></size>\n{HudLayout.Roman(magic.Favor)}";
+
+            // The cycle hint only matters with two or more spells to choose from.
+            bool canCycle = equipped > 1;
+            _cycleKey.transform.parent.gameObject.SetActive(canCycle);
+            _cycleHint.gameObject.SetActive(canCycle);
+            if (_cycleKey.text != cycleKey)
+            {
+                _cycleKey.text = cycleKey;
+            }
+
             ItemDefinition current = magic.GetSigil(magic.SelectedSlot);
-            _hint.text = current == null ? string.Empty : SpellBook.Get(current.God).Kind == SpellKind.Beam
-                ? "Hold R to channel   -   T changes spell" : "Tap R to cast   -   T changes spell";
+            _castHint.text = current == null ? string.Empty
+                : SpellBook.Get(current.God).Kind == SpellKind.Beam ? $"hold {castKey} to channel" : $"tap {castKey} to cast";
         }
     }
 }

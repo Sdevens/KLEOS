@@ -41,7 +41,7 @@ namespace SurvivalGame.Combat
         [SerializeField] private AttackDefinition _plunge;
         [Tooltip("Used instead of the light attack when attacking while crouched: a low sweep at the legs.")]
         [SerializeField] private AttackDefinition _lowSweep;
-        [Tooltip("The kick (F). It breaks blocks and staggers, whichever weapon is in hand.")]
+        [Tooltip("The kick (X). It breaks blocks and staggers, whichever weapon is in hand.")]
         [SerializeField] private AttackDefinition _kick;
 
         [Header("Combo")]
@@ -85,6 +85,27 @@ namespace SurvivalGame.Combat
         [SerializeField, Min(0f)] private float _closeRange;
         [Tooltip("Damage multiplier inside the close range. 0.5 is half damage.")]
         [SerializeField, Range(0f, 1f)] private float _closeRangeDamage = 0.5f;
+
+        [Header("Character (what makes this weapon play its own way)")]
+        [Tooltip("Walking and running speed while this weapon is in hand. 1 is normal, 1.08 is 8% faster.")]
+        [SerializeField, Range(0.7f, 1.3f)] private float _moveSpeed = 1f;
+        [Tooltip("Multiplies the parry window (how soon before a hit a raised block counts as a parry). 1.5 is 50% longer.")]
+        [SerializeField, Range(0.2f, 3f)] private float _parryWindowMultiplier = 1f;
+        [Tooltip("Extra stamina a blocker loses to this weapon's hits, as a share of their block cost. 0.8 is 80% more. " +
+            "Wears guards down.")]
+        [SerializeField, Range(0f, 3f)] private float _guardDamage;
+        [Tooltip("Targets at least this far away (flat, in meters) take the sweet-spot bonus: the spear's tip. 0 for none.")]
+        [SerializeField, Min(0f)] private float _sweetSpotDistance;
+        [Tooltip("Damage multiplier at the sweet spot. 1.25 is 25% more.")]
+        [SerializeField, Range(1f, 2f)] private float _sweetSpotDamage = 1.25f;
+
+        [Header("Description (shown in the inventory)")]
+        [Tooltip("One line: how this weapon wants to be played.")]
+        [SerializeField, TextArea] private string _playstyle;
+        [Tooltip("What it is good at. One point per line.")]
+        [SerializeField, TextArea(2, 5)] private string _strengths;
+        [Tooltip("What it is bad at. One point per line.")]
+        [SerializeField, TextArea(2, 5)] private string _weaknesses;
 
         [Header("Throwing (middle mouse)")]
         [SerializeField] private bool _canThrow;
@@ -162,6 +183,16 @@ namespace SurvivalGame.Combat
         public float ThrowLifetime => _throwLifetime;
         public HitReaction ThrowReaction => _throwReaction;
         public float SwitchTime => _switchTime;
+        public float MoveSpeed => _moveSpeed;
+        public float ParryWindowMultiplier => _parryWindowMultiplier;
+        public float GuardDamage => _guardDamage;
+        public float SweetSpotDistance => _sweetSpotDistance;
+        public float SweetSpotDamage => _sweetSpotDamage;
+        public string Playstyle => _playstyle;
+        public string Strengths => _strengths;
+        public string Weaknesses => _weaknesses;
+        public float SwingSpeed => _swingSpeed;
+        public float UnchargedDamage => _unchargedDamage;
         public SwordPose HolsterPose => _holsterPose;
         public SwordPose RestPose => _restPose;
         public SwordPose BlockPose => _blockPose;
@@ -228,6 +259,46 @@ namespace SurvivalGame.Combat
             }
 
             return attackId == KickId ? _kick : _lightCombo[attackId];
+        }
+
+        /// <summary>Average damage of one light attack (the combo's swings averaged), for the inventory's stat bars.</summary>
+        public float AverageLightDamage
+        {
+            get
+            {
+                if (LightCount == 0)
+                {
+                    return 0f;
+                }
+
+                float total = 0f;
+                for (int i = 0; i < LightCount; i++)
+                {
+                    total += GetAttack(i).Damage;
+                }
+
+                return total / LightCount;
+            }
+        }
+
+        /// <summary>Light attacks per second through a whole combo, for the inventory's stat bars.</summary>
+        public float LightAttacksPerSecond
+        {
+            get
+            {
+                if (LightCount == 0)
+                {
+                    return 0f;
+                }
+
+                float seconds = 0f;
+                for (int i = 0; i < LightCount; i++)
+                {
+                    seconds += GetAttack(i).Duration;
+                }
+
+                return seconds > 0f ? LightCount / seconds : 0f;
+            }
         }
 
         /// <summary>How far an attack reaches from the hand. Kicks and the like set their own.</summary>

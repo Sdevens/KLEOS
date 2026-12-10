@@ -943,10 +943,14 @@ namespace SurvivalGame.Combat
                 Vector3 flat = target.LatestPosition - transform.position;
                 flat.y = 0f;
 
-                // A spear's point does little to someone too close.
+                // A spear's point does little to someone too close, and most at the tip.
                 if (Weapon.CloseRange > 0f && flat.magnitude < Weapon.CloseRange)
                 {
                     damage *= Weapon.CloseRangeDamage;
+                }
+                else if (Weapon.SweetSpotDistance > 0f && flat.magnitude >= Weapon.SweetSpotDistance)
+                {
+                    damage *= Weapon.SweetSpotDamage;
                 }
 
                 // Daggers hurt more from behind: the attacker is behind the target when the line
@@ -958,8 +962,9 @@ namespace SurvivalGame.Combat
                 }
             }
 
+            float guardDamage = CurrentAttack.IsBodyAttack ? 0f : Weapon.GuardDamage;
             return new HitInfo(damage, direction, CurrentAttack.Knockback, CurrentAttack.BreaksBlock,
-                Weapon.TreeDamage, CurrentAttack.GetReaction(_current.Charge));
+                Weapon.TreeDamage, CurrentAttack.GetReaction(_current.Charge), false, guardDamage);
         }
 
         // Host only, for players it does not move itself: is there ground just under the feet?
@@ -973,7 +978,10 @@ namespace SurvivalGame.Combat
         {
             _controller.InputLocked = _health.IsDead || Action == CombatAction.Staggered;
             _controller.SprintAllowed = Action == CombatAction.Idle && !IsActionLocked;
-            _controller.SpeedMultiplier = ActionLockSpeed * Action switch
+            // Light weapons keep you nimble, heavy ones slow you a little (the weapon in hand, the bow's bash included).
+            MeleeWeapon held = HeldWeapon;
+            float weaponSpeed = held != null ? held.MoveSpeed : 1f;
+            _controller.SpeedMultiplier = ActionLockSpeed * weaponSpeed * Action switch
             {
                 CombatAction.Attacking => CurrentAttack.MoveMultiplier,
                 CombatAction.Charging => Weapon.ChargingMoveMultiplier,

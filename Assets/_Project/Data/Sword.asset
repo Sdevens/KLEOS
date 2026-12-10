@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4b95f3652548b224ca66452089fb95a4, type: 3}
   m_Name: Sword
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Combat.MeleeWeapon
-  _swingSpeed: 1.0
+  _swingSpeed: 1
   _arcWidth: 1
   _lightCombo:
   - _name: 'Light 1: right slash'
@@ -109,10 +109,10 @@ MonoBehaviour:
     _hand: 0
     _isBodyAttack: 0
     _swingStart:
-      HandPosition: {x: 0.6, y: 1.4, z: 0.0}
+      HandPosition: {x: 0.6, y: 1.4, z: 0}
       BladeAngles: {x: -20, y: 160, z: 0}
     _swingEnd:
-      HandPosition: {x: -0.5, y: 1.0, z: 0.45}
+      HandPosition: {x: -0.5, y: 1, z: 0.45}
       BladeAngles: {x: 10, y: -120, z: 0}
     _clip: {fileID: 0}
     _animationState: 
@@ -144,7 +144,7 @@ MonoBehaviour:
     _animationState: 
   _canChop: 0
   _chop:
-    _name: 'Chop (unused)'
+    _name: Chop (unused)
     _damage: 5
     _staminaCost: 8
     _knockback: 2
@@ -198,7 +198,7 @@ MonoBehaviour:
     _clip: {fileID: 0}
     _animationState: 
   _lowSweep:
-    _name: 'Low sweep'
+    _name: Low sweep
     _damage: 7
     _staminaCost: 9
     _knockback: 5
@@ -224,7 +224,7 @@ MonoBehaviour:
     _clip: {fileID: 0}
     _animationState: 
   _kick:
-    _name: 'Kick'
+    _name: Kick
     _damage: 5
     _staminaCost: 12
     _knockback: 8
@@ -265,9 +265,23 @@ MonoBehaviour:
   _backstabAngle: 110
   _closeRange: 0
   _closeRangeDamage: 0.5
+  _moveSpeed: 1
+  _parryWindowMultiplier: 1.5
+  _guardDamage: 0.2
+  _sweetSpotDistance: 0
+  _sweetSpotDamage: 1.25
+  _playstyle: The duelist's blade. Hold your guard, parry, punish.
+  _strengths: 'Widest parry window (50% longer)
+
+    Strongest one-handed block
+
+    The biggest charged heavy attack'
+  _weaknesses: 'Slower combo than the short sword
+
+    Too heavy to dual wield'
   _canThrow: 0
   _throw:
-    _name: 'Throw'
+    _name: Throw
     _damage: 0
     _staminaCost: 10
     _knockback: 0
@@ -299,10 +313,10 @@ MonoBehaviour:
   _throwReaction: 1
   _switchTime: 0.5
   _holsterPose:
-    HandPosition: {x: 0.34, y: 1.0, z: 0.05}
+    HandPosition: {x: 0.34, y: 1, z: 0.05}
     BladeAngles: {x: 72, y: 0, z: 0}
   _restPose:
-    HandPosition: {x: 0.6, y: 1.0, z: 0.25}
+    HandPosition: {x: 0.6, y: 1, z: 0.25}
     BladeAngles: {x: -50, y: 0, z: 0}
   _blockPose:
     HandPosition: {x: 0.5, y: 1.1, z: 0.65}
@@ -315,7 +329,7 @@ MonoBehaviour:
     Color: {r: 0.78, g: 0.82, b: 0.88, a: 1}
     IsBlade: 1
   - Shape: 3
-    Position: {x: 0, y: 0, z: 0.0}
+    Position: {x: 0, y: 0, z: 0}
     Euler: {x: 0, y: 0, z: 0}
     Scale: {x: 0.4, y: 0.05, z: 0.06}
     Color: {r: 0.8, g: 0.52, b: 0.24, a: 1}
