@@ -66,7 +66,23 @@ namespace SurvivalGame.World
                 return false;
             }
 
-            float angle = (offsetDegrees + index * 360f / Mathf.Max(1, count)) * Mathf.Deg2Rad;
+            return TryGetSpawnAtAngle(offsetDegrees + index * 360f / Mathf.Max(1, count), out position, out rotation);
+        }
+
+        /// <summary>
+        /// The start spot at a compass angle (0 = north, +z; 90 = east, +x) on the spawn ring, facing the middle.
+        /// False if the map has no layout.
+        /// </summary>
+        public static bool TryGetSpawnAtAngle(float degrees, out Vector3 position, out Quaternion rotation)
+        {
+            position = default;
+            rotation = Quaternion.identity;
+            if (_instance == null)
+            {
+                return false;
+            }
+
+            float angle = degrees * Mathf.Deg2Rad;
             Vector3 flat = new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle)) * _instance._spawnRadius;
             position = flat + Vector3.up * (GroundHeight(flat) + 0.1f);
             rotation = Quaternion.LookRotation(-flat);

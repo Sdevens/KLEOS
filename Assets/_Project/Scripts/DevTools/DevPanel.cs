@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using SurvivalGame.AI;
 using SurvivalGame.Bots;
 using SurvivalGame.CameraRig;
@@ -6,6 +7,7 @@ using SurvivalGame.Inventory;
 using SurvivalGame.Match;
 using SurvivalGame.Player;
 using SurvivalGame.Trials;
+using SurvivalGame.World;
 using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
@@ -320,6 +322,8 @@ namespace SurvivalGame.DevTools
                 KillBots(match, 999);
             }
 
+            DrawSectionTools(trials);
+
             GUILayout.Label("Tunnels:");
             if (GUILayout.Button("Walk me to the nearest tunnel mouth"))
             {
@@ -350,6 +354,52 @@ namespace SurvivalGame.DevTools
             }
 
             DrawMagicTools();
+        }
+
+        private static readonly string[] SectionChoices = { "Auto", "2", "3", "4", "5", "6", "7", "8" };
+
+        // Map sections: how many of the 8 pie slices a round uses, and where the boundaries are.
+        private void DrawSectionTools(TrialManager trials)
+        {
+            GUILayout.Label("MAP SECTIONS");
+            if (MapSections.IsAssigned)
+            {
+                List<int> active = MapSections.ActiveSections();
+                string names = string.Empty;
+                foreach (int section in active)
+                {
+                    names += (names.Length > 0 ? ", " : string.Empty) + MapSections.SectionName(section);
+                }
+
+                int gates = 0;
+                foreach (Tunnel tunnel in Tunnel.All)
+                {
+                    gates += tunnel.Group == TunnelGroup.CityWall && tunnel.IsReachable ? 1 : 0;
+                }
+
+                GUILayout.Label($"{MapSections.Count} of 8 in play: {names}\nCity gates you can reach: {gates} of 4" +
+                    (MapSections.Restricted ? string.Empty : "  (walls off: city or colosseum)"));
+            }
+            else
+            {
+                GUILayout.Label("No round: the whole island is open.");
+            }
+
+            int picked = MapSections.ForcedCount <= 0 ? 0 : Mathf.Clamp(MapSections.ForcedCount - 1, 0, SectionChoices.Length - 1);
+            GUILayout.Label("Sections for the next round (Auto = one per character, 2 when solo):");
+            int choice = GUILayout.SelectionGrid(picked, SectionChoices, 4);
+            if (choice != picked)
+            {
+                MapSections.ForcedCount = choice == 0 ? 0 : choice + 1;
+            }
+
+            if (GUILayout.Button("Restart the match at Trial 1 with this setting"))
+            {
+                trials.DevStartAt(1);
+            }
+
+            MapSections.ShowBoundaries = GUILayout.Toggle(MapSections.ShowBoundaries,
+                " Show section boundaries (green open, red wall, grey closed)");
         }
 
         // Sigils, Favor and ichor: everything needed to test each spell alone.

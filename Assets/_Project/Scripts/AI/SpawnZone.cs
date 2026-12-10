@@ -23,7 +23,7 @@ namespace SurvivalGame.AI
     /// </summary>
     public class SpawnZone : MonoBehaviour
     {
-        private const int Tries = 20;
+        private const int Tries = 40;
 
         private static readonly List<SpawnZone> ActiveZones = new List<SpawnZone>();
 
@@ -57,6 +57,28 @@ namespace SurvivalGame.AI
         /// <summary>True when the match is in a stage this zone belongs to.</summary>
         public bool IsOpen => TrialManager.Instance == null || (_stages & TrialManager.Instance.Stage) != 0;
 
+        /// <summary>
+        /// False if every part of this zone lies in a closed map section (so nothing can spawn here this round).
+        /// Always true when no sections are closed.
+        /// </summary>
+        public bool TouchesOpenArea()
+        {
+            if (!SurvivalGame.World.MapSections.Restricted)
+            {
+                return true;
+            }
+
+            for (int i = 0; i < 16; i++)
+            {
+                if (SurvivalGame.World.MapSections.IsOpen(RandomGuess()))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         public bool HasMobs => _allowedMobs != null && _allowedMobs.Length > 0;
 
         private void OnEnable()
@@ -80,18 +102,12 @@ namespace SurvivalGame.AI
         {
             for (int i = 0; i < Tries; i++)
             {
-                Vector3 guess;
-                if (_radius > 0f)
+                Vector3 guess = RandomGuess();
+
+                // Closed map sections (walled off for this round) get nothing. Cheap, so before the NavMesh query.
+                if (!SurvivalGame.World.MapSections.IsOpen(guess))
                 {
-                    float angle = UnityEngine.Random.value * Mathf.PI * 2f;
-                    float distance = Mathf.Sqrt(Mathf.Lerp(_innerRadius * _innerRadius, _radius * _radius, UnityEngine.Random.value));
-                    guess = transform.position + new Vector3(Mathf.Cos(angle) * distance, 0f, Mathf.Sin(angle) * distance);
-                }
-                else
-                {
-                    guess = transform.position + new Vector3(
-                        UnityEngine.Random.Range(-_size.x * 0.5f, _size.x * 0.5f), 0f,
-                        UnityEngine.Random.Range(-_size.y * 0.5f, _size.y * 0.5f));
+                    continue;
                 }
 
                 guess.y = SurvivalGame.World.WorldLayout.GroundHeight(guess);
@@ -106,6 +122,20 @@ namespace SurvivalGame.AI
 
             point = transform.position;
             return false;
+        }
+
+        private Vector3 RandomGuess()
+        {
+            if (_radius > 0f)
+            {
+                float angle = UnityEngine.Random.value * Mathf.PI * 2f;
+                float distance = Mathf.Sqrt(Mathf.Lerp(_innerRadius * _innerRadius, _radius * _radius, UnityEngine.Random.value));
+                return transform.position + new Vector3(Mathf.Cos(angle) * distance, 0f, Mathf.Sin(angle) * distance);
+            }
+
+            return transform.position + new Vector3(
+                UnityEngine.Random.Range(-_size.x * 0.5f, _size.x * 0.5f), 0f,
+                UnityEngine.Random.Range(-_size.y * 0.5f, _size.y * 0.5f));
         }
 
         /// <summary>Picks one of the allowed mobs by weight, or null if there are none.</summary>

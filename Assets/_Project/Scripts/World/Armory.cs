@@ -93,6 +93,12 @@ namespace SurvivalGame.World
                 return;
             }
 
+            // An armory in a closed map section stays empty: nobody can reach it this round.
+            if (!MapSections.IsOpen(transform.position))
+            {
+                return;
+            }
+
             if (Random.value < _stockChance)
             {
                 Place(_bow, 1, _bowPoint, true);

@@ -136,10 +136,12 @@ namespace SurvivalGame.Match
         {
             // A different turn of the start ring each round.
             _spawnOffset = UnityEngine.Random.Range(0f, 360f);
+
+            // Which map sections are in play: set before the arena is stocked, so closed ones stay empty.
+            List<PlayerIdentity> players = new List<PlayerIdentity>(PlayerIdentity.All);
+            _trials.ServerAssignSections(players.Count);
             ClearArena();
             MobSpawner.Paused = true;
-
-            List<PlayerIdentity> players = new List<PlayerIdentity>(PlayerIdentity.All);
             Shuffle(players);
 
             _contestants.Clear();
@@ -171,6 +173,7 @@ namespace SurvivalGame.Match
 
         private void ReturnToLobbyNow()
         {
+            _trials.ServerClearSections();
             ClearArena();
             _contestants.Clear();
             MobSpawner.Paused = false;
@@ -376,7 +379,11 @@ namespace SurvivalGame.Match
         {
             Vector3 position;
             Quaternion facing;
-            if (WorldLayout.TryGetSpawn(index, count, _spawnOffset, out position, out facing))
+            if (MapSections.TryGetSpawn(index, count, out position, out facing))
+            {
+                // Spread evenly over the map sections in play.
+            }
+            else if (WorldLayout.TryGetSpawn(index, count, _spawnOffset, out position, out facing))
             {
                 // Equally spaced around the edge of the island.
             }

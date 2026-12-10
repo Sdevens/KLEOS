@@ -464,7 +464,7 @@ namespace SurvivalGame.Bots
             BotBody.TryFindGround(from, 2f, out Vector3 start);
             foreach (Tunnel candidate in Tunnel.All)
             {
-                if (candidate.Group != group || candidate.Mode == TunnelMode.Locked)
+                if (candidate.Group != group || candidate.Mode == TunnelMode.Locked || !candidate.IsReachable)
                 {
                     continue;
                 }

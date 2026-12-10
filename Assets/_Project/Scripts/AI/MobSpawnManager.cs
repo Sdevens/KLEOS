@@ -154,7 +154,7 @@ namespace SurvivalGame.AI
             float totalDensity = 0f;
             foreach (SpawnZone zone in SpawnZone.All)
             {
-                if (zone.HasMobs && zone.Density > 0f && zone.IsOpen)
+                if (zone.HasMobs && zone.Density > 0f && zone.IsOpen && zone.TouchesOpenArea())
                 {
                     zones.Add(zone);
                     totalDensity += zone.Density;

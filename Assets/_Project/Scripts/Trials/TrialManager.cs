@@ -72,6 +72,9 @@ namespace SurvivalGame.Trials
         // How many players left ends this trial (0: only the clock does), and whether the last trial ended that way.
         private readonly NetworkVariable<byte> _endAt = new NetworkVariable<byte>();
         private readonly NetworkVariable<bool> _endedEarly = new NetworkVariable<bool>();
+        // The map sections in play this round (a run of neighbours; count 0 = none chosen, the island is open).
+        private readonly NetworkVariable<byte> _sectionStart = new NetworkVariable<byte>();
+        private readonly NetworkVariable<byte> _sectionCount = new NetworkVariable<byte>();
         private readonly Dictionary<PlayerIdentity, Tunnel> _entered = new Dictionary<PlayerIdentity, Tunnel>();
         private int _trialStartAlive;
         private int _jumpTo;
@@ -156,7 +159,10 @@ namespace SurvivalGame.Trials
                 string why1 = _endedEarly.Value ? "Enough blood has been spilled." : "The gods grow impatient.";
                 switch (Phase)
                 {
-                    case TrialPhase.Trial1: return "Trial I: The Outskirts\nSurvive";
+                    case TrialPhase.Trial1:
+                        return MapSections.Restricted
+                            ? $"Trial I: The Outskirts\nSurvive\nThe gods have closed off {MapSections.Total - MapSections.Count} of {MapSections.Total} lands"
+                            : "Trial I: The Outskirts\nSurvive";
                     case TrialPhase.Window1: return why1 + "\nThe gates of the city open.\nEnter a tunnel!";
                     case TrialPhase.Transit1: return "The gates are sealed.\nThe city awaits.";
                     case TrialPhase.Trial2: return "Trial II: The City\nSurvive";
@@ -250,12 +256,20 @@ namespace SurvivalGame.Trials
             {
                 gameObject.AddComponent<TrialHud>();
             }
+
+            if (GetComponent<SectionBarrier>() == null)
+            {
+                gameObject.AddComponent<SectionBarrier>();
+            }
         }
 
         public override void OnNetworkSpawn()
         {
             Instance = this;
             _phase.OnValueChanged += HandlePhaseChanged;
+            _sectionStart.OnValueChanged += HandleSectionChanged;
+            _sectionCount.OnValueChanged += HandleSectionChanged;
+            ApplySections();
             if (IsServer)
             {
                 NetworkManager.SceneManager.OnLoadEventCompleted += HandleLoaded;
@@ -271,6 +285,9 @@ namespace SurvivalGame.Trials
         public override void OnNetworkDespawn()
         {
             _phase.OnValueChanged -= HandlePhaseChanged;
+            _sectionStart.OnValueChanged -= HandleSectionChanged;
+            _sectionCount.OnValueChanged -= HandleSectionChanged;
+            MapSections.Clear();
             if (_handlersAdded && NetworkManager != null && NetworkManager.SceneManager != null)
             {
                 NetworkManager.SceneManager.OnLoadEventCompleted -= HandleLoaded;
@@ -291,6 +308,49 @@ namespace SurvivalGame.Trials
         private void HandlePhaseChanged(byte previous, byte current)
         {
             PhaseChanged?.Invoke();
+        }
+
+        private void HandleSectionChanged(byte previous, byte current)
+        {
+            ApplySections();
+        }
+
+        private void ApplySections()
+        {
+            MapSections.Set(_sectionStart.Value, _sectionCount.Value);
+        }
+
+        // ---------- Map sections ----------
+
+        /// <summary>
+        /// Host only, at the start of a round: picks a random run of neighbouring sections, as many as there are
+        /// characters (at least 2, so a solo player gets 2; the developer panel can force a number). Everyone is told.
+        /// </summary>
+        public void ServerAssignSections(int characters)
+        {
+            if (!IsServer)
+            {
+                return;
+            }
+
+            int count = MapSections.ForcedCount > 0 ? MapSections.ForcedCount : characters;
+            count = Mathf.Clamp(count, 2, MapSections.Total);
+            _sectionStart.Value = (byte)UnityEngine.Random.Range(0, MapSections.Total);
+            _sectionCount.Value = (byte)count;
+            MapSections.SetSpawnShift(UnityEngine.Random.Range(0, count));
+            ApplySections();
+        }
+
+        /// <summary>Host only: no round, the whole island is open (lobby).</summary>
+        public void ServerClearSections()
+        {
+            if (!IsServer)
+            {
+                return;
+            }
+
+            _sectionCount.Value = 0;
+            ApplySections();
         }
 
         // ---------- Starting and stopping ----------
@@ -878,6 +938,13 @@ namespace SurvivalGame.Trials
                 {
                     float angle = (index + UnityEngine.Random.value * 0.5f) / count * Mathf.PI * 2f;
                     random = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius * UnityEngine.Random.Range(0.4f, 0.9f);
+                }
+
+                if (stage == TrialStage.Outskirts && MapSections.Restricted)
+                {
+                    // Only the open sections: pick the spot straight from them, not by luck.
+                    Vector3 open = MapSections.RandomOpenPoint(_cityRadius + 10f, radius - 15f);
+                    random = new Vector2(open.x, open.z);
                 }
 
                 bool inCity = random.magnitude < _cityRadius;

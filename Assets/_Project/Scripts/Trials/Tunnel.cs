@@ -70,6 +70,12 @@ namespace SurvivalGame.Trials
 
         private float Side => _turnRight.Value ? 1f : -1f;
 
+        /// <summary>
+        /// False for a city-wall doorway in a map section that is closed this round (nobody can walk to it).
+        /// Always true for the colosseum tunnels.
+        /// </summary>
+        public bool IsReachable => _group != TunnelGroup.CityWall || SurvivalGame.World.MapSections.IsGateOpen(MouthPoint);
+
         /// <summary>A point just outside the doorway.</summary>
         public Vector3 MouthPoint => transform.TransformPoint(0f, 0f, -2f);
 
@@ -100,19 +106,33 @@ namespace SurvivalGame.Trials
         /// <summary>The nearest tunnel of a group, or null.</summary>
         public static Tunnel Nearest(TunnelGroup group, Vector3 point)
         {
+            // Doorways walled off from the open map sections only count if nothing else is left.
             Tunnel best = null;
+            Tunnel bestAny = null;
             float bestDistance = float.MaxValue;
+            float bestAnyDistance = float.MaxValue;
             foreach (Tunnel tunnel in ActiveTunnels)
             {
+                if (tunnel._group != group)
+                {
+                    continue;
+                }
+
                 float distance = (tunnel.MouthPoint - point).sqrMagnitude;
-                if (tunnel._group == group && distance < bestDistance)
+                if (distance < bestAnyDistance)
+                {
+                    bestAny = tunnel;
+                    bestAnyDistance = distance;
+                }
+
+                if (distance < bestDistance && tunnel.IsReachable)
                 {
                     best = tunnel;
                     bestDistance = distance;
                 }
             }
 
-            return best;
+            return best != null ? best : bestAny;
         }
 
         // A point in the gate frame as a world point; hidden points sit far below.
