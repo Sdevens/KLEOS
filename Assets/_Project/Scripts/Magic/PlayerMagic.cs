@@ -571,7 +571,8 @@ namespace SurvivalGame.Magic
         private void ReadKeys()
         {
             bool human = _identity.IsLocalHuman;
-            bool canAct = !_health.IsDead && (!human || (_look.HasControl && !_look.IsMenuOpen));
+            // Not while a menu has the mouse, or while the mouse turns a puzzle mirror.
+            bool canAct = !_health.IsDead && (!human || (_look.HasControl && !_look.IsMenuOpen && !_look.IsLookTaken));
 
             if (_controls.CycleSpell.WasPressedThisFrame && canAct)
             {

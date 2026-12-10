@@ -5,7 +5,7 @@ namespace SurvivalGame.Magic
 {
     /// <summary>
     /// What everyone needs to know about one god challenge. The host writes it; every computer draws the challenge
-    /// from it. The meaning of Progress, Flags, A, B and C is up to each challenge (ore delivered, mirror angles...).
+    /// from it. The meaning of Progress, Flags and A to F is up to each challenge (ore delivered, mirror angles...).
     /// </summary>
     public struct ChallengeSync : INetworkSerializable, IEquatable<ChallengeSync>
     {
@@ -19,6 +19,9 @@ namespace SurvivalGame.Magic
         public float A;
         public float B;
         public float C;
+        public float D;
+        public float E;
+        public float F;
         public int Seed;
 
         public ChallengeStatus State
@@ -47,6 +50,9 @@ namespace SurvivalGame.Magic
             serializer.SerializeValue(ref A);
             serializer.SerializeValue(ref B);
             serializer.SerializeValue(ref C);
+            serializer.SerializeValue(ref D);
+            serializer.SerializeValue(ref E);
+            serializer.SerializeValue(ref F);
             serializer.SerializeValue(ref Seed);
         }
 
@@ -54,7 +60,7 @@ namespace SurvivalGame.Magic
         {
             return Status == other.Status && Progress == other.Progress && Flags == other.Flags &&
                 Holder == other.Holder && Until.Equals(other.Until) && A.Equals(other.A) && B.Equals(other.B) &&
-                C.Equals(other.C) && Seed == other.Seed;
+                C.Equals(other.C) && D.Equals(other.D) && E.Equals(other.E) && F.Equals(other.F) && Seed == other.Seed;
         }
 
         public override bool Equals(object obj)

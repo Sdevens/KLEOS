@@ -37,10 +37,20 @@ sees or hears the signal. Trial 1 ones need the Outskirts (Trial 1); Trial 2 one
       great chimney. Die while carrying: the ore goes back to its heap.
 - [ ] **Demeter, Sitaria:** E at the well (water over your head), E on a dying tree (brown crown) in the orchard; three
       trees. Signal: the orchard turns pink with blossom.
-- [ ] **Apollo, Phoibeion (day only):** three bronze mirrors on posts by the Sun Court (1 to 3 studs on the base). E turns a
-      mirror. The sunbeam falls on mirror 1 and follows the mirrors; a marble screen hides the altar from mirrors 1 and 2.
-      Get the beam mirror 1 -> 2 -> 3 -> altar (the small knob marks a mirror's front; answer: mirror 1 faces east, mirror 2 south-west, mirror 3 north-west). At
-      night the beam is gone. Signal: a light beam from the Sun Column.
+- [ ] **Apollo, Phoibeion (day only):** three bronze mirrors on stone posts by the Sun Court (1 to 3 gold studs on each
+      post), and Apollo's sun lens (a gold disc on a tall pole) that shines a steady shaft of sunlight onto mirror 1.
+      The mirrors can't be moved, only turned. Walk to a mirror's post and press E on the bronze crank at hand height:
+      you now hold it. Moving the mouse left/right turns the mirror, up/down tilts it; the camera stays still and you
+      can't walk, fight or cast. The beam is drawn live as you turn, with a glowing spot where it lands, and the E
+      prompt box says what it reaches ("mirror 2", "a wall or the ground", "the open sky", "THE ALTAR"). E again lets go
+      (walking more than 4 m away also lets go). Aim 1 -> 2, then 2 -> 3, then 3 -> altar; the beam only counts bouncing
+      in that order. Check: the marble screen blocks mirrors 1 and 2 from the altar; a mirror turned a few degrees off
+      misses (the beam turns twice as far as the mirror); while you hold a mirror nobody else can grab another one.
+      At night or in a storm the beam is gone. Signal: a light beam from the Sun Column. F1 > CHALLENGES > Win still
+      solves it at once.
+- [ ] **Glowing materials keep their glow:** select Embers, SunGold or a Sigil...Glow material in the Project window and
+      look at it in the Inspector; then `git status`: no .mat file should change. If one ever loses its glow, KLEOS >
+      Repair Glowing Materials fixes all of them (Unity also warns in the Console at start-up when one is broken).
 - [ ] **Artemis, the mountain of Phoibeion (night only):** set Midnight. A see-through silver stag wanders the mountain and
       runs when you are near. Hit it once (sword, arrow, spell): it vanishes and the sigil appears. At dawn it fades.
 - [ ] **Hermes, Triodos:** E on the scroll by the herm; a 30 s timer appears. Run to the brazier at the foot of Hermes'

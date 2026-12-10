@@ -1590,6 +1590,7 @@ GameObject:
   - component: {fileID: 4281679155491113630}
   - component: {fileID: 6143168902891618448}
   - component: {fileID: 5449948034202862239}
+  - component: {fileID: 8385812888123810362}
   m_Layer: 6
   m_Name: Player
   m_TagString: Player
@@ -2468,6 +2469,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Combat.WeaponBelt
   _bowPosition: {x: 0, y: 1.15, z: -0.32}
   _bowAngles: {x: 0, y: 0, z: 22}
+  _stowedScale: 0.72
+  _stowedPoleScale: 0.8
 --- !u!114 &2519954179511402406
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2622,6 +2625,18 @@ MonoBehaviour:
   _sightMask:
     serializedVersion: 2
     m_Bits: 4294967295
+--- !u!114 &8385812888123810362
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7349328444242265439}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ac0bc92324891424fbe4d15dea65d93e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Magic.ChallengeHands
 --- !u!1 &7358893926971283764
 GameObject:
   m_ObjectHideFlags: 0

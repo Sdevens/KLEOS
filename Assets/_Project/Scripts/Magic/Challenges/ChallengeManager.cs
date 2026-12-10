@@ -281,6 +281,58 @@ namespace SurvivalGame.Magic
             }
         }
 
+        /// <summary>The holder's computer: send continuous input to the host (a few times a second at most).</summary>
+        public void SendInput(int index, Vector4 value)
+        {
+            if (IsSpawned)
+            {
+                InputRpc(index, value);
+            }
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        private void InputRpc(int index, Vector4 value, RpcParams rpcParams = default)
+        {
+            if (index < 0 || index >= _challenges.Count ||
+                !NetworkManager.ConnectedClients.TryGetValue(rpcParams.Receive.SenderClientId, out NetworkClient client) ||
+                client.PlayerObject == null)
+            {
+                return;
+            }
+
+            ChallengeSync s = _states[index];
+            PlayerIdentity player = client.PlayerObject.GetComponent<PlayerIdentity>();
+            if (player == null || s.Holder != player.NetworkObjectId)
+            {
+                return;
+            }
+
+            if (_challenges[index].ServerInput(player, value, ref s))
+            {
+                ServerWrite(index, s);
+            }
+        }
+
+        /// <summary>True while this player's hands are busy with a challenge (see <see cref="GodChallenge.LocksHands"/>).</summary>
+        public bool HandsBusy(ulong playerObjectId)
+        {
+            if (!IsSpawned || playerObjectId == 0 || _states.Count != _challenges.Count)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < _challenges.Count; i++)
+            {
+                ChallengeSync s = _states[i];
+                if (s.Holder == playerObjectId && _challenges[i].LocksHands(s))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         // ---------- Messages ----------
 
         /// <summary>Host only: a short line for one player (ignored for bots).</summary>

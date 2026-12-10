@@ -55,6 +55,32 @@ namespace SurvivalGame.Player
         /// <summary>Which way the camera looks, as a world yaw in degrees.</summary>
         public float CameraYaw => _cameraYaw;
 
+        private readonly HashSet<object> _lookTakers = new HashSet<object>();
+        private Vector2 _takenLook;
+
+        /// <summary>True while something (holding a puzzle mirror) uses the mouse instead of the camera.</summary>
+        public bool IsLookTaken => _lookTakers.Count > 0;
+
+        /// <summary>
+        /// Local player only: while taken, mouse movement stops turning the camera and is collected instead, for
+        /// <see cref="ConsumeTakenLook"/> (degrees, x right, y up, already scaled by the look sensitivity).
+        /// </summary>
+        public void TakeLook(object who, bool taken)
+        {
+            if (taken ? _lookTakers.Add(who) : _lookTakers.Remove(who))
+            {
+                _takenLook = Vector2.zero;
+            }
+        }
+
+        /// <summary>The mouse movement collected since the last call while the look is taken.</summary>
+        public Vector2 ConsumeTakenLook()
+        {
+            Vector2 taken = _takenLook;
+            _takenLook = Vector2.zero;
+            return taken;
+        }
+
         /// <summary>Scales mouse speed, for example while aiming.</summary>
         public float SensitivityMultiplier { get; set; } = 1f;
 
@@ -208,6 +234,14 @@ namespace SurvivalGame.Player
             // Mouse movement is already "per frame", so it must not be multiplied by deltaTime.
             Vector2 look = _lookAction.ReadValue<Vector2>() *
                 (_mouseSensitivity * SensitivityMultiplier * Menus.GameSettings.LookSensitivity);
+            if (_lookTakers.Count > 0)
+            {
+                // Something else has the mouse: collect it (up is positive) and leave the camera still.
+                _takenLook += look;
+                UpdateBody();
+                return;
+            }
+
             if (Menus.GameSettings.InvertY)
             {
                 look.y = -look.y;

@@ -144,6 +144,23 @@ namespace SurvivalGame.Magic
         /// <summary>Host only: what using a prop does. Return true if the state changed.</summary>
         protected abstract bool OnUse(int prop, PlayerIdentity player, ref ChallengeSync s);
 
+        /// <summary>
+        /// Host only: the holder's computer sent continuous input (a mirror being turned). Return true if the state
+        /// changed. The manager has already checked the sender is the holder.
+        /// </summary>
+        public virtual bool ServerInput(PlayerIdentity player, Vector4 value, ref ChallengeSync s)
+        {
+            return false;
+        }
+
+        /// <summary>
+        /// True while the holder's hands are busy with this challenge (no attacks, blocks, dodges, spells or walking).
+        /// </summary>
+        public virtual bool LocksHands(ChallengeSync s)
+        {
+            return false;
+        }
+
         /// <summary>Host only, every frame while open. Return true if the state changed.</summary>
         public virtual bool ServerTick(ref ChallengeSync s)
         {

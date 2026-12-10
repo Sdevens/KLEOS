@@ -192,8 +192,12 @@ namespace SurvivalGame.Magic
             go.transform.localScale = Vector3.one;
             if (go.transform.lossyScale != Vector3.one)
             {
-                // Never inherit a stretched parent: keep the holder at world scale 1.
-                go.transform.SetParent(null, true);
+                // Never inherit a stretched parent: keep the holder at world scale 1. Un-parenting keeps the world
+                // scale it had, so it must be set back to 1 (and the rotation and position cleared) afterwards.
+                go.transform.SetParent(null, false);
+                go.transform.localScale = Vector3.one;
+                go.transform.position = Vector3.zero;
+                go.transform.rotation = Quaternion.identity;
                 SceneManager.MoveGameObjectToScene(go, sceneParent.gameObject.scene);
             }
 
