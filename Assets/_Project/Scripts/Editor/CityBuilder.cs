@@ -183,8 +183,10 @@ namespace SurvivalGame.EditorTools
             for (int i = 0; i < segments; i++)
             {
                 float angle = i * step;
-                // Podium, seating tiers and the rear wall; none of it where a tunnel passes through.
-                if (!NearGate(angle, 77f))
+                // Podium, seating tiers and the outer wall. Over a passage the stone starts above the gate block, so the
+                // stands run on unbroken above every doorway.
+                bool atGate = NearGate(angle, 77f);
+                if (!atGate)
                 {
                     RingBlock(colosseum.transform, "Podium", angle, 75f, 78.5f, 4f, _marble, segments);
                 }
@@ -192,22 +194,33 @@ namespace SurvivalGame.EditorTools
                 for (int tier = 0; tier < 7; tier++)
                 {
                     float inner = 78.5f + tier * 4f;
-                    if (!NearGate(angle, inner + 2f))
+                    float top = 5f + tier * 5f;
+                    if (NearGate(angle, inner + 2f))
                     {
-                        RingBlock(colosseum.transform, "Seats", angle, inner, inner + 4f, 5f + tier * 5f, tier % 2 == 0 ? _plaster : _marble, segments);
+                        if (top > GateTop + 0.5f)
+                        {
+                            RingBlock(colosseum.transform, "Seats", angle, inner, inner + 4f, top, tier % 2 == 0 ? _plaster : _marble, segments, GateTop);
+                        }
+                    }
+                    else
+                    {
+                        RingBlock(colosseum.transform, "Seats", angle, inner, inner + 4f, top, tier % 2 == 0 ? _plaster : _marble, segments);
                     }
                 }
 
-                if (NearGate(angle, 120f))
-                {
-                    continue;
-                }
-
-                RingBlock(colosseum.transform, "Outer Wall", angle, 106.5f, 125f, IslandBuilder.ColosseumHeight, _stone, segments);
+                bool wallGate = NearGate(angle, 120f);
+                RingBlock(colosseum.transform, "Outer Wall", angle, 106.5f, 125f, IslandBuilder.ColosseumHeight, _stone, segments,
+                    wallGate ? GateTop : -2f);
 
                 float chord = 2f * Mathf.PI * 125f / segments;
                 foreach (float y in new[] { 6.5f, 22.5f, 38.5f })
                 {
+                    // The doorway stays clear of the lowest row of arches.
+                    if (wallGate && y < 10f)
+                    {
+                        continue;
+                    }
+
                     Quaternion yaw = Quaternion.Euler(0f, angle, 0f);
                     Vector3 position = yaw * new Vector3(0f, y, 125.05f);
                     GameObject arch = TrialWorldBuilder.Cube(colosseum.transform, "Arch", position, new Vector3(chord * 0.5f, 9f, 0.6f), _dark);
@@ -245,14 +258,17 @@ namespace SurvivalGame.EditorTools
             }
         }
 
+        // Where the gate blocks end and the stands carry on above them.
+        private const float GateTop = TrialWorldBuilder.GateHeight;
+
         private static void RingBlock(Transform parent, string name, float angle, float inner, float outer, float height,
-            Material material, int segments)
+            Material material, int segments, float bottom = -2f)
         {
             float middle = (inner + outer) * 0.5f;
             float chord = 2f * Mathf.PI * middle / segments + 0.6f;
             Quaternion yaw = Quaternion.Euler(0f, angle, 0f);
-            GameObject block = TrialWorldBuilder.Cube(parent, name, yaw * new Vector3(0f, (height - 2f) * 0.5f, middle),
-                new Vector3(chord, height + 2f, outer - inner), material);
+            GameObject block = TrialWorldBuilder.Cube(parent, name, yaw * new Vector3(0f, (height + bottom) * 0.5f, middle),
+                new Vector3(chord, height - bottom, outer - inner), material);
             block.transform.rotation = yaw;
         }
 

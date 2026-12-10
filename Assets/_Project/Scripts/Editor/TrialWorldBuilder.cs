@@ -33,15 +33,17 @@ namespace SurvivalGame.EditorTools
         // A gate fills the wall's own thickness: a plain doorway, a short S-shaped nook inside the wall and, at the
         // inner face, the exit nook. The long labyrinth is built far below the map ("Hidden"), see TunnelLayout.
         public const float TunnelBlockHalfWidth = TunnelLayout.BlockHalfWidth;
+        // The gate block only fills the passage (4.5 m) plus a thin roof; the wall or the stands carry on above it.
+        public const float GateHeight = 6f;
         private const string ColosseumTunnelPath = "Assets/_Project/Prefabs/TunnelColosseum.prefab";
 
         public static void BuildTunnelPrefab()
         {
-            BuildGate(TunnelPath, IslandBuilder.WallThickness, IslandBuilder.WallHeight);
-            BuildGate(ColosseumTunnelPath, IslandBuilder.ColosseumThickness, IslandBuilder.ColosseumHeight);
+            BuildGate(TunnelPath, IslandBuilder.WallThickness, GateHeight, 250f);
+            BuildGate(ColosseumTunnelPath, IslandBuilder.ColosseumThickness, GateHeight, 450f);
         }
 
-        private static void BuildGate(string path, float thickness, float height)
+        private static void BuildGate(string path, float thickness, float height, float hiddenDepth)
         {
             Material stone = GetStone();
             GameObject root = new GameObject("Tunnel");
@@ -52,8 +54,8 @@ namespace SurvivalGame.EditorTools
             outer.SetActive(false);
             IgnoreForNav(outer);
 
-            GameObject left = BuildVariant(root.transform, "Left", -1f, thickness, height, stone, out Transform leftHidden, out GameObject leftDoor);
-            GameObject right = BuildVariant(root.transform, "Right", 1f, thickness, height, stone, out Transform rightHidden, out GameObject rightDoor);
+            GameObject left = BuildVariant(root.transform, "Left", -1f, thickness, height, hiddenDepth, stone, out Transform leftHidden, out GameObject leftDoor);
+            GameObject right = BuildVariant(root.transform, "Right", 1f, thickness, height, hiddenDepth, stone, out Transform rightHidden, out GameObject rightDoor);
             right.SetActive(false);
 
             SerializedObject so = new SerializedObject(tunnel);
@@ -73,7 +75,7 @@ namespace SurvivalGame.EditorTools
         }
 
         // The stone for a gate that bends toward `side` (+1 right, -1 left).
-        private static GameObject BuildVariant(Transform parent, string name, float side, float thickness, float height,
+        private static GameObject BuildVariant(Transform parent, string name, float side, float thickness, float height, float hiddenDepth,
             Material stone, out Transform hidden, out GameObject innerDoor)
         {
             GameObject variant = new GameObject(name);
@@ -101,6 +103,7 @@ namespace SurvivalGame.EditorTools
             // The hidden corridor: enclosed, far below, never part of the navigation mesh.
             GameObject hiddenRoot = new GameObject("Hidden");
             hiddenRoot.transform.SetParent(variant.transform, false);
+            hiddenRoot.transform.localPosition = new Vector3(0f, -hiddenDepth, 0f);
             hiddenRoot.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
             hidden = hiddenRoot.transform;
             BuildShell(hiddenRoot.transform, TunnelLayout.HiddenBoxes(side, thickness), -32f, 32f, -2f, 124f, false,
@@ -546,6 +549,15 @@ namespace SurvivalGame.EditorTools
             // Each gate has its own hidden corridor level, so no two ever overlap.
             so.FindProperty("_hiddenDepth").floatValue = (group == TunnelGroup.Colosseum ? 450f : 250f) + index * 25f;
             so.ApplyModifiedPropertiesWithoutUndo();
+
+            // Keep the hidden corridors at their own level in the scene too, never on the ground.
+            foreach (Transform child in instance.GetComponentsInChildren<Transform>(true))
+            {
+                if (child.name == "Hidden")
+                {
+                    child.localPosition = new Vector3(0f, -so.FindProperty("_hiddenDepth").floatValue, 0f);
+                }
+            }
         }
 
         internal static GameObject Cube(Transform parent, string name, Vector3 center, Vector3 size, Material material)

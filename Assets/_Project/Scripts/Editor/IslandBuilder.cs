@@ -319,10 +319,8 @@ namespace SurvivalGame.EditorTools
             {
                 float angle = i * 360f / segments;
                 float nearest = Mathf.Abs(Mathf.DeltaAngle(angle, Mathf.Round(angle / 90f) * 90f));
-                if (Mathf.Sin(nearest * Mathf.Deg2Rad) * middle < TrialWorldBuilder.TunnelBlockHalfWidth - 3f)
-                {
-                    continue;
-                }
+                // Over a gate the wall starts above the gate block, so it carries on unbroken.
+                bool overGate = Mathf.Sin(nearest * Mathf.Deg2Rad) * middle < TrialWorldBuilder.TunnelBlockHalfWidth - 3f;
 
                 float rad = angle * Mathf.Deg2Rad;
                 Vector3 center = new Vector3(Mathf.Sin(rad) * middle, 0f, Mathf.Cos(rad) * middle);
@@ -336,7 +334,7 @@ namespace SurvivalGame.EditorTools
                     high = Mathf.Max(high, h);
                 }
 
-                float bottom = low - 3f, topY = high + WallHeight;
+                float bottom = overGate ? TrialWorldBuilder.GateHeight : low - 3f, topY = high + WallHeight;
                 GameObject piece = TrialWorldBuilder.Cube(wall.transform, "Wall", new Vector3(center.x, (bottom + topY) * 0.5f, center.z),
                     new Vector3(chord, topY - bottom, WallThickness + 0.5f), stone);
                 piece.transform.rotation = Quaternion.Euler(0f, angle, 0f);
