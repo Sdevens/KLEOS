@@ -69,6 +69,9 @@ namespace SurvivalGame.Magic
         private NetworkList<ushort> _slots;
         private readonly NetworkVariable<float> _ichor = new NetworkVariable<float>();
         private readonly NetworkVariable<byte> _favor = new NetworkVariable<byte>(1);
+        // The chosen spell, written by the owner so every computer can show it over the character's head.
+        private readonly NetworkVariable<byte> _shownSlot = new NetworkVariable<byte>(0,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
 
         private PlayerInventory _inventory;
         private PlayerIdentity _identity;
@@ -173,6 +176,9 @@ namespace SurvivalGame.Magic
         }
 
         public int SelectedSlot => _selected;
+
+        /// <summary>The chosen slot as every computer sees it (the owner's own choice on the owner's computer).</summary>
+        public int ShownSlot => IsOwner ? _selected : _shownSlot.Value;
 
         public PlayerInventory Inventory => _inventory;
 
@@ -590,6 +596,11 @@ namespace SurvivalGame.Magic
                         break;
                     }
                 }
+            }
+
+            if (_shownSlot.Value != _selected)
+            {
+                _shownSlot.Value = (byte)_selected;
             }
 
             SpellBook.Spell spell = SpellBook.Get(GetGod(_selected));
