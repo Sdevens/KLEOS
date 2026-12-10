@@ -9,11 +9,65 @@ How to read this file
   of rendered UI) and never by a person using keys and mouse. Treat those as the highest priority.
 - **[not checked]** means it could not be checked at all without a second person, a gamepad, a real internet connection, or a
   real build.
-- Last updated: 2026-12-10 (magic acquisition: god challenges, day/night and storms, new spells and blessings, floating sigils and the spell wheel).
+- **[compile only]** means the code was only compiled outside Unity: it was never run, not even by script. Test those first.
+- Last updated: 2026-12-10 (playtest fixes: practice yard, menu backdrop, challenges, steps, messages, goals and journal, map, compass, solo pause, tunnel, crafting, F1 panel).
 
 Every test starts from the editor: open `Scenes/TestMap`, press Play. You land on the title screen.
 **F1 opens the developer panel**, also on the title screen. Its "Start an offline lobby (no internet)" button is the quickest way
 to test lobby features alone.
+
+---
+
+## 00000. Playtest fixes: bugs, information and navigation (new) [compile only]
+Written while the Unity MCP connection was down: every script compiles, but **nothing here has been run in Unity yet.**
+When Unity next compiles, the console should say the tunnel prefabs were rebuilt (layout 2); if it does not, run
+**KLEOS > Rebuild Tunnel Prefabs** by hand.
+
+### Bugs
+- [ ] **Practice**: Play > Practice. The training yard has no towns or trees floating in the sky, no mist walls, no trial clock.
+- [ ] **Title backdrop**: the title screen shows "Raising the island..." briefly, then the circling shot shows towns, the city
+  houses and the colosseum inside the wall. Then start Solo, Host (or the F1 offline lobby) and Practice from it: each starts
+  normally, with no doubled chests, mobs or towns.
+- [ ] **Artemis**: by day, walk to Phoibeion's Sun Court: only the mirror hint appears, not the stag. At night (F1 > SKY AND
+  CHALLENGES > Midnight) walk down the mountain toward the island middle (about 75 m from the summit): the stag hint and the stag.
+- [ ] **Athena**: F1 > SKY AND CHALLENGES > Athena Go. The owl is at a sight (Colossus, Watchtower, Aqueduct) or a hidden grotto, never at a
+  town or the beacon. Press E on the owl **before** reading the riddle: "The owl only stares at you". Read the riddle at the
+  omphalos, then the owl gives the sigil.
+- [ ] **Blessings**: at Trial 1 and 2 start, loose blessings never lie within about 40 m of a challenge (look on the map M: no
+  sigil at a town altar, the Oracle's Grove, the beacon foot, or the district challenge spots).
+- [ ] **Poseidon's valves** are on the north, south and west avenues; none on the Acropolis. The obol never lies in a district.
+- [ ] **Steps**: walk and run up the temple steps (city temples, Phoibeion's sun temple, the herm step) without jumping. Check
+  you can still not walk onto tables or crates you should have to jump onto (0.62 m step limit).
+
+### Information
+- [ ] Toasts stay up longer when longer (5 to 15 s); long ones wrap onto two lines; banners too.
+- [ ] Come near a challenge: a goal appears in the **GOALS** box at the top left, with the hint. The sealed catacomb door,
+  the riddle text, the message run etc. update the goal's line. A timer (bellows, messenger, Zeus) shows in red in the box.
+- [ ] **Zeus in a storm**: the 25 s survival timer is in the top-left box, **not** a banner over the middle of the screen.
+- [ ] **J** opens the journal: open goals in full on the left, the last 60 messages on the right (newest first). J or Esc
+  closes it. It never pauses. J is listed under Settings > Controls and can be remapped.
+- [ ] A goal leaves the box when the challenge is won (by you or someone else) or its trial ends; the log says so.
+
+### Navigation
+- [ ] **M** opens the full map: the island from above (readable at night and in a storm), N/E/S/W, town, district and sight
+  names, the 4 gates, your arrow turning with the camera, closed sections in dark red with red wall lines (Trial 1 with
+  fewer than 8 sections), the trial area in gold (Trial 2: the city ring; Trial 3: the arena, and the fire ring when it
+  closes), challenge markers. M or Esc closes it. In an online lobby M still reopens the lobby screen.
+- [ ] **Compass strip** at the top: turns with the camera, N in red, NE/E..., numbers every 15 degrees; a found challenge and a
+  won challenge's signal (2 min) show as coloured dots with distance, stuck to the edge when behind you. The trial panel,
+  objective line and boss bar sit under it without overlapping; nothing at the top is cut off at 720p.
+
+### Quality of life
+- [ ] **Solo pause**: Play > Solo, note the trial clock, Esc, wait 20 s, resume: the clock has not moved. Same with the
+  messenger timer, the arena ring and the sky. With other people Esc still never pauses.
+- [ ] **Tunnel**: enter on time (F1 > TRIALS > End this step now until the window). The hidden walk is short: a 28 m
+  corridor, a 16 m hall with the merchant stall halfway across, a 10 m passage with its door, then the exit nook. Swaps
+  are still invisible on the way in and out (Loop too). Bots still reach the hall, shop and come out. Both markets (city
+  wall and colosseum). Run the world audit afterwards.
+- [ ] **Crafting**: Tab. Each recipe has **Make** and **All (N)**; one click starts the craft; recipes you can make are at the
+  top; ingredients show have/need in green/red; Cancel stops it. Slots, Craft 1, Craft Max, Shift+click still work.
+- [ ] **F1 panel**: fits the screen at 720p and 1440p and scrolls; QUICK block at the top; categories open and close and stay
+  as you left them after restarting Play; "Close all" folds everything.
 
 ---
 
