@@ -154,6 +154,11 @@ namespace SurvivalGame.Loot
             float target = IsSpawned && _isOpen.Value ? _openAngle : 0f;
             if (!Mathf.Approximately(_lidAngle, target))
             {
+                if (_lidAngle == 0f && target > 0f)
+                {
+                    SurvivalGame.Audio.Sfx.Play("sfx_chest_open", transform.position + Vector3.up * 0.5f);
+                }
+
                 SetLid(Mathf.MoveTowards(_lidAngle, target, _openSpeed * Time.deltaTime));
             }
         }

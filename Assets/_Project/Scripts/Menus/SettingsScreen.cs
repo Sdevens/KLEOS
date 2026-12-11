@@ -157,6 +157,8 @@ namespace SurvivalGame.Menus
             UiKit.PercentSlider(c, Loc.T("set.master"), GameSettings.Master, v => GameSettings.Master = v);
             UiKit.PercentSlider(c, Loc.T("set.music"), GameSettings.Music, v => GameSettings.Music = v);
             UiKit.PercentSlider(c, Loc.T("set.effects"), GameSettings.Effects, v => GameSettings.Effects = v);
+            UiKit.PercentSlider(c, Loc.T("set.ambience"), GameSettings.Ambience, v => GameSettings.Ambience = v);
+            UiKit.PercentSlider(c, Loc.T("set.uivolume"), GameSettings.UiVolume, v => GameSettings.UiVolume = v);
             UiKit.PercentSlider(c, Loc.T("set.voice"), GameSettings.Voice, v => GameSettings.Voice = v);
             return tab;
         }

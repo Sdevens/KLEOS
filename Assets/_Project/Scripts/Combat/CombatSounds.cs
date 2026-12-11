@@ -3,7 +3,8 @@ using UnityEngine;
 namespace SurvivalGame.Combat
 {
     /// <summary>
-    /// Plays placeholder sounds for swings and hits.
+    /// Swings, dodges, kicks and what the blade meets, through the sound bank (Audio/Sfx ids; the clips here are only
+    /// the fallback if the bank has nothing).
     /// </summary>
     [RequireComponent(typeof(PlayerCombat))]
     public class CombatSounds : MonoBehaviour
@@ -35,14 +36,42 @@ namespace SurvivalGame.Combat
 
         private void PlaySwing()
         {
+            if (_combat.Action == CombatAction.Dodging)
+            {
+                SurvivalGame.Audio.Sfx.Play("sfx_dodge", transform.position + Vector3.up);
+                return;
+            }
+
             if (_combat.Action == CombatAction.Attacking)
             {
-                AudioSource.PlayClipAtPoint(_swing, transform.position, _volume * 0.5f);
+                AttackDefinition attack = _combat.CurrentAttack;
+                bool heavy = attack != null && (attack.BreaksBlock || attack.Reaction >= HitReaction.Stagger);
+                string id = attack != null && attack.Name.Contains("Kick") ? "sfx_swing_light" : heavy ? "sfx_swing_heavy" : "sfx_swing_light";
+                if (!SurvivalGame.Audio.Sfx.TryPlay(id, transform.position + Vector3.up, 0.8f) && _swing != null)
+                {
+                    AudioSource.PlayClipAtPoint(_swing, transform.position, _volume * 0.5f);
+                }
             }
         }
 
         private void PlayImpact(HitOutcome outcome, Vector3 position)
         {
+            AttackDefinition attack = _combat.CurrentAttack;
+            bool kick = attack != null && attack.Name.Contains("Kick");
+            bool heavy = attack != null && (attack.BreaksBlock || attack.Reaction >= HitReaction.Stagger);
+            string id = outcome switch
+            {
+                HitOutcome.Blocked => "sfx_block",
+                HitOutcome.Parried => "sfx_parry",
+                HitOutcome.GuardBroken => "sfx_hit_heavy",
+                _ => kick ? "sfx_kick" : heavy ? "sfx_hit_heavy" : "sfx_hit_flesh",
+            };
+
+            if (SurvivalGame.Audio.Sfx.TryPlay(id, position))
+            {
+                return;
+            }
+
             AudioClip clip = outcome switch
             {
                 HitOutcome.Blocked => _blocked,
@@ -50,7 +79,10 @@ namespace SurvivalGame.Combat
                 _ => _hit,
             };
 
-            AudioSource.PlayClipAtPoint(clip, position, _volume);
+            if (clip != null)
+            {
+                AudioSource.PlayClipAtPoint(clip, position, _volume);
+            }
         }
     }
 }

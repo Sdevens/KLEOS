@@ -19,7 +19,7 @@ Rules
 | 0 | Editor checks | edit mode | every menu text key exists; optional world audit |
 | 1 | Menus | title screen, no game | title, Play, Settings, Profile, Credits screens; settings persist |
 | 2 | Solo Trial 1 world | solo run, Outskirts | solo rules, 2 sections, spawn, starting kit, mob and loot counts and where, satyr, mist wall, teleport tour (towns, sights, grottos, challenges, gates), Trial 1 challenges open/shut by section and won, day/night, storm |
-| 2b | World looks | same run | sky is KLEOS/Sky, fog, atmosphere volume, animated ocean, painted terrain, grass and flowers planted and drawn, every choppable tree stylized, no gray-box crowns left, ambient life |
+| 2b | World looks | same run | sky is KLEOS/Sky, fog, atmosphere volume, animated ocean, painted terrain, grass and flowers planted and drawn, every choppable tree stylized, no gray-box crowns left, ambient life, architecture kit dressed, no gray-box columns, night fires placed, audio mixer, music and ambience playing, every sound event has a sound |
 | 3 | Solo player systems | same run | auto-equip rules, armor %, crafting, a real fight with a Spartoi (mob hurts you, attack button kills it, +15 credits), a spell cast, solo pause holds the clock, inventory, map (+ right-click teleport), journal |
 | 4 | Window 1, tunnel, merchant | same run, gates open | damage off, tunnels open, walking a tunnel swaps into the hidden corridor, the hall, merchant buy/sell/screen, sealing, City loads and Outskirts unload, far exit opens, walking out into the city, Trial 2 starts, +40 credits, +1 Favor |
 | 5 | Solo Trial 2 city | same run, City | storm planned, mob count and kinds (Hoplite/Harpy), mobs inside the wall, district tour, Zeus only in a storm, the four city challenges won |
@@ -145,3 +145,16 @@ and layout.
 | Stylized trees | every choppable tree and builder plant restyled; chopping unchanged | Auto + Human |
 | Ambient life | butterflies, pollen, fireflies at night, birds, gulls | Auto (running) + Human |
 | Look book | views at dawn, noon, golden hour, night, storm into Overhaul/<label> | Run by hand (KLEOS > QA > Look Book) |
+| Greek architecture kit | fluted columns (Doric, Ionic, Corinthian) replace the cylinders, pediments, ridge beams, mosaics, merlons, arches; colliders and NavMesh untouched | Auto (kit parts, no gray-box columns left) + Human (look book) |
+| Town character | Kaminos soot-stained stone, Sitaria whitewash and blue, Phoibeion marble and gold, Triodos and Agora awnings, Potters' terracotta; ruins weathered | Human (look book) |
+| Braziers and torches | placed at temples, shrines, town squares, gates and the colosseum; flames and lights at night only | Auto (at least 8 fires) + Human (night walk) |
+| Performance probe | frame time and GPU time at fixed views with shadow and grass settings | Run by hand (KLEOS > QA > Performance), report in Logs/QA/perf_<label>.txt |
+
+### Audio
+| Feature | Working means | Check |
+|---|---|---|
+| Mixer and volumes | five buses (Music, Ambience, Effects, UI, Voice) with settings sliders | Auto (mixer loaded) + Human (sliders) |
+| Sound bank | every sound event has a final file, a Kenney stand-in or a synth stand-in | Auto (every event has a sound) |
+| Music | menu, explore (with rests), night, combat, labyrinth, colosseum, boss chosen by state, crossfaded | Auto (music playing) + Human |
+| Ambience | layers by area, time of day, storm and coast | Auto (layers chosen) + Human |
+| Event sounds | footsteps by surface, combat, bow, spells, mobs, Minotaur, chests, chopping, pickups, crafting, UI, match stingers | Human (listen) |

@@ -21,6 +21,7 @@ namespace SurvivalGame.Inventory
         /// <summary>Starts the effect. The target is followed, so it still lands if they keep running.</summary>
         public static void Play(ItemDefinition item, Vector3 from, Transform target)
         {
+            SurvivalGame.Audio.Sfx.Play("sfx_pickup", from, 0.8f);
             GameObject effect = new GameObject("Pouch swoosh");
             effect.transform.position = from;
             if (item.Model != null)

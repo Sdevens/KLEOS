@@ -65,6 +65,59 @@ namespace SurvivalGame.DevTools.QA
 
             c.Check("Builder plants restyled (no gray-box crowns left)", leftovers == 0, leftovers + " left");
             c.Check("Ambient life running", Object.FindAnyObjectByType<AmbientLife>() != null);
+
+            // Phase 3: the Greek architecture kit dressed the loaded scenes; night fires are placed.
+            c.Check("Architecture kit dressed the world", ArchitectureDresser.ScenesDressed > 0 && ArchitectureDresser.LastParts > 0,
+                $"{ArchitectureDresser.ScenesDressed} scenes, {ArchitectureDresser.LastParts} parts in the last");
+            int plainColumns = 0;
+            foreach (MeshRenderer renderer in Object.FindObjectsByType<MeshRenderer>())
+            {
+                if (renderer.enabled && renderer.name == "Column" && renderer.GetComponent<MeshFilter>() is MeshFilter filter
+                    && filter.sharedMesh != null && filter.sharedMesh.name.StartsWith("Cylinder"))
+                {
+                    plainColumns++;
+                }
+            }
+
+            c.Check("No gray-box cylinder columns left", plainColumns == 0, plainColumns + " left");
+            c.Check("Braziers and torches placed for the night", NightFires.Count >= 8, NightFires.Count + " fires");
+
+            // Audio foundation: buses, music, ambience and the sound bank.
+            c.Check("Audio mixer loaded with its five buses", SurvivalGame.Audio.GameAudio.HasMixer
+                && SurvivalGame.Audio.GameAudio.Group(SurvivalGame.Audio.SoundBus.Music) != null
+                && SurvivalGame.Audio.GameAudio.Group(SurvivalGame.Audio.SoundBus.Voice) != null);
+            float waited = 0f;
+            while (SurvivalGame.Audio.MusicDirector.Playing == null && waited < 15f)
+            {
+                waited += 0.5f;
+                yield return c.Wait(0.5f);
+            }
+
+            c.Check("Music is playing", SurvivalGame.Audio.MusicDirector.Playing != null,
+                $"wanted {SurvivalGame.Audio.MusicDirector.Wanted}, playing {SurvivalGame.Audio.MusicDirector.Playing ?? "nothing"}");
+            float ambience = 0f;
+            if (SurvivalGame.Audio.AmbienceDirector.Weights != null)
+            {
+                foreach (float weight in SurvivalGame.Audio.AmbienceDirector.Weights.Values)
+                {
+                    ambience += weight;
+                }
+            }
+
+            c.Check("Ambience layers chosen for this place", ambience > 0.3f, "total weight " + ambience.ToString("0.00"));
+            int silent = 0;
+            string silentIds = string.Empty;
+            foreach (SurvivalGame.Audio.SoundBank.Def def in SurvivalGame.Audio.SoundBank.All)
+            {
+                string id = def.Id;
+                if (SurvivalGame.Audio.Sfx.ClipsFor(id).Length == 0)
+                {
+                    silent++;
+                    silentIds += id + " ";
+                }
+            }
+
+            c.Check("Every sound event has a sound", silent == 0, silent == 0 ? "all have one" : silentIds);
         }
     }
 }

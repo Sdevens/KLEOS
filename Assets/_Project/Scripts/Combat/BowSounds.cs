@@ -35,11 +35,27 @@ namespace SurvivalGame.Combat
 
         private void PlayShot()
         {
-            AudioSource.PlayClipAtPoint(_shot, transform.position, _volume * 0.6f);
+            if (!SurvivalGame.Audio.Sfx.TryPlay("sfx_bow_release", transform.position + Vector3.up) && _shot != null)
+            {
+                AudioSource.PlayClipAtPoint(_shot, transform.position, _volume * 0.6f);
+            }
         }
 
         private void PlayImpact(HitOutcome outcome, Vector3 position, bool isHeadshot)
         {
+            string id = outcome switch
+            {
+                HitOutcome.Blocked => "sfx_block",
+                HitOutcome.Parried => "sfx_parry",
+                HitOutcome.Ignored => "sfx_arrow_hit_stone",
+                _ => "sfx_arrow_hit_flesh",
+            };
+
+            if (SurvivalGame.Audio.Sfx.TryPlay(id, position, isHeadshot ? 1f : 0.85f, isHeadshot ? 1.2f : 1f))
+            {
+                return;
+            }
+
             AudioClip clip = outcome switch
             {
                 HitOutcome.Blocked => _blocked,
@@ -47,7 +63,10 @@ namespace SurvivalGame.Combat
                 _ => _hit,
             };
 
-            AudioSource.PlayClipAtPoint(clip, position, _volume);
+            if (clip != null)
+            {
+                AudioSource.PlayClipAtPoint(clip, position, _volume);
+            }
         }
     }
 }

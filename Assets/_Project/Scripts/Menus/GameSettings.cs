@@ -30,6 +30,8 @@ namespace SurvivalGame.Menus
             public float Music = 0.8f;
             public float Effects = 1f;
             public float Voice = 1f;
+            public float Ambience = 0.8f;
+            public float UiVolume = 0.8f;
 
             public float LookSensitivity = 1f;
             public float AimSensitivity = 0.5f;
@@ -73,6 +75,8 @@ namespace SurvivalGame.Menus
         public static float Music { get => Load().Music; set => Set(ref Load().Music, value); }
         public static float Effects { get => Load().Effects; set => Set(ref Load().Effects, value); }
         public static float Voice { get => Load().Voice; set => Set(ref Load().Voice, value); }
+        public static float Ambience { get => Load().Ambience; set => Set(ref Load().Ambience, value); }
+        public static float UiVolume { get => Load().UiVolume; set => Set(ref Load().UiVolume, value); }
 
         // ----- Controls -----
         public static float LookSensitivity { get => Load().LookSensitivity; set => Set(ref Load().LookSensitivity, value); }
@@ -214,6 +218,8 @@ namespace SurvivalGame.Menus
                     d.Music = fresh.Music;
                     d.Effects = fresh.Effects;
                     d.Voice = fresh.Voice;
+                    d.Ambience = fresh.Ambience;
+                    d.UiVolume = fresh.UiVolume;
                     break;
                 case "controls":
                     d.LookSensitivity = fresh.LookSensitivity;

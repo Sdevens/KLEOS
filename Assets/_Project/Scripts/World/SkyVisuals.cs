@@ -283,7 +283,7 @@ namespace SurvivalGame.World
                 {
                     Vector3 far = view.transform.position + Random.onUnitSphere * 200f;
                     far.y = view.transform.position.y + 120f;
-                    SynthSounds.PlayAt(SynthSounds.Thunder, far, 0.55f, true);
+                    SurvivalGame.Audio.Sfx.Play("sfx_thunder", far, 0.7f);
                 }
             }
         }

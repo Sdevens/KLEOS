@@ -159,6 +159,8 @@ namespace SurvivalGame.Menus
             { "set.master", "Master volume" },
             { "set.music", "Music" },
             { "set.effects", "Effects" },
+            { "set.ambience", "Ambience (wind, birds, sea)" },
+            { "set.uivolume", "Interface sounds" },
             { "set.voice", "Narrator voice (the Fates)" },
             { "set.sens", "Look sensitivity" },
             { "set.adssens", "Aim (ADS) sensitivity" },

@@ -472,6 +472,7 @@ namespace SurvivalGame.Magic
             }
 
             MagicVisuals.Burst(transform.position + Vector3.up * 1.2f, new Color(1f, 0.9f, 0.6f), 0.8f);
+            SurvivalGame.Audio.Sfx.Play("sfx_sigil_equip", transform.position + Vector3.up);
         }
 
         // ---------- Favor and ichor (host) ----------
@@ -1258,6 +1259,7 @@ namespace SurvivalGame.Magic
             Vector3 destination = start + direction * distance;
             BurstRpc(start + Vector3.up, spell.Color, 1.2f);
             BurstRpc(destination + Vector3.up, spell.Color, 1.2f);
+            SoundRpc("sfx_spell_blink", start + Vector3.up);
             BlinkRpc(destination);
             return true;
         }
@@ -1447,6 +1449,21 @@ namespace SurvivalGame.Magic
         private void BeamEffectRpc(God god, Vector3 from, Vector3 to, Vector3 arcFrom, bool hasArc)
         {
             MagicVisuals.Beam(NetworkObjectId, god, from, to, arcFrom, hasArc);
+            // Beams tick often: one burst of their sound about twice a second.
+            if (Time.time >= _beamSoundAt)
+            {
+                _beamSoundAt = Time.time + 0.45f;
+                SurvivalGame.Audio.Sfx.Play(god == God.Zeus ? "sfx_spell_lightning" : god == God.Hades ? "sfx_spell_drain" : "sfx_spell_fire", from);
+            }
+        }
+
+        private float _beamSoundAt;
+
+        /// <summary>A one-off sound for everyone at a point (spells whose look has no RPC of its own).</summary>
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        private void SoundRpc(string id, Vector3 point)
+        {
+            SurvivalGame.Audio.Sfx.Play(id, point);
         }
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
@@ -1459,12 +1476,14 @@ namespace SurvivalGame.Magic
         private void BoltRpc(int id, God god, Vector3 position, Vector3 velocity, float life)
         {
             MagicVisuals.Bolt(id, god, position, velocity, life);
+            SurvivalGame.Audio.Sfx.Play(god == God.Artemis ? "sfx_spell_silver_arrow" : "sfx_spell_sunbolt", position);
         }
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         private void ImpactRpc(int id, God god, Vector3 point)
         {
             MagicVisuals.EndBolt(id, god, point);
+            SurvivalGame.Audio.Sfx.Play("sfx_spell_impact", point);
         }
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
@@ -1477,12 +1496,17 @@ namespace SurvivalGame.Magic
         private void VinesRpc(int id, Vector3 point, float radius, float seconds)
         {
             MagicVisuals.Vines(id, point, radius, seconds);
+            SurvivalGame.Audio.Sfx.Play("sfx_spell_vines", point);
         }
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         private void BurnVinesRpc(int id, Vector3 point, bool burning)
         {
             MagicVisuals.BurnVines(id, point, burning);
+            if (burning)
+            {
+                SurvivalGame.Audio.Sfx.Play("sfx_spell_vines_burn", point);
+            }
         }
 
         [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server)]
@@ -1498,20 +1522,21 @@ namespace SurvivalGame.Magic
         private void AegisRpc(float seconds)
         {
             MagicVisuals.Aegis(transform, SpellBook.Get(God.Athena).Color, seconds);
+            SurvivalGame.Audio.Sfx.Play("sfx_spell_aegis", transform.position + Vector3.up);
         }
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         private void WarCryRpc(float seconds, float radius)
         {
             MagicVisuals.Aura(transform, SpellBook.Get(God.Ares).Color, seconds, radius);
-            SurvivalGame.World.SynthSounds.PlayAt(SurvivalGame.World.SynthSounds.Horn, transform.position, 0.5f);
+            SurvivalGame.Audio.Sfx.Play("sfx_spell_warcry", transform.position);
         }
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         private void WaveRpc(Vector3 origin, Vector3 direction, float range)
         {
             MagicVisuals.Wave(origin, direction, range, SpellBook.WaveArc, SpellBook.Get(God.Poseidon).Color);
-            SurvivalGame.World.SynthSounds.PlayAt(SurvivalGame.World.SynthSounds.Splash, origin, 0.8f);
+            SurvivalGame.Audio.Sfx.Play("sfx_spell_wave", origin);
         }
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]

@@ -9,7 +9,7 @@ namespace SurvivalGame.Placeholders
         public string Id;
         public string Category;
 
-        /// <summary>1 = replace first (seen or heard all the time) ... 5 = rarely noticed.</summary>
+        /// <summary>5 = replace first (seen or heard all the time) ... 1 = rarely noticed.</summary>
         public int Impact;
 
         public string UsedIn;

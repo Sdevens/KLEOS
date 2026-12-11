@@ -45,7 +45,7 @@ namespace SurvivalGame.EditorTools
             int left = 0;
             foreach (IGrouping<string, PlaceholderEntry> group in entries.GroupBy(e => e.Category).OrderBy(g => CategoryOrder(g.Key)))
             {
-                List<PlaceholderEntry> remaining = group.Where(e => !IsReplaced(e)).OrderBy(e => e.Impact).ToList();
+                List<PlaceholderEntry> remaining = group.Where(e => !IsReplaced(e)).OrderByDescending(e => e.Impact).ToList();
                 left += remaining.Count;
                 text.AppendLine($"{group.Key}: {remaining.Count} of {group.Count()} still placeholder");
                 foreach (PlaceholderEntry entry in remaining.Take(8))
@@ -169,7 +169,7 @@ namespace SurvivalGame.EditorTools
             md.AppendLine("**How to replace one:** make the final file to the spec, save it at the path given (keep the id as the");
             md.AppendLine("file name; any of the listed extensions). The game picks it up on the next play, no code change. For");
             md.AppendLine("sounds, a folder with that id holding several files is a set of variations (one picked at random).");
-            md.AppendLine("Impact 1 = seen or heard all the time (replace first) ... 5 = rarely noticed.");
+            md.AppendLine("Impact 5 = seen or heard all the time (replace first) ... 1 = rarely noticed.");
             md.AppendLine();
             md.AppendLine($"**{remaining.Count} of {entries.Count} still placeholder.**");
             md.AppendLine();
@@ -184,7 +184,7 @@ namespace SurvivalGame.EditorTools
             md.AppendLine("## Replace these first");
             md.AppendLine();
             int rank = 0;
-            foreach (PlaceholderEntry entry in remaining.OrderBy(e => e.Impact).ThenBy(e => CategoryOrder(e.Category)).Take(20))
+            foreach (PlaceholderEntry entry in remaining.OrderByDescending(e => e.Impact).ThenBy(e => CategoryOrder(e.Category)).Take(20))
             {
                 md.AppendLine($"{++rank}. **{entry.Id}** ({entry.Category}): {entry.UsedIn}");
             }
@@ -193,7 +193,7 @@ namespace SurvivalGame.EditorTools
             {
                 md.AppendLine();
                 md.AppendLine($"## {group.Key}");
-                foreach (PlaceholderEntry entry in group.OrderBy(e => e.Impact).ThenBy(e => e.Id))
+                foreach (PlaceholderEntry entry in group.OrderByDescending(e => e.Impact).ThenBy(e => e.Id))
                 {
                     md.AppendLine();
                     md.AppendLine($"### {entry.Id}{(IsReplaced(entry) ? " (replaced)" : string.Empty)}");
@@ -250,7 +250,7 @@ namespace SurvivalGame.EditorTools
             EditorGUILayout.LabelField($"{left} of {_entries.Count} still placeholder. Edit the list in {PlaceholderRegistry.FilePath}.", EditorStyles.miniLabel);
 
             _scroll = EditorGUILayout.BeginScrollView(_scroll);
-            foreach (PlaceholderEntry entry in _entries.OrderBy(e => e.Impact).ThenBy(e => CategoryOrder(e.Category)).ThenBy(e => e.Id))
+            foreach (PlaceholderEntry entry in _entries.OrderByDescending(e => e.Impact).ThenBy(e => CategoryOrder(e.Category)).ThenBy(e => e.Id))
             {
                 bool replaced = IsReplaced(entry);
                 if (_onlyPlaceholders && replaced ||

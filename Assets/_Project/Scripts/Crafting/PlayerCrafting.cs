@@ -101,6 +101,8 @@ namespace SurvivalGame.Crafting
                 {
                     _stance.PlayDress(_craftTime);
                 }
+
+                SurvivalGame.Audio.Sfx.Play("sfx_craft_start", transform.position + Vector3.up);
             }
 
             StateChanged?.Invoke();
@@ -172,6 +174,11 @@ namespace SurvivalGame.Crafting
         [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server)]
         private void FinishedRpc(bool made)
         {
+            if (made)
+            {
+                SurvivalGame.Audio.Sfx.Play2D("sfx_craft_done");
+            }
+
             Finished?.Invoke(made);
         }
 

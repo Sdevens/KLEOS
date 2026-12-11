@@ -133,6 +133,7 @@ namespace SurvivalGame.World
         public override void ShowHit(HitOutcome outcome, float damage, Vector3 direction, bool isHeadshot = false)
         {
             Struck?.Invoke();
+            SurvivalGame.Audio.Sfx.Play("sfx_axe_chop", transform.position + Vector3.up * 1.2f);
         }
 
         // Host only.
@@ -161,6 +162,10 @@ namespace SurvivalGame.World
         {
             // A felled tree can be walked through; a regrown one is solid again.
             _collider.enabled = !current;
+            if (current && !previous)
+            {
+                SurvivalGame.Audio.Sfx.Play("sfx_tree_fall", transform.position + Vector3.up * 2f);
+            }
         }
     }
 }

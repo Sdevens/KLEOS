@@ -179,6 +179,11 @@ namespace SurvivalGame.Combat
                 _locomotion = gameObject.AddComponent<Locomotion>();
             }
 
+            if (GetComponent<SurvivalGame.Audio.FootstepAudio>() == null)
+            {
+                gameObject.AddComponent<SurvivalGame.Audio.FootstepAudio>();
+            }
+
             _legRoot = new GameObject("Legs").transform;
             _legRoot.SetParent(_model, false);
             for (int side = 0; side < 2; side++)

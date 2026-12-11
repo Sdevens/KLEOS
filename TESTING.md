@@ -4,7 +4,7 @@
 
 Everything with an objective answer (does it open, load, pay, swap, spawn, fit on screen, throw no errors) is now
 checked by the automated QA suite: **KLEOS > QA > Run Full Suite** (about 3 minutes; report in
-`Logs/QA/qa_report.txt`, screenshots in `Logs/QA/shots`). Last full run: 2026-12-10, all checks passed, no console
+`Logs/QA/qa_report.txt`, screenshots in `Logs/QA/shots`). Last full run: 2026-12-11 (220 checks), all checks passed, no console
 errors, world audit clean. The list below is only what a person has to judge: feel, look, sound and fun, and the few
 things the suite can't reach (real keys and mouse, a second computer, a 720p window).
 
@@ -21,6 +21,18 @@ things the suite can't reach (real keys and mouse, a second computer, a 720p win
   read (players, mobs, items, paths)? Is anything too bright, too dark or too busy? Does the grass sway feel calm?
 - Compare `Overhaul/Before_LookBook` with the newest `Overhaul/Phase*` folder. Which places still feel flat?
 - Chop a tree with the axe: it still falls and regrows, with the new look.
+- **Buildings (Phase 3).** F1 > TRAVEL > Towns: Kaminos, Sitaria, Phoibeion, Triodos; then City districts (Agora,
+  Acropolis, Theater, Potters' Quarter) and the colosseum. Does each town feel different? Do the columns, roofs and
+  mosaics look right up close? Anything floating, z-fighting or poking through? F1 > SKY > night: are the braziers and
+  torches lit, warm and not too bright?
+
+### Sound (new: audio foundation, all stand-ins)
+- Settings > Audio: move Master, Music, Ambience, Effects, Interface and Narrator; each should change only its own sounds.
+- Walk on grass, road, sand and a temple floor: do footsteps change? Fight a Spartoi with each weapon and the bow, cast
+  each spell (F1 > MAGIC), open a chest, chop a tree, craft, buy at the merchant. Anything missing, too loud or annoying?
+- Music: title, exploring (plays, then rests), combat near an enemy, the tunnels, the colosseum, the Minotaur. Do the
+  changes feel right and not too frequent? Ambience: Outskirts by day and night, the coast, a storm, the city, a tunnel.
+- The whole list of what each sound should become, with generator prompts, is in PLACEHOLDERS.md.
 
 ### Solo (do these first)
 1. [ ] **Combat feel.** Play > Solo. Q for the axe, then F1 > GIVE ITEM: Dagger, Short Sword, Spear, Staff, Hunting Bow +
