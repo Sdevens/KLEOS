@@ -77,6 +77,29 @@ namespace SurvivalGame.Combat
         /// <summary>The head. Helmets are fitted to it. Its middle is the middle of the skull.</summary>
         public Transform Head => _head;
 
+        /// <summary>The shoulder joint of one arm (0 left, 1 right); the arm points along its forward axis.</summary>
+        public Transform GetShoulder(int side) => _shoulders[side];
+
+        /// <summary>The fist of one arm (0 left, 1 right): where that hand is this frame (it holds the weapon).</summary>
+        public Transform GetFist(int side) => _fists[side];
+
+        /// <summary>Shows or hides the gray-box arms and fists (a skinned body draws them instead; they still move).</summary>
+        public void SetArmsVisible(bool visible)
+        {
+            for (int side = 0; side < 2; side++)
+            {
+                if (_armMeshes[side] != null)
+                {
+                    _armMeshes[side].GetComponent<Renderer>().enabled = visible;
+                }
+
+                if (_fists[side] != null)
+                {
+                    _fists[side].GetComponent<Renderer>().enabled = visible;
+                }
+            }
+        }
+
         /// <summary>Forward tilt of the torso in degrees (stride lean plus momentum), for the pivot.</summary>
         public float Pitch => _pitch + (_locomotion != null ? _locomotion.Lean : 0f);
 

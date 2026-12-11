@@ -165,3 +165,4 @@ and layout.
 | UI skin | OFL fonts load (Lato body, Cinzel titles), code-drawn frame, fill, button and slot sprites build | Auto (smoke check) |
 | UI art layout | every screen with the new fonts and frames: no cut-off or overlapping text | Auto (UI audit in Menus, HUD and inventory stages) + Human (look) |
 | Effects | shared particle effects play (hit, block, parry, motes) and clear within 3 s; weapon trails attached to the player | Auto (Practice stage, screenshot `effects`) + Human (feel) |
+| Skinned bodies | the player wears the skinned mannequin; a spawned Spartoi wears its creature body | Auto (Solo player systems) + Human (look, motion) |

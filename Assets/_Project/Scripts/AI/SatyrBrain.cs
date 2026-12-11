@@ -56,6 +56,10 @@ namespace SurvivalGame.AI
         private void Awake()
         {
             _agent = GetComponent<NavMeshAgent>();
+            if (GetComponent<MobLook>() == null)
+            {
+                gameObject.AddComponent<MobLook>();
+            }
         }
 
         /// <summary>Host only, before spawning: the Magic Source it stays near.</summary>

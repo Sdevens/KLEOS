@@ -8,7 +8,7 @@ file name; any of the listed extensions). The game picks it up on the next play,
 sounds, a folder with that id holding several files is a set of variations (one picked at random).
 Impact 5 = seen or heard all the time (replace first) ... 1 = rarely noticed.
 
-**161 of 161 still placeholder.**
+**163 of 163 still placeholder.**
 
 | Category | Still placeholder | Total |
 |---|---|---|
@@ -21,7 +21,7 @@ Impact 5 = seen or heard all the time (replace first) ... 1 = rarely noticed.
 | Prop model | 7 | 7 |
 | Nature model | 7 | 7 |
 | Texture | 14 | 14 |
-| VFX texture | 3 | 3 |
+| VFX texture | 5 | 5 |
 | Icon | 2 | 2 |
 | UI art | 4 | 4 |
 | Logo and key art | 2 | 2 |
@@ -878,7 +878,7 @@ Impact 5 = seen or heard all the time (replace first) ... 1 = rarely noticed.
 - **Impact:** 5
 - **Used in:** Every player and bot (Combat/CharacterRig, FightStance, TorsoMesh)
 - **Drop the final file at:** `Assets/_Project/Resources/Replace/Models/char_player.fbx`
-- **Stand-in now:** Code-built proxy body: torso mesh, round head, box limbs
+- **Stand-in now:** CC0 Quaternius UAL mannequin (Resources/Characters/StandIn), skin-toned, IK'd over the proxy skeleton; KLEOS round head, shirt and robe kept (Combat/HumanoidBody)
 - **Spec:** Humanoid FBX, 1.8 m tall, Y up, feet at origin, facing +Z, Humanoid rig, under 8k tris, slightly oversized head; tunic, sash, cloak as separate meshes; tint mask for seat colour. Stylized low-poly, chunky readable shapes, flat or softly painted colours (ART_DIRECTION.md palette), no realism or photo textures
 
 ### char_merchant
@@ -901,35 +901,35 @@ Impact 5 = seen or heard all the time (replace first) ... 1 = rarely noticed.
 - **Impact:** 5
 - **Used in:** Minotaur boss (Resources/Mobs/Minotaur)
 - **Drop the final file at:** `Assets/_Project/Resources/Replace/Models/mob_minotaur.fbx`
-- **Stand-in now:** Spartoi boxes scaled 1.9, horns and snout cubes
+- **Stand-in now:** UAL mannequin about 4 m tall in dark hide, bull's head with horns and nose ring, glowing eyes, double axe (AI/MobLook)
 - **Spec:** Huge Minotaur boss, 3.6 m, brown fur, bronze armour bits, big horns and labrys, Humanoid rig, under 15k tris; must read from far as THE boss. Stylized low-poly, chunky readable shapes, flat or softly painted colours (ART_DIRECTION.md palette), no realism or photo textures
 
 ### mob_spartoi
 - **Impact:** 5
 - **Used in:** Spartoi, the main hostile mob (prefab Spartoi)
 - **Drop the final file at:** `Assets/_Project/Resources/Replace/Models/mob_spartoi.fbx`
-- **Stand-in now:** Thin white boxy skeleton of cubes
+- **Stand-in now:** UAL mannequin in bone white, bronze helmet with red crest, glowing eyes, bronze sword (AI/MobLook)
 - **Spec:** Skeleton warrior sprung from dragon teeth, bone white with bronze scraps, 1.9 m, Humanoid rig, under 6k tris, cute-menacing. Stylized low-poly, chunky readable shapes, flat or softly painted colours (ART_DIRECTION.md palette), no realism or photo textures
 
 ### mob_harpy
 - **Impact:** 4
 - **Used in:** Harpy (solo Trial 2+)
 - **Drop the final file at:** `Assets/_Project/Resources/Replace/Models/mob_harpy.fbx`
-- **Stand-in now:** Small violet Spartoi boxes
+- **Stand-in now:** UAL mannequin in dusky violet with gold joints, beating wings, glowing eyes, airborne pose (AI/MobLook)
 - **Spec:** Small winged harpy, violet feathers, talons, 1.3 m, generic rig with wings. Stylized low-poly, chunky readable shapes, flat or softly painted colours (ART_DIRECTION.md palette), no realism or photo textures
 
 ### mob_hoplite
 - **Impact:** 4
 - **Used in:** Hoplite (solo Trial 2+)
 - **Drop the final file at:** `Assets/_Project/Resources/Replace/Models/mob_hoplite.fbx`
-- **Stand-in now:** Bronze-tinted Spartoi boxes
+- **Stand-in now:** UAL mannequin in bone white, crested Corinthian helmet, spear, box shield (AI/MobLook)
 - **Spec:** Undead hoplite with big round bronze shield (aspis) and crested helmet, 2 m, Humanoid rig. Stylized low-poly, chunky readable shapes, flat or softly painted colours (ART_DIRECTION.md palette), no realism or photo textures
 
 ### mob_satyr
 - **Impact:** 3
 - **Used in:** Satyr (neutral, flees; AI/SatyrBrain)
 - **Drop the final file at:** `Assets/_Project/Resources/Replace/Models/mob_satyr.fbx`
-- **Stand-in now:** Green cylinder with horns
+- **Stand-in now:** UAL mannequin, tan with brown joints, small horns and pointed ears (AI/MobLook)
 - **Spec:** Shy satyr with goat legs, small horns and pan pipes, 1.3 m, generic rig. Stylized low-poly, chunky readable shapes, flat or softly painted colours (ART_DIRECTION.md palette), no realism or photo textures
 
 ### mob_stag
@@ -973,7 +973,7 @@ Impact 5 = seen or heard all the time (replace first) ... 1 = rarely noticed.
 - **Impact:** 4
 - **Used in:** Spartoi, Hoplite, Harpy attacks, walks, deaths
 - **Drop the final file at:** `Assets/_Project/Resources/Replace/Animations/anim_mob_set.fbx`
-- **Stand-in now:** Procedural box motion
+- **Stand-in now:** UAL clips: Sword_Idle, Walk_Loop, Jog_Fwd_Loop at the mob's speed, Jump_Loop for the harpy; procedural lean and swing on top
 - **Spec:** Per mob: idle, walk, run, attack, hit, death, spawn (rise from the ground for Spartoi).
 
 ### anim_player_bow
@@ -1208,6 +1208,13 @@ Impact 5 = seen or heard all the time (replace first) ... 1 = rarely noticed.
 
 ## VFX texture
 
+### vfx_impacts
+- **Impact:** 3
+- **Used in:** Hit sparks, block and parry flashes, guard breaks, dust, embers, motes, rain splashes (Effects/Fx)
+- **Drop the final file at:** `Assets/_Project/Resources/Replace/Textures/vfx_impacts.png`
+- **Stand-in now:** Code-made soft dot, stretched sparks and a ring
+- **Spec:** Flipbook sheets 4x4 at 256 px: star flash, impact puff, spark streak, shock ring; chunky and bright, readable at 20 m.
+
 ### vfx_spell_sheets
 - **Impact:** 3
 - **Used in:** Spell effects: flame, lightning, sun bolt, vines, wave, soul drain (Magic/MagicVisuals)
@@ -1228,6 +1235,13 @@ Impact 5 = seen or heard all the time (replace first) ... 1 = rarely noticed.
 - **Drop the final file at:** `Assets/_Project/Resources/Replace/Textures/vfx_soft_dot.png`
 - **Stand-in now:** Code-made soft dot
 - **Spec:** 128 px white soft round dot with alpha.
+
+### vfx_weapon_trail
+- **Impact:** 2
+- **Used in:** Swing arcs on blades (Combat/WeaponTrail)
+- **Drop the final file at:** `Assets/_Project/Resources/Replace/Textures/vfx_weapon_trail.png`
+- **Stand-in now:** Plain additive ribbon fading to the tail
+- **Spec:** 256x64 trail texture: soft-edged arc with a bright leading edge, white (tinted in code).
 
 ## Icon
 

@@ -106,6 +106,33 @@ plays the hitch-prone path by itself (`sh Tools/agent/perf_build.sh <label>`; RT
     then ended without a result, probably interrupted by the Spartoi that spawns next to you in that stage. Nothing in
     crafting changed in this step, so I'm leaving it for the final full run to confirm or log.
 
+## Step 5: characters and mobs (done, with limits)
+- **Stand-in humanoid:** Quaternius' Universal Animation Library mannequin (CC0, 45 clips). The official download goes
+  through itch.io, so I took the identical file from a CC0 GitHub mirror. It is listed in LICENSES.md.
+- **Players and bots:** the skinned mannequin is worn over the proxy skeleton. The clips give the spine, neck and hands
+  life (idle breathing, a ready stance in a fight, a hit reaction). The procedural lean, turn and twist are layered on
+  top. Legs and arms reach the proxy's feet and fists by IK, so the stride, crouch, ladders, mantles, every weapon swing
+  and the bow all carry over. The KLEOS round head, shirt and robe stay.
+- **Fair hitboxes:** unchanged on purpose. Hits still use the same capsule and weapon poses the host checks; the new
+  body is looks-only.
+- **Mobs redesigned on the same mannequin:**
+  - Spartoi: bone white, with a bronze helmet, red crest and sword.
+  - Hoplite: a crested Corinthian helmet, a spear, and its shield.
+  - Harpy: violet, with beating wings.
+  - Minotaur: about 4 m tall, with a bull's head, horns, nose ring and double axe.
+  - Satyr: horns and pointed ears.
+  - Hostile mobs have glowing red-orange eyes.
+  - Mobs walk and jog with the clips, played at their real speed.
+- **Not done:**
+  - The silver stag keeps its glassy shape body. There is no CC0 quadruped in the pack.
+  - Leg armor still rides the hidden proxy legs, so it may sit slightly off.
+  - Death keeps the old tip-over.
+  - Legs follow the procedural stride, not the walk clips (see Judgment calls).
+- **Checks:**
+  - New suite checks confirm the player and a Spartoi wear their bodies.
+  - Stages run: Trial 1 world; Player systems; Bot match; Practice. Result: 109 / 109 passed, 0 console errors.
+  - The crafting check that failed once in Step 4 passed here.
+
 ## Open issues
 - **Medium: a 130 ms frame when the City activates** (Transit 1, while you are sealed in the tunnel; build). Where:
   Unity's scene activation (`Loading.AwakeFromLoad` and integrate) for the City's 18.5k objects. Reproduce:
@@ -122,6 +149,12 @@ plays the hitch-prone path by itself (`sh Tools/agent/perf_build.sh <label>`; RT
 - Whether the last 130 ms City activation blip is worth splitting the City into district scenes (a world-build change).
 
 ## Judgment calls
+- Step 5: the players' legs follow the existing procedural stride (by IK), not the library's walk clips. The stride is
+  synced to network movement, tuned from human gait data, and drives crouch, stance, ladders and mantles. Switching would
+  have broken those overnight. The clips drive the upper body, hands and reactions instead. Mobs, which had no legs, use
+  the walk and jog clips.
+- Step 5: kept the KLEOS round head and seat-coloured shirt over the mannequin, so players stay recognisable and the
+  look stays cute.
 - Step 4: the effects are particles emitted into shared systems rather than prefabs, so they need no assets, cost no
   hitches, and the final flipbook art can replace the textures by id. The hit effect is a puff and a pop, not blood
   (cute but epic).
@@ -138,6 +171,8 @@ plays the hitch-prone path by itself (`sh Tools/agent/perf_build.sh <label>`; RT
   they load automatically for the files they describe.
 
 ## Placeholders added
+- Step 5: updated stand-in text for `char_player`, `mob_spartoi`, `mob_hoplite`, `mob_harpy`, `mob_minotaur`, `mob_satyr` and
+  `anim_mob_set` (the UAL mannequin and its clips).
 - Step 4: `vfx_impacts` (hit, block, parry, dust, embers, motes: code-made dot, streak and ring) and `vfx_weapon_trail`.
 - None new. Updated the stand-in text of `font_title` (Cinzel), `font_body` (Lato), `ui_panel_frame` and `ui_buttons`
   (code-drawn skin) and `icon_items` (styled model renders). PLACEHOLDERS.md was regenerated.

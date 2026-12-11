@@ -84,6 +84,13 @@ namespace SurvivalGame.Magic
         // Hides the mob's own look and gives it a ghostly stag body.
         private static void Dress(Transform body)
         {
+            // The borrowed Harpy's creature body goes too (whether or not it was built yet).
+            SurvivalGame.AI.MobLook look = body.GetComponent<SurvivalGame.AI.MobLook>();
+            if (look != null)
+            {
+                look.Remove();
+            }
+
             foreach (Renderer renderer in body.GetComponentsInChildren<Renderer>(true))
             {
                 renderer.enabled = false;

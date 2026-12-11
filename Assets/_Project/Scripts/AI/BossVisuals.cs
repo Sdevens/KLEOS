@@ -44,6 +44,10 @@ namespace SurvivalGame.AI
             }
 
             CreateWarning();
+            if (GetComponent<MobLook>() == null)
+            {
+                gameObject.AddComponent<MobLook>();
+            }
         }
 
         private void OnDestroy()

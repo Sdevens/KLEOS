@@ -39,6 +39,11 @@ namespace SurvivalGame.AI
             _brain = GetComponent<MobBrain>();
             _melee = GetComponent<MobMelee>();
             _collider = GetComponent<CapsuleCollider>();
+            // The creature body over the gray box (looks only).
+            if (GetComponent<MobLook>() == null)
+            {
+                gameObject.AddComponent<MobLook>();
+            }
         }
 
         private void LateUpdate()

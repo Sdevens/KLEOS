@@ -190,6 +190,13 @@ namespace SurvivalGame.DevTools.QA
                 yield break;
             }
 
+            // Characters and mobs (Step 5): the skinned bodies are built over the proxies (looks only).
+            SurvivalGame.Combat.HumanoidBody body = player.GetComponent<SurvivalGame.Combat.HumanoidBody>();
+            c.Check("Player wears the skinned body", body != null && body.Root != null);
+            yield return c.Frames(3);
+            SurvivalGame.AI.MobLook look = mob != null ? mob.GetComponent<SurvivalGame.AI.MobLook>() : null;
+            c.Check("The Spartoi wears its creature body", look != null && look.Root != null);
+
             Health mobHealth = mob.GetComponent<Health>();
             Dev.GodMode = false;
             Dev.Refill();

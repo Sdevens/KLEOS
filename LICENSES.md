@@ -10,6 +10,7 @@ accepted (CC0 preferred). No paid or API-key services are used. Add a row whenev
 | Interface Sounds 1.0 | Stand-in UI clicks, hovers, open/close, confirm, error, toggles | https://kenney.nl/assets/interface-sounds | Kenney (www.kenney.nl) | CC0 1.0 (license file in the pack) |
 | Cinzel (variable, Regular to Black) | Stand-in title font (`font_title`: titles, banners, window headings) | https://github.com/google/fonts/tree/main/ofl/cinzel | The Cinzel Project Authors (Natanael Gama) | SIL Open Font License 1.1 (`Resources/Fonts/StandIn/Cinzel-OFL.txt`) |
 | Lato (Regular, Bold, Italic) | Stand-in body font (`font_body`: all other UI text) | https://github.com/google/fonts/tree/main/ofl/lato | Lukasz Dziedzic (tyPoland) | SIL Open Font License 1.1 (`Resources/Fonts/StandIn/Lato-OFL.txt`) |
+| Universal Animation Library (Standard, UAL1_Standard.fbx: mannequin and 45 clips) | Stand-in skinned body for players and every mob, idle, walk, jog, hit clips (`char_player`, `mob_*`, `anim_mob_set`) | https://quaternius.com/packs/universalanimationlibrary.html (copy from the CC0 mirror github.com/IAFahim/quaternius.universalAnimationLibrary.standard) | Quaternius | CC0 1.0 (`Resources/Characters/StandIn/UAL1-CC0-LICENSE.txt`) |
 
 Stand-in files live in `Assets/_Project/Resources/Audio/StandIn/<id>/`, renamed to the placeholder id they stand in
 for; the pack's original file name is kept after the id (for example `sfx_footstep_grass/footstep_grass_000.ogg`).

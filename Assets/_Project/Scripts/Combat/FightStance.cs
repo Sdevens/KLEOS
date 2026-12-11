@@ -78,6 +78,11 @@ namespace SurvivalGame.Combat
         private float _dressTime = 0.5f;
 
         /// <summary>The transform that holds the torso, visor, tunic and body armor.</summary>
+        private readonly System.Collections.Generic.List<Renderer> _skinParts = new System.Collections.Generic.List<Renderer>();
+
+        /// <summary>The legs' root: its position is the hip line (with the crouch and step drop).</summary>
+        public Transform LegRoot => _legRoot;
+
         public Transform Pivot
         {
             get
@@ -98,6 +103,24 @@ namespace SurvivalGame.Combat
         /// Leg armor below the knee is built under this, so it bends with the shin. It sits at the hip's height when
         /// the knee is straight, so parts drawn for the whole leg line up.
         /// </summary>
+        /// <summary>The knee joint of one leg (the shin hangs from it).</summary>
+        public Transform GetKnee(bool isRight) => _knees[isRight ? Right : Left];
+
+        /// <summary>The ankle joint of one leg (the foot hangs from it, kept level).</summary>
+        public Transform GetAnkle(bool isRight) => _ankles[isRight ? Right : Left];
+
+        /// <summary>Shows or hides the gray-box thighs, shins and feet (armor stays); they still move.</summary>
+        public void SetLegsVisible(bool visible)
+        {
+            foreach (Renderer part in _skinParts)
+            {
+                if (part != null)
+                {
+                    part.enabled = visible;
+                }
+            }
+        }
+
         public Transform GetShinArmorAnchor(bool isRight)
         {
             Build();
@@ -190,6 +213,20 @@ namespace SurvivalGame.Combat
             {
                 BuildLeg(side, side == Right ? "Right Leg" : "Left Leg");
             }
+
+            // The skinned stand-in body over the proxy skeleton (looks only; see HumanoidBody).
+            if (HumanoidBody.Enabled && GetComponent<HumanoidBody>() == null)
+            {
+                gameObject.AddComponent<HumanoidBody>();
+            }
+        }
+
+        private void Collect(Renderer part)
+        {
+            if (part != null)
+            {
+                _skinParts.Add(part);
+            }
         }
 
         // Hip (the leg itself) > thigh, knee > shin, ankle > foot. Each joint turns its own part.
@@ -201,21 +238,21 @@ namespace SurvivalGame.Combat
 
             Transform leg = new GameObject(legName).transform;
             leg.SetParent(_legRoot, false);
-            WeaponModelBuilder.CreatePart(PrimitiveType.Capsule, leg, new Vector3(0f, -thigh * 0.5f, 0f),
-                Quaternion.identity, new Vector3(_legSize.x * 1.05f, thigh * 0.5f + 0.03f, _legSize.z * 1.05f), _skin);
+            Collect(WeaponModelBuilder.CreatePart(PrimitiveType.Capsule, leg, new Vector3(0f, -thigh * 0.5f, 0f),
+                Quaternion.identity, new Vector3(_legSize.x * 1.05f, thigh * 0.5f + 0.03f, _legSize.z * 1.05f), _skin));
 
             Transform knee = new GameObject("Knee").transform;
             knee.SetParent(leg, false);
             knee.localPosition = new Vector3(0f, -thigh, 0f);
-            WeaponModelBuilder.CreatePart(PrimitiveType.Capsule, knee, new Vector3(0f, -shin * 0.5f, 0f),
-                Quaternion.identity, new Vector3(_legSize.x * 0.9f, shin * 0.5f + 0.04f, _legSize.z * 0.9f), _skin);
+            Collect(WeaponModelBuilder.CreatePart(PrimitiveType.Capsule, knee, new Vector3(0f, -shin * 0.5f, 0f),
+                Quaternion.identity, new Vector3(_legSize.x * 0.9f, shin * 0.5f + 0.04f, _legSize.z * 0.9f), _skin));
 
             Transform ankle = new GameObject("Ankle").transform;
             ankle.SetParent(knee, false);
             ankle.localPosition = new Vector3(0f, -shin, 0f);
             // A human foot: about a seventh of the height long, under half as wide, heel just behind the ankle.
-            WeaponModelBuilder.CreatePart(PrimitiveType.Cube, ankle, new Vector3(0f, -_footSize.y * 0.5f, _footSize.z * 0.3f),
-                Quaternion.identity, _footSize, _skin);
+            Collect(WeaponModelBuilder.CreatePart(PrimitiveType.Cube, ankle, new Vector3(0f, -_footSize.y * 0.5f, _footSize.z * 0.3f),
+                Quaternion.identity, _footSize, _skin));
 
             // Lines up with the hip when the knee is straight (see GetShinArmorAnchor).
             Transform armor = new GameObject("Shin Armor").transform;
