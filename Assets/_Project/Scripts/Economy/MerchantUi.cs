@@ -33,9 +33,10 @@ namespace SurvivalGame.Economy
         private static readonly Color Red = new Color(1f, 0.45f, 0.4f);
         private static readonly Color Amber = new Color(1f, 0.65f, 0.2f);
 
-        // Layout, in the HUD's 1920 x 1080 frame. The window fills the space between the status panel's
-        // objective line (top) and the item prompt above the hotbar (bottom).
-        private const float TopClear = 112f;
+        // Layout, in the HUD's 1920 x 1080 frame. The window fills the space between the status panel (top: its box and
+        // clock bar end about 147 px down, so the tunnel clock stays readable) and the item prompt above the hotbar
+        // (bottom). The objective line under the status panel is hidden while the window is open.
+        private static readonly float TopClear = HudLayout.StatusTop + HudLayout.StatusSize.y + 12f;
         private const float BottomClear = 300f;
         private const float WindowWidth = 1120f;
         private const float ColumnWidth = 530f;

@@ -19,6 +19,13 @@ namespace SurvivalGame.UI
         private const int Step = 15;
         private const int MaxMarkers = 8;
 
+        // How far apart two distance labels must be, and how far each extra marker at an edge steps inward (pixels).
+        private const float LabelWidth = 60f;
+        private const float EdgeStep = 14f;
+
+        private readonly List<int> _order = new List<int>();
+        private readonly List<float> _placed = new List<float>();
+
         private static readonly string[] Points = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" };
 
         private sealed class Tick
@@ -173,6 +180,7 @@ namespace SurvivalGame.UI
 
             IReadOnlyList<MapMarkers.Marker> markers = MapMarkers.All;
             Vector3 here = view.transform.position;
+            _order.Clear();
             for (int i = 0; i < _pins.Count; i++)
             {
                 Pin pin = _pins[i];
@@ -182,20 +190,61 @@ namespace SurvivalGame.UI
                     pin.Root.gameObject.SetActive(used);
                 }
 
-                if (!used)
+                if (used)
                 {
-                    continue;
+                    _order.Add(i);
                 }
+            }
 
+            // Nearest first: it keeps its distance label; a farther marker whose label would print over an earlier one
+            // shows only its dot, and dots stacked at the same edge (behind you) step inward so each stays visible.
+            _order.Sort((a, b) => Flat(markers[a].Position - here).CompareTo(Flat(markers[b].Position - here)));
+            _placed.Clear();
+            int leftEdge = 0;
+            int rightEdge = 0;
+            foreach (int i in _order)
+            {
+                Pin pin = _pins[i];
                 MapMarkers.Marker marker = markers[i];
                 Vector3 offset = marker.Position - here;
                 offset.y = 0f;
                 float bearing = Mathf.Atan2(offset.x, offset.z) * Mathf.Rad2Deg;
-                float x = Mathf.Clamp(Mathf.DeltaAngle(heading, bearing) * PixelsPerDegree, -half + 10f, half - 10f);
+                float raw = Mathf.DeltaAngle(heading, bearing) * PixelsPerDegree;
+                float x = Mathf.Clamp(raw, -half + 10f, half - 10f);
+                if (raw <= -half + 10f)
+                {
+                    x += EdgeStep * leftEdge++;
+                }
+                else if (raw >= half - 10f)
+                {
+                    x -= EdgeStep * rightEdge++;
+                }
+
+                // The label slides inward near an edge so the whole distance stays on the strip.
+                float labelX = Mathf.Clamp(x, -half + LabelWidth * 0.5f, half - LabelWidth * 0.5f);
+                bool clear = true;
+                foreach (float other in _placed)
+                {
+                    clear &= Mathf.Abs(other - labelX) >= LabelWidth;
+                }
+
+                if (clear)
+                {
+                    _placed.Add(labelX);
+                }
+
                 pin.Root.anchoredPosition = new Vector2(x, 0f);
+                pin.Distance.rectTransform.anchoredPosition = new Vector2(labelX - x, 1f);
                 pin.Dot.color = marker.Color;
+                pin.Distance.enabled = clear;
                 pin.Distance.text = Mathf.RoundToInt(offset.magnitude) + " m";
             }
+        }
+
+        private static float Flat(Vector3 offset)
+        {
+            offset.y = 0f;
+            return offset.sqrMagnitude;
         }
     }
 }

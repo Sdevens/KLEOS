@@ -27,7 +27,7 @@ namespace SurvivalGame.Fates
             _group.blocksRaycasts = false;
             _group.interactable = false;
 
-            _band = HudLayout.Box(canvas.transform, "Band", new Color(0.03f, 0.025f, 0.02f, 0.55f));
+            _band = HudLayout.Box(canvas.transform, "Band", new Color(0.03f, 0.025f, 0.02f, 0.8f));
             HudLayout.Place(_band.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, HudLayout.SubtitleY),
                 new Vector2(HudLayout.SubtitleWidth, 64f));
 
@@ -38,6 +38,15 @@ namespace SurvivalGame.Fates
             _line = HudLayout.Text(_band.transform, "Line", 22, Color.white, TextAnchor.UpperCenter, FontStyle.Italic);
             HudLayout.Place(_line.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -24f),
                 new Vector2(HudLayout.SubtitleWidth - 40f, 60f));
+
+            // A dark edge on the words and a nearly opaque band: Atropos' crimson stayed unreadable over the bright
+            // arena sand behind the old see-through band.
+            foreach (Text text in new[] { _speaker, _line })
+            {
+                Shadow shadow = text.gameObject.AddComponent<Shadow>();
+                shadow.effectColor = new Color(0f, 0f, 0f, 0.9f);
+                shadow.effectDistance = new Vector2(1.5f, -1.5f);
+            }
         }
 
         private void Update()

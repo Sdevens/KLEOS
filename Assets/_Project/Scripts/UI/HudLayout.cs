@@ -54,9 +54,11 @@ namespace SurvivalGame.UI
         public const float BossBarY = -244f;
         public const float BossStatusY = -280f;
 
-        // Upper middle banner, anchored to the top edge.
+        // Upper middle banner, anchored to the top edge. 840 wide (x 540 to 1380) keeps it clear of the toast column on
+        // the left (ends at x 528), which it shares rows with, and of the minimap column on the right (starts at x 1646);
+        // its title and subtitle shrink to fit.
         public const float BannerY = -396f;
-        public static readonly Vector2 BannerSize = new Vector2(1300f, 176f);
+        public static readonly Vector2 BannerSize = new Vector2(840f, 176f);
 
         // Top right column, anchored to the top right corner.
         public const float RightMargin = 24f;
