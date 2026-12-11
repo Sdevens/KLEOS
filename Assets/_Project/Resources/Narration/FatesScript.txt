@@ -1,0 +1,54 @@
+# THE FATES: the narrator script. One line per row, columns separated by TABS.
+# id: unique; audio files are named by it.  event: what the game plays it for (lines with the same event are variants and rotate).
+# speaker: Clotho, Lachesis, Atropos or All (all three together).  audience: all, you (one player), outside (those outside a tunnel).
+# priority: critical (instructions, timers), dramatic (deaths, claims, trial changes) or flavor.
+# goal: for lines that tell players what to do, the goals-panel entry as Title|Detail (narration is never the only place an instruction appears).
+id	event	speaker	audience	priority	text	delivery	goal
+MATCH_START_01	match_start	All	all	dramatic	Threads are spun. Only one will be woven into legend.	Three voices close together, slow and ancient, a little amused.	
+MATCH_START_02	match_start	All	all	dramatic	Kleos for one. The shears for the rest.	Three voices, almost a chant; the last words cold.	
+MATCH_START_03	match_start	All	all	dramatic	We have spun you. Now show us what you are worth.	Three voices, teasing, like grandmothers placing bets.	
+TRIAL1_BEGIN_01	trial1_begin	Clotho	all	dramatic	The first trial begins. Arm yourselves.	Clotho: bright, quick, eager, a young voice.	Trial I: arm yourself|Search the armories, chests and ruins for weapons and armor. Last one standing wins.
+TRIAL1_BEGIN_02	trial1_begin	Clotho	all	dramatic	The outskirts are yours. For now.	Clotho: playful, the 'for now' is a sly whisper.	Trial I: arm yourself|Search the armories, chests and ruins for weapons and armor. Last one standing wins.
+TRIAL1_BEGIN_03	trial1_begin	Clotho	all	dramatic	Begin, little threads.	Clotho: warm and delighted, like starting a game.	Trial I: arm yourself|Search the armories, chests and ruins for weapons and armor. Last one standing wins.
+DEATH_FIRST_01	death_first	Atropos	all	dramatic	The first thread is cut. It begins.	Atropos: low, dry, unhurried; a small satisfied pause before 'It begins'.	
+DEATH_ANY_01	death_any	Atropos	all	dramatic	Snip.	Atropos: a single soft word, almost bored.	
+DEATH_ANY_02	death_any	Atropos	all	dramatic	Another thread, cut.	Atropos: flat and final.	
+DEATH_ANY_03	death_any	Atropos	all	dramatic	The loom grows quieter.	Atropos: hushed, a little wistful.	
+DEATH_ANY_04	death_any	Atropos	all	dramatic	Cut.	Atropos: one cold word, clipped.	
+DEATH_YOU_01	death_you	Atropos	you	dramatic	Your thread is cut. Watch, and remember.	Atropos: close to the ear, quiet, not unkind.	Your thread is cut|Watch the others: switch players with left and right.
+DEATH_YOU_02	death_you	Atropos	you	dramatic	Your story ends here.	Atropos: gentle and final, very close.	Your thread is cut|Watch the others: switch players with left and right.
+LOW_HEALTH_01	low_health	Atropos	you	dramatic	Your thread frays.	Atropos: a whisper right behind you, interested.	
+LOW_HEALTH_02	low_health	Atropos	you	dramatic	I can almost hear it snap.	Atropos: whispered, savoring it.	
+STREAK_3_01	streak3	Lachesis	all	dramatic	One of you cuts threads like a Fate.	Lachesis: impressed, a raised eyebrow in the voice.	
+SIGIL_CLAIMED_01	sigil_claimed	Lachesis	all	dramatic	A god has chosen. Someone grows stronger.	Lachesis: measured, a warning wrapped in calm.	
+SIGIL_CLAIMED_02	sigil_claimed	Lachesis	all	dramatic	Divine favor, granted. Beware them.	Lachesis: crisp, a merchant announcing a sale.	
+SIGIL_YOURS_01	sigil_yours	Lachesis	you	dramatic	The gods have noticed you.	Lachesis: close and pleased, a secret between you.	
+SIGIL_ZEUS_01	sigil_zeus	Lachesis	all	dramatic	The thunderbolt has found a hand. Hunt them, or hide.	Lachesis: grand and urgent; a beat before 'Hunt them, or hide'.	
+SIGIL_POSEIDON_01	sigil_poseidon	Lachesis	all	dramatic	The sea has chosen a champion.	Lachesis: rolling and deep, like a wave.	
+SIGIL_HADES_01	sigil_hades	Lachesis	all	dramatic	The Lord of the Dead lends his fire. Fear it.	Lachesis: hushed and grave; 'Fear it' almost whispered.	
+HINT_APOLLO_01	hint_apollo	Lachesis	all	flavor	The sun waits for someone clever.	Lachesis: a sly hint, sing-song.	
+HINT_ARTEMIS_01	hint_artemis	Lachesis	all	flavor	Something silver runs on the mountain tonight.	Lachesis: soft, moonlit, conspiratorial.	
+HINT_HEPHAESTUS_01	hint_hephaestus	Lachesis	all	flavor	The great forge is cold. It wants feeding.	Lachesis: warm and knowing.	
+HINT_DEMETER_01	hint_demeter	Lachesis	all	flavor	The orchard is dying of thirst.	Lachesis: gentle, a little sad.	
+HINT_HERMES_01	hint_hermes	Lachesis	all	flavor	A message waits at the crossroads.	Lachesis: quick, light, like passing a note.	
+HINT_ATHENA_01	hint_athena	Lachesis	all	flavor	The grove keeps a riddle. The owl keeps the answer.	Lachesis: wise, amused, unhurried.	
+LABYRINTH_OPEN_01	labyrinth_open	Lachesis	all	critical	Enough. The labyrinth opens. Enter the city, or be cut where you stand.	Lachesis: commanding and clear; 'Enough' firm, the rest urgent.	Enter a tunnel|The gates of the city wall are open: get inside a tunnel before they close, or the gods' fire takes you.
+LABYRINTH_OPEN_02	labyrinth_open	Lachesis	all	critical	The way is open. Find a door before we close it.	Lachesis: brisk and clear, a timekeeper.	Enter a tunnel|The gates of the city wall are open: get inside a tunnel before they close, or the gods' fire takes you.
+OUTSIDE_10S_01	outside_10s	Atropos	outside	critical	Your thread grows short. Run.	Atropos: close, sharp, the 'Run' a hiss.	Get inside a tunnel now|The gates close in 10 seconds.
+DIVINE_FIRE_01	divine_fire	Atropos	you	dramatic	We warned you.	Atropos: cold, almost amused.	
+TUNNEL_REST_01	tunnel_rest	Lachesis	you	critical	Rest, little threads. Trade what you carry. The city waits.	Lachesis: calm and soothing, a breath between sentences.	Rest in the passage|Nobody can fight here. Trade at the merchant's stall in the hall (E), then walk on to the far exit.
+COUNTDOWN_LOOM_01	countdown_loom	Clotho	all	critical	The loom turns again.	Clotho: hushed anticipation, quick.	
+TRIAL2_BEGIN_01	trial2_begin	Clotho	all	dramatic	The second trial. The city remembers its dead.	Clotho: quieter than before, a little eerie.	
+TRIAL2_BEGIN_02	trial2_begin	Clotho	all	dramatic	Walls, streets, shadows. Choose your ground.	Clotho: three quick beats, then an invitation.	
+STORM_01	storm	Lachesis	all	flavor	Father Zeus stirs. Mind the sky.	Lachesis: looking up, wary, low.	
+LIGHT_TURNS_01	light_turns	Clotho	all	flavor	The light is turning. So is your fortune.	Clotho: dreamy, wistful.	
+COLOSSEUM_OPEN_01	colosseum_open	Lachesis	all	critical	Few threads remain. The arena calls.	Lachesis: solemn and clear, a summons.	Enter a tunnel|The colosseum's gates are open: get inside a tunnel before they close, or the gods' fire takes you.
+TRIAL3_BEGIN_01	trial3_begin	All	all	dramatic	The final trial. Kleos for one. Begin.	Three voices, slow and heavy, the 'Begin' sharp.	
+ARENA_CLOSING_01	arena_closing	Atropos	all	critical	The loom tightens.	Atropos: slow and pleased, a noose drawing in.	Stay inside the ring|The fire closes in: anyone outside the ring burns.
+LAST_TWO_01	last_two	All	all	dramatic	Two threads. One loom.	Three voices, almost whispered, tense.	
+WINNER_01	winner	All	all	dramatic	Your thread is woven into legend. Kleos is yours.	Three voices, warm and grand, a blessing.	
+WINNER_02	winner	All	all	dramatic	They will speak your name.	Three voices, proud and quiet.	
+SOLO_MINOTAUR_WAKE_01	solo_minotaur_wake	Atropos	you	dramatic	Below the labyrinth, something has waited a very long time.	Atropos: a slow, low story told in the dark.	
+SOLO_MINOTAUR_RAGE_01	solo_minotaur_rage	Lachesis	you	dramatic	It bleeds. It rages.	Lachesis: urgent, two short beats.	
+SOLO_VICTORY_01	solo_victory	All	you	dramatic	The beast is cut. Your thread holds.	Three voices, relieved and proud.	
+SOLO_DEFEAT_01	solo_defeat	Atropos	you	dramatic	Even heroes are cut short.	Atropos: soft, almost tender.	

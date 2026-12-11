@@ -24,6 +24,8 @@ namespace SurvivalGame.Match
     public class MatchManager : NetworkBehaviour
     {
         [SerializeField, Min(0f)] private float _countdownSeconds = 3f;
+        [Tooltip("On the island the countdown is the match intro instead (the Fates speak over a sweep of the island, then everyone descends on a golden thread). Keep it under about 8 s.")]
+        [SerializeField, Min(0f)] private float _introSeconds = 7.5f;
         [Tooltip("Players needed to start a round, bots included.")]
         [SerializeField, Min(1)] private int _minPlayers = 2;
         [Tooltip("Rounds start with players spread around a circle of this radius, in meters.")]
@@ -37,6 +39,9 @@ namespace SurvivalGame.Match
         private readonly NetworkVariable<byte> _total = new NetworkVariable<byte>();
         private readonly NetworkVariable<FixedString32Bytes> _winnerName = new NetworkVariable<FixedString32Bytes>();
         private readonly NetworkVariable<ulong> _winnerId = new NetworkVariable<ulong>();
+        // When the countdown ends and how long it is, in network time, so every computer plays the intro in step.
+        private readonly NetworkVariable<double> _countdownEndsAt = new NetworkVariable<double>();
+        private readonly NetworkVariable<float> _countdownLength = new NetworkVariable<float>();
 
         // Host only: who started this round.
         private readonly HashSet<PlayerIdentity> _contestants = new HashSet<PlayerIdentity>();
@@ -53,6 +58,21 @@ namespace SurvivalGame.Match
 
         /// <summary>Raised on every computer when the state changes.</summary>
         public event Action StateChanged;
+
+        /// <summary>Host only: someone is about to be smitten by the gods' fire (left outside when the gates closed).</summary>
+        public static event Action<PlayerIdentity> ServerSmiting;
+
+        /// <summary>Every computer: a contestant died (victim's network object id, killer in words, weapon or cause).</summary>
+        public static event Action<ulong, string, string> DeathShown;
+
+        /// <summary>Network time when the countdown (or the intro) ends.</summary>
+        public double CountdownEndsAt => _countdownEndsAt.Value;
+
+        /// <summary>How long the countdown (or the intro) lasts, in seconds.</summary>
+        public float CountdownLength => _countdownLength.Value;
+
+        /// <summary>True when this round's countdown is the match intro (the island map, people watching).</summary>
+        public bool CountdownIsIntro => _countdownLength.Value > _countdownSeconds + 0.5f;
 
         public MatchState State => _state.Value;
 
@@ -89,6 +109,8 @@ namespace SurvivalGame.Match
         private static void ResetStatics()
         {
             Instance = null;
+            ServerSmiting = null;
+            DeathShown = null;
         }
 
         private void Awake()
@@ -167,8 +189,12 @@ namespace SurvivalGame.Match
             _total.Value = (byte)players.Count;
             _winnerName.Value = default;
             _decideAt = 0f;
-            _countdownEnds = Time.time + _countdownSeconds;
-            _countdown.Value = (byte)Mathf.CeilToInt(_countdownSeconds);
+            // The island gets the intro; bot-only test matches and the practice map keep the short countdown.
+            float countdown = _trials.IsIslandMap && !ObserverMode ? Mathf.Max(_countdownSeconds, _introSeconds) : _countdownSeconds;
+            _countdownEnds = Time.time + countdown;
+            _countdownLength.Value = countdown;
+            _countdownEndsAt.Value = NetworkManager.ServerTime.Time + countdown;
+            _countdown.Value = (byte)Mathf.CeilToInt(countdown);
             _state.Value = MatchState.Countdown;
         }
 
@@ -231,6 +257,7 @@ namespace SurvivalGame.Match
         {
             if (IsServer)
             {
+                ServerSmiting?.Invoke(player);
                 MatchStats.NoteCause(player, "the gods' fire");
                 SitOut(player);
             }
@@ -286,6 +313,13 @@ namespace SurvivalGame.Match
 
         private void UpdateCountdown()
         {
+            // A paused solo game: the intro (kept in network time) waits too.
+            float paused = GamePause.PausedDelta;
+            if (paused > 0f)
+            {
+                _countdownEndsAt.Value += paused;
+            }
+
             float left = _countdownEnds - Time.time;
             _countdown.Value = (byte)Mathf.Max(0, Mathf.CeilToInt(left));
             if (left > 0f)
@@ -527,6 +561,8 @@ namespace SurvivalGame.Match
             {
                 MatchReport.SetDeath(killer.ToString(), source.ToString());
             }
+
+            DeathShown?.Invoke(victimObjectId, killer.ToString(), source.ToString());
         }
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]

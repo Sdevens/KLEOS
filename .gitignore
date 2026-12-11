@@ -48,3 +48,6 @@ Desktop.ini
 # Editor screenshots taken while testing
 /Assets/Screenshots/
 /Assets/Screenshots.meta
+
+# The Fates voice script export (KLEOS > The Fates > Export Voice Script), made on demand
+/Narration/

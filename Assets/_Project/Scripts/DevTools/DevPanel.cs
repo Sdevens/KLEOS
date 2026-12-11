@@ -194,6 +194,11 @@ namespace SurvivalGame.DevTools
                 GUILayout.Label("Most tools are host only.");
             }
 
+            if (Section("THE FATES (NARRATOR)"))
+            {
+                DevFatesTools.Draw(host);
+            }
+
             if (Section("VIEW AND PLAYER"))
             {
                 _hitboxes.enabled = GUILayout.Toggle(_hitboxes.enabled, " Show hitboxes");

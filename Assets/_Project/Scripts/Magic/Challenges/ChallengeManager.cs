@@ -451,6 +451,45 @@ namespace SurvivalGame.Magic
             return "challenge:" + index;
         }
 
+        /// <summary>
+        /// This computer: the Fates just spoke a challenge's hint (god named in lower case). The open challenge of that
+        /// god becomes a goal (its own hint, plus what Lachesis said), so the hint is never only spoken. It is kept and
+        /// removed like the goal you get by coming near.
+        /// </summary>
+        public void LocalHintGoal(string god, string spoken)
+        {
+            for (int i = 0; i < _challenges.Count; i++)
+            {
+                GodChallenge challenge = _challenges[i];
+                ChallengeSync s = _states[i];
+                bool open = s.State == ChallengeStatus.Ready || s.State == ChallengeStatus.Active;
+                if (!open || !string.Equals(challenge.God.ToString(), god, System.StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                string key = GoalKey(i);
+                if (!HudJournal.Has(key))
+                {
+                    HudJournal.SetObjective(key, challenge.Title, $"Lachesis: \"{spoken}\" {Capitalize(challenge.Hint)}");
+                }
+            }
+        }
+
+        /// <summary>True when this god's challenge has been won in the current match.</summary>
+        public bool IsWon(God god)
+        {
+            for (int i = 0; i < _challenges.Count; i++)
+            {
+                if (_challenges[i].God == god && Get(i).State == ChallengeStatus.Won)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         private static PlayerIdentity LocalPlayer()
         {
             NetworkManager network = NetworkManager.Singleton;

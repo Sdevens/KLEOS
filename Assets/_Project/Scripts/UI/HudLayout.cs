@@ -20,6 +20,8 @@ namespace SurvivalGame.UI
     ///   bottom left   : health
     ///   bottom centre : hotbar, stamina under it, the held-item hint and the E prompt above it
     ///   bottom right of the hotbar : the spell bar and ichor
+    ///   lower third   : the Fates' subtitles, above the E prompt
+    ///   top right, under the credits and arrows column : the kill feed (scissors)
     /// </summary>
     public static class HudLayout
     {
@@ -86,6 +88,15 @@ namespace SurvivalGame.UI
         public const float HintY = 196f;
         public const float HintWidth = 520f;
         public const float PromptY = 268f;
+
+        // The Fates' subtitles: lower third, centred, above the E prompt.
+        public const float SubtitleY = 330f;
+        public const float SubtitleWidth = 1000f;
+
+        // The kill feed: under the credits and arrows column at the top right (moves up with it without a minimap).
+        public static readonly Vector2 KillFeedTop = new Vector2(-RightMargin, -(RightMargin + MinimapSize + 10f + 44f + 44f + 12f));
+        public static readonly Vector2 KillFeedRow = new Vector2(MinimapSize + 110f, 30f);
+        public const int KillFeedRows = 5;
 
         // The spell bar, to the right of the hotbar, anchored to the bottom edge.
         public const float SpellLeft = HotbarRight + 36f;

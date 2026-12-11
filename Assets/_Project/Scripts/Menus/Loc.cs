@@ -98,6 +98,7 @@ namespace SurvivalGame.Menus
             { "death.watching", "Watching {0}" },
 
             // Post match
+            { "post.tapestry", "T H E   T A P E S T R Y" },
             { "post.victory", "VICTORY" },
             { "post.defeat", "DEFEAT" },
             { "post.draw", "DRAW" },
@@ -156,7 +157,7 @@ namespace SurvivalGame.Menus
             { "set.master", "Master volume" },
             { "set.music", "Music" },
             { "set.effects", "Effects" },
-            { "set.voice", "Voice (placeholder)" },
+            { "set.voice", "Narrator voice (the Fates)" },
             { "set.sens", "Look sensitivity" },
             { "set.adssens", "Aim (ADS) sensitivity" },
             { "set.freelook", "Look angle limit" },
@@ -174,7 +175,7 @@ namespace SurvivalGame.Menus
             { "set.uiscale", "UI scale" },
             { "set.colorblind", "Colorblind-friendly colors" },
             { "set.colorblind.hint", "Gods and spells get distinct shapes and brighter, separated colors." },
-            { "set.subtitles", "Subtitles (placeholder)" },
+            { "set.subtitles", "Narration subtitles" },
             { "set.on", "On" },
             { "set.off", "Off" },
 

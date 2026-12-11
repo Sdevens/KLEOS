@@ -130,6 +130,12 @@ namespace SurvivalGame.AI
 
         public int Phase => _phase.Value;
 
+        /// <summary>Host only: the Minotaur wakes (the narrator speaks).</summary>
+        public static event System.Action<MinotaurBoss> ServerAwakened;
+
+        /// <summary>Host only: the Minotaur reached a new phase (2 or 3) and roars.</summary>
+        public static event System.Action<MinotaurBoss, int> ServerPhaseChanged;
+
         /// <summary>The Minotaur is in an opening: stunned, or recovering from a big attack. It takes extra damage.</summary>
         public bool IsOpening => _opening.Value;
 
@@ -290,6 +296,7 @@ namespace SurvivalGame.AI
             if (_mode == Mode.Waiting)
             {
                 BeginMode(Mode.Awaken, BossAction.Awaken, _awakenSeconds);
+                ServerAwakened?.Invoke(this);
             }
 
             _elapsed += Time.deltaTime;
@@ -383,6 +390,7 @@ namespace SurvivalGame.AI
             {
                 _phase.Value = (byte)(Phase + 1);
                 BeginRoar();
+                ServerPhaseChanged?.Invoke(this, Phase);
             }
         }
 

@@ -44,6 +44,12 @@ namespace SurvivalGame.Stats
         /// <summary>Raised on the host when a match's file has been written.</summary>
         public static event Action<MatchRecord> Completed;
 
+        /// <summary>
+        /// Host only: a contestant died. Victim, the player or bot who dealt the killing hit (null for a mob, the ring or
+        /// the gods), who killed them in words, and with what. Raised once per death, during a round.
+        /// </summary>
+        public static event Action<PlayerIdentity, PlayerIdentity, string, string> PlayerDied;
+
         public static bool IsActive => _current != null;
 
         /// <summary>Where the files go.</summary>
@@ -364,9 +370,11 @@ namespace SurvivalGame.Stats
             HitTarget target = victim.GetComponent<PlayerHitTarget>();
             string killer = string.Empty;
             string source = string.Empty;
+            PlayerIdentity killerPlayer = null;
             if (target != null && Hits.TryGetValue(target, out LastHit hit) && Time.time - hit.Time <= KillCreditSeconds)
             {
                 killer = hit.Name;
+                killerPlayer = hit.Player;
                 source = hit.Source;
                 if (hit.Player != null && Players.TryGetValue(hit.Player, out PlayerRecord attacker))
                 {
@@ -399,6 +407,8 @@ namespace SurvivalGame.Stats
             {
                 match.ServerAnnounceDeath(victim.NetworkObjectId, killer, source);
             }
+
+            PlayerDied?.Invoke(victim, killerPlayer, killer, source);
         }
 
         private static void FindMobDeaths()

@@ -261,6 +261,9 @@ namespace SurvivalGame.Inventory
         /// </summary>
         public event Action<ItemDefinition> ServerItemAdded;
 
+        /// <summary>Host only: the same as <see cref="ServerItemAdded"/>, for any player (the narrator watches sigil claims).</summary>
+        public static event Action<PlayerInventory, ItemDefinition> AnyServerItemAdded;
+
         /// <summary>
         /// Host only: gives items to the player and returns how many were taken (all of them). With
         /// <paramref name="autoEquip"/> on, the new item first goes where it is useful when that place is empty:
@@ -295,6 +298,7 @@ namespace SurvivalGame.Inventory
             if (autoEquip)
             {
                 ServerItemAdded?.Invoke(item);
+                AnyServerItemAdded?.Invoke(this, item);
             }
 
             return count;
