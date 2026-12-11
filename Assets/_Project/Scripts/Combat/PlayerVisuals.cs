@@ -85,6 +85,12 @@ namespace SurvivalGame.Combat
             _combat.ActionStarted -= RememberPose;
         }
 
+        /// <summary>
+        /// Looks only: lifts the body this far above the character (the match intro lowers everyone onto their
+        /// spawn on a golden thread). Zero the rest of the time.
+        /// </summary>
+        public float IntroLift { get; set; }
+
         private void LateUpdate()
         {
             UpdateWeapons();
@@ -280,7 +286,7 @@ namespace SurvivalGame.Combat
             }
             else
             {
-                _model.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+                _model.SetLocalPositionAndRotation(Vector3.up * IntroLift, Quaternion.identity);
             }
         }
 

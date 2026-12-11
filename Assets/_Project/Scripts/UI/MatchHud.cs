@@ -104,7 +104,12 @@ namespace SurvivalGame.UI
                     status = online ? "Lobby  -  press M for the lobby screen" : string.Empty;
                     break;
                 case MatchState.Countdown:
-                    HudMessages.Hold(CountdownKey, match.Countdown.ToString(), "Get ready", HudTone.Gold, 60);
+                    // During the match intro the numbers only come for the last three seconds.
+                    if (match.Countdown <= 3)
+                    {
+                        HudMessages.Hold(CountdownKey, match.Countdown.ToString(), "Get ready", HudTone.Gold, 60);
+                    }
+
                     break;
                 case MatchState.Playing:
                     status = $"Alive: {match.AliveCount} / {match.ContestantCount}";

@@ -18,6 +18,7 @@ namespace SurvivalGame.Fates
             go.AddComponent<FatesLocalCues>();
             go.AddComponent<FatesSubtitles>();
             go.AddComponent<KillFeed>();
+            go.AddComponent<MatchIntro>();
         }
     }
 }
