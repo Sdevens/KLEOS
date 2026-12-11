@@ -11,7 +11,9 @@ namespace SurvivalGame.UI
     /// The status panel at the top centre, so it is always clear where the match stands:
     ///   left   : which trial (I, II, III) and the step (FIGHT, GATES OPEN, THE PASSAGE, GET READY), coloured by step
     ///   middle : the clock, with what it counts down to written above it ("gates close in"), red in the last 10 s
-    ///   right  : how many are alive (and the number that opens the gates early), "NO FIGHTING" while nobody can be hurt
+    ///   right  : how many are alive, as a row of threads that snap and dangle as players die (the Fates' motif) with
+    ///            the number beside it; under it the number that opens the gates early, or "NO FIGHTING" while nobody
+    ///            can be hurt
     /// A thin bar under it drains with the clock, and the objective line under that says what to do right now.
     /// With no trial running (lobby, practice) it shows the match's own status line instead. Created by <see cref="HudBootstrap"/>.
     /// </summary>
@@ -24,6 +26,7 @@ namespace SurvivalGame.UI
         private Text _clockLabel;
         private Text _clock;
         private Text _alive;
+        private SurvivalGame.Fates.ThreadRow _threads;
         private Text _peace;
         private Image _timeBack;
         private Image _timeFill;
@@ -65,6 +68,8 @@ namespace SurvivalGame.UI
             _alive = HudLayout.Text(p, "Alive", 24, HudLayout.Parchment, TextAnchor.MiddleRight);
             HudLayout.Place(_alive.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-18f, -8f),
                 new Vector2(200f, 34f));
+            _threads = SurvivalGame.Fates.ThreadRow.Create(p, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-54f, -10f),
+                new Vector2(150f, 32f));
             _peace = HudLayout.Text(p, "Peace", 15, HudLayout.Calm, TextAnchor.MiddleRight);
             HudLayout.Place(_peace.rectTransform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-18f, 10f),
                 new Vector2(220f, 26f));
@@ -150,15 +155,19 @@ namespace SurvivalGame.UI
 
             MatchManager match = MatchManager.Instance;
             int alive = match != null ? match.AliveCount : 0;
-            string aliveText = trials.IsSoloRun ? "SOLO RUN" : $"{alive} ALIVE";
-            if (!trials.IsSoloRun && trials.EndsAtPlayersLeft > 0 &&
-                (phase == TrialPhase.Trial1 || phase == TrialPhase.Trial2))
+            // The threads of the living; the number stays beside them so it can be read at a glance.
+            bool solo = trials.IsSoloRun;
+            SetActive(_threads.gameObject, !solo);
+            if (!solo && match != null)
             {
-                aliveText += $" <size=15><color=#B8AE98>gates at {trials.EndsAtPlayersLeft}</color></size>";
+                _threads.Set(alive, match.ContestantCount);
             }
 
-            SetText(_alive, aliveText);
-            SetText(_peace, trials.IsPeaceful ? "NO FIGHTING" : string.Empty);
+            SetText(_alive, solo ? "SOLO RUN" : alive.ToString());
+            string gates = !solo && trials.EndsAtPlayersLeft > 0 && (phase == TrialPhase.Trial1 || phase == TrialPhase.Trial2)
+                ? $"<color=#B8AE98>{alive} alive, gates open at {trials.EndsAtPlayersLeft}</color>"
+                : !solo && match != null ? $"<color=#B8AE98>{alive} of {match.ContestantCount} alive</color>" : string.Empty;
+            SetText(_peace, trials.IsPeaceful ? "NO FIGHTING" : gates);
 
             string objective = trials.Instruction(FindLocalPlayer());
             SetText(_objective, objective);

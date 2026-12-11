@@ -31,7 +31,11 @@ namespace SurvivalGame.Menus
         protected override void Build(RectTransform root)
         {
             Backdrop(root, 0.6f);
-            RectTransform content = UiKit.Window(root, string.Empty, new Vector2(1500f, 960f), out Image _);
+            RectTransform content = UiKit.Window(root, string.Empty, new Vector2(1500f, 1000f), out Image _);
+
+            // The Fates' motif: the match, woven.
+            Text tapestry = UiKit.Label(content, Loc.T("post.tapestry"), 34, FontStyle.Bold, UiKit.Gold, TextAnchor.MiddleCenter);
+            UiKit.SetSize(tapestry, -1f, 36f);
 
             _title = UiKit.Label(content, string.Empty, 84, FontStyle.Bold, UiKit.Gold, TextAnchor.MiddleCenter);
             UiKit.SetSize(_title, -1f, 100f);
