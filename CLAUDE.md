@@ -77,6 +77,22 @@ KLEOS (working title) is a third-person PvP survival brawler with hostile mobs, 
 - **Layout:** full screen height, scrolling, 380 wide. An always-open QUICK block (phase and clock, god mode, refill, End this step, Add 3 bots, Kill all bots, Spartoi), then collapsible categories (`DevPanel.Section`, open ones remembered in PlayerPrefs): the Fates (narrator), view and player, bots and mobs, trials, map sections, solo run and Minotaur, tunnels and merchant, magic, sky and challenges, give item, network/stats/batches. Put a new tool in its category; only the most-used go in QUICK.
 - F1 also works on the title screen (start an offline lobby, lag simulation), and has sections LAG SIMULATION, MATCH STATS and BOT-ONLY BATCH (see below).
 - Add a tool here when a new feature would be hard to test alone.
+- **Dev API** (`DevTools/Dev`, static, editor and development builds): everything the panel does, as code, for the QA
+  suite and scripts: `TeleportTo(place name | DevPlace | point)`, `TeleportToMap(x, z)`, `GroundNear`, `Places()`
+  (`DevPlaces`: towns, districts, sights, grottos, shrines, challenges, every gate's outside/inside/far side, both black
+  markets, armories, the Magic Source, the colosseum), `Flying`, `Noclip`, `FlySpeed`, `FlyInput`, `SetTimeScale` (sent to
+  every computer), `GodMode`, `Refill`, `KillMe`, `Give`, `GiveSigil`, `AddCredits`, `StartAtTrial`, `EndStep`,
+  `SkipTimer`, `SetTimerScale`, `SetTimeOfDay`, `Storm`, `OpenChallenge`, `WinChallenge`, `SpawnMob(kind, at)`, `AddBot`,
+  `KillBots`, `RemoveAllBots`. F1 > TRAVEL lists every place by group, flying and noclip with a speed slider, x/z entry and
+  "back to where I was"; QUICK has God mode, Fly, Noclip; VIEW AND PLAYER has game speed 0.25x to 4x. On the M map a
+  right-click teleports there (dev builds: `MapScreen.DevClicked`).
+- **Hooks for tests** (do not use in game code): `PlayerController.DevMover/DevNoclip` (flying replaces walking and
+  gravity), `PlayerControls.TestMove` and `TestDriven` (the suite presses the person's own buttons like a bot's).
+- **QA suite** (`DevTools/QA`): `QaRunner` runs the stages in `QaPlan` with a real-time limit each, records pass/fail per
+  check plus every console error per stage; `QaContext` (checks, waits with time limits, screenshots), `QaUiAudit` (cut-off,
+  off-screen, under 12 px at 1080p, or overlapping visible text; text under a higher canvas's opaque full-screen backdrop
+  counts as hidden), `QaWalker` (walks your character with the move keys, follows tunnel way points), `QaGame` (start
+  games, phases, mobs, pickups). Editor side `Editor/QaMenu` (also checks every `Loc.T/F` key has its text).
 
 ## Players
 Up to 8 per room for v1 (friends via join code). Do not hard-code limits that block 16 later.
@@ -100,6 +116,8 @@ Up to 8 per room for v1 (friends via join code). Do not hard-code limits that bl
 - **Auto-equip** (`PlayerInventory.Add(item, count, autoEquip = true)`, host): a new item first goes where it is useful *if that place is empty*: armor is worn on an empty body part, a weapon takes an empty loadout slot that fits (a second weapon of the same kind only goes into the other melee slot when the two make a dual-wield pair), a heal tops up the same heal in a slot or takes an empty heal slot, a sigil takes a free spell slot (`PlayerInventory.ServerItemAdded` -> `PlayerMagic.HandleItemAdded`). Nothing equipped is ever replaced. Pass `autoEquip: false` when putting something back (sigil unequip does).
 - The **quick loadout** is filled only by the player dragging from the pouch: slots 1-2 melee weapons, slot 3 one long-range weapon, slots 4-5 heals. `ItemDefinition.FitsLoadoutSlot` and `LoadoutSlots` decide what fits where. Drag a loadout item onto the pouch to put it away, out of the window to drop it. Right-click splits a stack.
 - The pickup "swoosh" effect is `PouchSwoosh`.
+- Item squares (hotbar, pouch) show `ItemDefinition.ShortName` (`_shortName`, else the full name): give a long name a
+  short one ("Herb Bundle", sharpened weapons "Dagger+") so it fits the hotbar's one-line label.
 - Bots can't drag, so `BotBrain.EquipFromPouch` fills their empty slots.
 - All inventory changes are host-run (`PlayerInventory` RPCs check the item is still where the owner thought).
 - **Inventory screen** (`UI/InventoryPanel`) is built in code at startup (no scene wiring); it is drawn at 72% size, see-through, with no backdrop, on the right so you can walk and craft. Crafting squares: drag a pouch item anywhere over the crafting squares (a new item brings the amount its first recipe needs, an item already there adds one), click a square for +1, right-click for -1, drag a square out (anywhere) or Shift+click to empty it, drag between the two squares to swap. Layout: armor squares (helmet, chest, legs, boots) and total armor % on the left, loadout row and scrolling pouch grid in the middle, details on the right. **Shift+click** a pouch item equips it (armor is worn; weapons and heals go in the best fitting loadout square, `FindLoadoutTarget`); Shift+click an equipped item takes it off. Squares are made by `InventorySlotView.Create`.
@@ -150,6 +168,13 @@ Three spell slots (attack, heal, tactical) learned at god shrines each match.
 - **Material sources on TestMap:** Wood from the 165 trees (and some ground piles); Feather, Herb, String and Metal Scrap as ground piles scattered by `World/MaterialSpawner` (object `Material Pickups`, per-zone pile counts in the Inspector, restocked every round from `MatchManager.ClearArena`); Spartoi and chests also drop all five.
 
 ## Testing
+- **The QA suite must be run, and pass, after every change before reporting it done** (KLEOS > QA > Run Full Suite; it
+  enters play mode on TestMap, runs every stage, writes `Logs/QA/qa_report.txt` and screenshots in `Logs/QA/shots`, then
+  leaves play mode; about 3 minutes). Read the report and look at the screenshots (overlap, clipping, missing or
+  unreadable text, visual leaks). "Run Full Suite + World Audit" also runs the world audit first (after world changes).
+- **New features get added to `TEST_PLAN.md` and to the suite** (`Scripts/DevTools/QA`: a check in the stage for its place
+  and game state, or a new stage in `QaPlan`). Anything with an objective answer is tested by the suite; only feel, look,
+  sound and fun go to the human list at the top of `TESTING.md`.
 - I develop and test solo, with no other people available. Build tools so one person can test everything.
 - Test alone with bots (Host, Fill to 4, Start round).
 - Use Multiplayer Play Mode to test with multiple players in one editor.

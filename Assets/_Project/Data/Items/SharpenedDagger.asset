@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: SharpenedDagger
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Inventory.ItemDefinition
   _displayName: Sharpened Dagger
+  _shortName: Dagger+
   _description: 'Fastest and shortest. Hits harder from behind. Dual wield it with a short sword or another dagger. Middle mouse throws one.
 
     Sharpened: +10% damage.'

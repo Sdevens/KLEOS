@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: SharpenedShortSword
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Inventory.ItemDefinition
   _displayName: Sharpened Short Sword
+  _shortName: Short Sword+
   _description: 'One hand, fast and balanced. Pairs with a dagger or another short sword.
 
     Sharpened: +10% damage.'

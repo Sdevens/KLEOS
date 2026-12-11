@@ -71,7 +71,7 @@ namespace SurvivalGame.UI
             view._icon = icon;
 
             view._nameText = MakeText(root.transform, "Name", font, Mathf.RoundToInt(size * 0.15f), TextAnchor.LowerCenter,
-                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(size - 6f, size * 0.3f), Vector2.up * 2f);
+                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(size - 6f, size * 0.36f), Vector2.up * 2f);
             view._nameText.resizeTextForBestFit = true;
             view._nameText.resizeTextMinSize = 7;
             view._nameText.resizeTextMaxSize = Mathf.Max(8, Mathf.RoundToInt(size * 0.15f));
@@ -80,7 +80,7 @@ namespace SurvivalGame.UI
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(size - 8f, size * 0.28f), new Vector2(0f, -3f));
             view._countText.fontStyle = FontStyle.Bold;
 
-            view._captionText = MakeText(root.transform, "Caption", font, Mathf.RoundToInt(size * 0.17f), TextAnchor.MiddleCenter,
+            view._captionText = MakeText(root.transform, "Caption", font, Mathf.RoundToInt(size * 0.19f), TextAnchor.MiddleCenter,
                 Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
             view._captionText.color = new Color(1f, 1f, 1f, 0.3f);
             view.Paint();
@@ -164,7 +164,7 @@ namespace SurvivalGame.UI
                 _captionText.enabled = item == null;
             }
 
-            _nameText.text = item != null ? item.DisplayName : string.Empty;
+            _nameText.text = item != null ? item.ShortName : string.Empty;
             ShowPairTag(item != null && item.Type == ItemType.Weapon && item.WeaponType.CanDualWield());
             _nameText.color = count > 0 ? Color.white : new Color(1f, 1f, 1f, 0.4f);
             Paint();
@@ -190,7 +190,7 @@ namespace SurvivalGame.UI
                 }
 
                 // Top right, under where a stack count would be, so it covers neither the slot's key nor the count.
-                _pairTag = MakeText(transform, "Pair Tag", _nameText.font, Mathf.Max(8, Mathf.RoundToInt(size * 0.13f)),
+                _pairTag = MakeText(transform, "Pair Tag", _nameText.font, Mathf.Max(10, Mathf.RoundToInt(size * 0.16f)),
                     TextAnchor.UpperRight, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
                     new Vector2(size * 0.6f, size * 0.2f), new Vector2(-3f, -size * 0.25f));
                 _pairTag.fontStyle = FontStyle.Bold;

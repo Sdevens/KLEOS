@@ -38,6 +38,10 @@ namespace SurvivalGame.UI
         private const float CraftSlotSize = 66f;
         private const float RecipeRowHeight = 54f;
         private const float RecipeButtonsWidth = 74f;
+
+        // Where a recipe row's words end, measured from the row's right edge: clear of the Make / All buttons (whose left
+        // edge is at 58 + (74 - 16) / 2 = 87) with a small gap.
+        private const float RecipeTextRight = 92f;
         private const float SpellSlotSize = 68f;
 
         private static readonly Color WindowColor = new Color(0.07f, 0.08f, 0.11f, 0.55f);
@@ -566,12 +570,16 @@ namespace SurvivalGame.UI
                 row.Icon.rectTransform.sizeDelta = new Vector2(38f, 38f);
                 row.Icon.rectTransform.anchoredPosition = new Vector2(26f, 0f);
 
+                // The words stop short of the Make / All buttons and shrink to fit one line, so a long name
+                // ("Healing Herb Bundle") or ingredient list is never cut off or hidden under a button.
                 row.Name = MakeRowText(background.transform, "Name", 15, FontStyle.Bold, TextAnchor.LowerLeft,
-                    new Vector2(0f, 0.55f), new Vector2(1f, 1f), new Vector2(52f, 0f), new Vector2(-RecipeButtonsWidth, -3f));
+                    new Vector2(0f, 0.55f), new Vector2(1f, 1f), new Vector2(52f, 0f), new Vector2(-RecipeTextRight, -3f));
                 row.Name.text = recipe.DisplayName;
+                FitOneLine(row.Name, 10, 15);
                 row.Detail = MakeRowText(background.transform, "Detail", 12, FontStyle.Normal, TextAnchor.UpperLeft,
-                    new Vector2(0f, 0f), new Vector2(1f, 0.55f), new Vector2(52f, 3f), new Vector2(-RecipeButtonsWidth, 0f));
+                    new Vector2(0f, 0f), new Vector2(1f, 0.55f), new Vector2(52f, 3f), new Vector2(-RecipeTextRight, 0f));
                 row.Detail.supportRichText = true;
+                FitOneLine(row.Detail, 9, 12);
 
                 // One click crafts: Make (one) and All (as many as the pouch allows), right on the row.
                 row.Make = MakeRowButton(background.transform, "Make", new Vector2(-58f, 12f), new Color(0.62f, 0.45f, 0.1f), out _);
@@ -658,6 +666,15 @@ namespace SurvivalGame.UI
             }
 
             return string.Join("  +  ", parts);
+        }
+
+        private static void FitOneLine(Text text, int smallest, int largest)
+        {
+            text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            text.verticalOverflow = VerticalWrapMode.Truncate;
+            text.resizeTextForBestFit = true;
+            text.resizeTextMinSize = smallest;
+            text.resizeTextMaxSize = largest;
         }
 
         private Text MakeRowText(Transform parent, string objectName, int fontSize, FontStyle style, TextAnchor alignment,

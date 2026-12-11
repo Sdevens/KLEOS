@@ -11,6 +11,8 @@ namespace SurvivalGame.Inventory
     public class ItemDefinition : ScriptableObject
     {
         [SerializeField] private string _displayName = "Item";
+        [Tooltip("Optional shorter name for the small item squares (hotbar, pouch), when the full name is too long to fit.")]
+        [SerializeField] private string _shortName;
         [Tooltip("Shown in the inventory and on the pickup prompt.")]
         [SerializeField, TextArea] private string _description;
         [Tooltip("The item's colour, used for its name.")]
@@ -51,6 +53,9 @@ namespace SurvivalGame.Inventory
         [SerializeField, Min(0.1f)] private float _healDuration = 3f;
 
         public string DisplayName => _displayName;
+
+        /// <summary>The name on small item squares: the short name if one is set, else the full name.</summary>
+        public string ShortName => string.IsNullOrEmpty(_shortName) ? _displayName : _shortName;
         public string Description => _description;
         public Color Color => _color;
         public Sprite Icon => _icon;

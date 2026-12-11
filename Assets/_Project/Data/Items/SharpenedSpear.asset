@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: SharpenedSpear
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Inventory.ItemDefinition
   _displayName: Sharpened Spear
+  _shortName: Spear+
   _description: 'Two hands. Longest reach, thrust attacks. Does half damage up close (under 1.5 m).
 
     Sharpened: +10% damage.'

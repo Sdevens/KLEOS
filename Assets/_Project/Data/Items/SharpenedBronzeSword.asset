@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: SharpenedBronzeSword
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Inventory.ItemDefinition
   _displayName: Sharpened Bronze Sword
+  _shortName: Bronze Sword+
   _description: 'Slash, charge, block and parry.
 
     Sharpened: +10% damage.'
