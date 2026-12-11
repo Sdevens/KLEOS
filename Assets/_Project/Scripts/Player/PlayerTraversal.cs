@@ -6,8 +6,10 @@ using UnityEngine;
 namespace SurvivalGame.Player
 {
     /// <summary>
-    /// Mantling and vaulting (Fortnite style, automatic): moving into a ledge up to about chest height pulls the
-    /// character up onto it; running at a low, thin obstacle hurdles it. Jumping at a ledge reaches a little higher.
+    /// Mantling, vaulting and ladders. Mantling and vaulting are automatic (Fortnite style): moving into a ledge up to
+    /// about chest height pulls the character up onto it; running at a low, thin obstacle hurdles it. Jumping at a
+    /// ledge reaches a little higher. Walking into a <see cref="Ladder"/> grabs it (or walking off the top edge onto
+    /// it); W and S climb, Jump pushes off, Crouch lets go, a hit knocks you off, and the top steps out onto the roof.
     /// <para>
     /// Run by the owner, like all movement (bots too: they press the same move keys). The move itself is a short set
     /// path with the collider off (<see cref="PlayerController.BeginScriptedMove"/>), checked for room before it
@@ -54,6 +56,14 @@ namespace SurvivalGame.Player
         [Tooltip("Lowest drop on the far side of a vault, in meters below the ground it started from.")]
         [SerializeField, Min(0f)] private float _vaultMaxDrop = 2.5f;
 
+        [Header("Ladders")]
+        [Tooltip("Climbing speed, in meters per second.")]
+        [SerializeField, Min(0.5f)] private float _climbSpeed = 5.5f;
+        [Tooltip("How far from the ladder a climber grabs it, in meters from the body's edge.")]
+        [SerializeField, Min(0.1f)] private float _grabReach = 0.45f;
+        [Tooltip("Speed of the push away from the wall when jumping off, in meters per second.")]
+        [SerializeField, Min(0f)] private float _pushOffSpeed = 3.5f;
+
         [Header("Detection")]
         [Tooltip("What can be climbed. Characters are always left out.")]
         [SerializeField] private LayerMask _climbMask = Physics.DefaultRaycastLayers;
@@ -68,6 +78,7 @@ namespace SurvivalGame.Player
 
         private PlayerController _controller;
         private PlayerControls _controls;
+        private PlayerLook _look;
         private Locomotion _locomotion;
         private int _mask;
 
@@ -82,12 +93,19 @@ namespace SurvivalGame.Player
         private Vector3 _exitVelocity;
         private float _push;
         private float _shownSince;
+        private Ladder _ladder;
+        private float _climbHeight;
+        private float _grabBlend;
+        private float _nextGrab;
 
         /// <summary>The move playing now, as everyone sees it.</summary>
         public TraversalKind Current => (TraversalKind)_shownKind.Value;
 
-        /// <summary>Owner only: true while a mantle or vault is moving the body.</summary>
+        /// <summary>Owner only: true while a mantle, vault or climb is moving the body.</summary>
         public bool IsBusy => _moving;
+
+        /// <summary>Owner only: the ladder being climbed, or null.</summary>
+        public Ladder CurrentLadder => _moving && _kind == TraversalKind.Climb ? _ladder : null;
 
         public bool LocksActions => _moving || Current != TraversalKind.None;
 
@@ -97,6 +115,7 @@ namespace SurvivalGame.Player
         {
             _controller = GetComponent<PlayerController>();
             _controls = GetComponent<PlayerControls>();
+            _look = GetComponent<PlayerLook>();
             int characters = LayerMask.NameToLayer("Character");
             _mask = _climbMask.value & ~(characters >= 0 ? 1 << characters : 0) &
                     ~(1 << LayerMask.NameToLayer("Ignore Raycast"));
@@ -123,6 +142,7 @@ namespace SurvivalGame.Player
         private void OnCancelled()
         {
             _moving = false;
+            _ladder = null;
             _shownKind.Value = (byte)TraversalKind.None;
         }
 
@@ -135,7 +155,11 @@ namespace SurvivalGame.Player
 
             if (IsOwner)
             {
-                if (_moving)
+                if (_moving && _kind == TraversalKind.Climb)
+                {
+                    StepClimb();
+                }
+                else if (_moving)
                 {
                     StepMove();
                 }
@@ -168,8 +192,20 @@ namespace SurvivalGame.Player
         private void TryStart()
         {
             Vector3 direction = _controller.MoveDirection;
-            if (direction == Vector3.zero || _controller.InputLocked || _controller.IsRooted || _controller.IsCrouching ||
-                !_controller.SprintAllowed || _controller.IsScriptedMove)
+            if (direction == Vector3.zero || _controller.InputLocked || _controller.IsRooted || !_controller.SprintAllowed ||
+                _controller.IsScriptedMove)
+            {
+                _push = 0f;
+                return;
+            }
+
+            // Ladders even when crouched (creeping to a roof edge to climb down is natural); mantles and vaults not.
+            if (Time.time >= _nextGrab && TryGrabLadder(direction))
+            {
+                return;
+            }
+
+            if (_controller.IsCrouching)
             {
                 _push = 0f;
                 return;
@@ -397,6 +433,142 @@ namespace SurvivalGame.Player
             _controller.BeginScriptedMove();
             _shownDuration.Value = _duration;
             _shownKind.Value = (byte)_kind;
+        }
+
+        // Walking into the foot of a ladder (or jumping at it), or walking off the top edge onto it.
+        private bool TryGrabLadder(Vector3 direction)
+        {
+            Vector3 feet = transform.position;
+            float radius = _controller.Radius;
+            foreach (Ladder ladder in Ladder.All)
+            {
+                Vector3 facing = ladder.Facing;
+                Vector3 offset = feet - ladder.Foot;
+                Vector3 side = Vector3.Cross(Vector3.up, facing);
+                if (Mathf.Abs(Vector3.Dot(offset, side)) > ladder.Width * 0.5f + 0.25f)
+                {
+                    continue;
+                }
+
+                // How far in front of the wall the body is (negative = on the roof past the wall).
+                float front = -Vector3.Dot(offset, facing);
+                float height = offset.y;
+
+                bool fromBelow = height > -0.6f && height < ladder.Height - 1.2f && front > 0f &&
+                                 front < radius + _grabReach + 0.15f && Vector3.Dot(direction, facing) > 0.55f;
+                bool fromAbove = Mathf.Abs(height - ladder.Height) < 0.6f && front < 0.2f &&
+                                 front > -(ladder.ExitDistance + 0.7f) && Vector3.Dot(direction, -facing) > 0.6f &&
+                                 _controller.IsGrounded;
+                if (!fromBelow && !fromAbove)
+                {
+                    continue;
+                }
+
+                _ladder = ladder;
+                _climbHeight = fromAbove ? ladder.Height - 1.3f : Mathf.Clamp(height, 0f, ladder.Height - 1.2f);
+                _grabBlend = 0f;
+                _kind = TraversalKind.Climb;
+                _moving = true;
+                _push = 0f;
+                _controls.Crouch.SwitchOff();
+                _controller.BeginScriptedMove();
+                _shownKind.Value = (byte)TraversalKind.Climb;
+                return true;
+            }
+
+            return false;
+        }
+
+        private void StepClimb()
+        {
+            Ladder ladder = _ladder;
+            if (ladder == null)
+            {
+                LetGo(Vector3.zero);
+                return;
+            }
+
+            Vector3 facing = ladder.Facing;
+
+            // Knocked off by a hit or a stagger, or dying.
+            if (_controller.InputLocked)
+            {
+                LetGo(-facing * 1.5f);
+                return;
+            }
+
+            if (_controls.Jump.WasPressedThisFrame)
+            {
+                LetGo(-facing * _pushOffSpeed + Vector3.up * 2.5f);
+                return;
+            }
+
+            if (_controls.Crouch.WasPressedThisFrame)
+            {
+                _controls.Crouch.SwitchOff();
+                LetGo(-facing * 0.8f);
+                return;
+            }
+
+            // W climbs toward where the camera looks: up when facing the wall, down when looking away from it (as when
+            // stepping off the top onto the ladder).
+            Vector3 view = Quaternion.Euler(0f, _look.CameraYaw, 0f) * Vector3.forward;
+            float input = _controller.MoveInput.y * (Vector3.Dot(view, facing) < -0.3f ? -1f : 1f);
+            _climbHeight += input * _climbSpeed * Time.deltaTime;
+
+            // Off the bottom: step back onto the ground.
+            if (_climbHeight <= 0f && input < 0f)
+            {
+                _climbHeight = 0f;
+                SetClimbPose(ladder, 1f);
+                LetGo(Vector3.zero);
+                return;
+            }
+
+            // Hands at the top: pull up and step out onto the roof (a mantle onto the landing).
+            if (_climbHeight >= ladder.Height - 1.1f && input > 0f)
+            {
+                Vector3 exit = ladder.Top + facing * ladder.ExitDistance;
+                if (Physics.Raycast(exit + Vector3.up * 1.2f, Vector3.down, out RaycastHit floor, 2f, _mask,
+                        QueryTriggerInteraction.Ignore))
+                {
+                    exit.y = floor.point.y + 0.02f;
+                }
+
+                _ladder = null;
+                Begin(new Ledge
+                {
+                    Kind = TraversalKind.Mantle,
+                    End = exit,
+                    TopY = ladder.Top.y,
+                    Facing = facing,
+                }, 0f, facing);
+                return;
+            }
+
+            _climbHeight = Mathf.Clamp(_climbHeight, 0f, ladder.Height - 1.1f);
+            _grabBlend = Mathf.MoveTowards(_grabBlend, 1f, Time.deltaTime / 0.22f);
+            SetClimbPose(ladder, _grabBlend);
+        }
+
+        // On the ladder: body just off the rungs, facing the wall. Blend eases the body onto it after a grab.
+        private void SetClimbPose(Ladder ladder, float blend)
+        {
+            Vector3 facing = ladder.Facing;
+            Vector3 target = ladder.Foot + Vector3.up * _climbHeight - facing * (_controller.Radius + 0.16f);
+            Quaternion rotation = Quaternion.LookRotation(facing);
+            float ease = blend >= 1f ? 1f : 1f - Mathf.Exp(-18f * Time.deltaTime);
+            _controller.SetScriptedPose(Vector3.Lerp(transform.position, target, ease),
+                Quaternion.Slerp(transform.rotation, rotation, ease));
+        }
+
+        private void LetGo(Vector3 velocity)
+        {
+            _moving = false;
+            _ladder = null;
+            _nextGrab = Time.time + 0.4f;
+            _shownKind.Value = (byte)TraversalKind.None;
+            _controller.EndScriptedMove(velocity);
         }
 
         private void StepMove()

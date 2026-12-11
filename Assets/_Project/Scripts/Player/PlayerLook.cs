@@ -168,8 +168,12 @@ namespace SurvivalGame.Player
         {
             float body = transform.eulerAngles.y;
 
-            // Something else (a teleport, a respawn) turned the body: carry the camera with it.
-            _cameraYaw += Mathf.DeltaAngle(_lastBodyYaw, body);
+            // Something else (a teleport, a respawn) turned the body: carry the camera with it. A mantle or a ladder
+            // turns the body toward the wall; the camera stays where the player put it.
+            if (_controller == null || !_controller.IsScriptedMove)
+            {
+                _cameraYaw += Mathf.DeltaAngle(_lastBodyYaw, body);
+            }
 
             float wanted = 0f;
             float speed = _moveTurnSpeed;
@@ -251,8 +255,10 @@ namespace SurvivalGame.Player
                 look.y = -look.y;
             }
 
+            // Carry the camera with a body turned by something else (a teleport), but not by a mantle or a ladder.
             float bodyBefore = transform.eulerAngles.y;
-            _cameraYaw += Mathf.DeltaAngle(_lastBodyYaw, bodyBefore) + look.x;
+            bool carry = _controller == null || !_controller.IsScriptedMove;
+            _cameraYaw += (carry ? Mathf.DeltaAngle(_lastBodyYaw, bodyBefore) : 0f) + look.x;
             _lastBodyYaw = bodyBefore;
             float angle = Menus.GameSettings.LookAngle;
             _pitch = Mathf.Clamp(_pitch - look.y, -_maxLookUp * angle, _maxLookDown * angle);
