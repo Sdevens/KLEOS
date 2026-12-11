@@ -108,7 +108,7 @@ folder; add `--caller plugin --skill unity-pipeline` to each `unity command`.
 - Every new feature must work networked from the start.
 
 ## Controls
-- WASD move, **hold Shift to run (free, no stamina), double-tap Shift and hold to sprint (faster, uses stamina)**, Space jump, **C crouch (a toggle: press to crouch, press again to stand)**, **Left Ctrl dodge**, **Caps Lock auto-run (keeps running forward with W released; S or crouch cancels it)**. Walk 4, run 7.5, sprint 11 m/s, x1.2 on roads. Moving into a ledge up to chest height climbs it; ladders: walk into one, W/S climb, Space push off, C let go (see `.claude/rules/player.md`).
+- WASD move, **hold Shift to run (free, no stamina), double-tap W to sprint (stays on like auto-run until S, crouch or no stamina) (faster, uses stamina)**, Space jump, **C crouch (a toggle: press to crouch, press again to stand)**, **Left Ctrl dodge**, **Caps Lock auto-run (keeps running forward with W released; S or crouch cancels it)**. Walk 4, run 7.5, sprint 11 m/s, x1.2 on roads. Moving into a ledge up to chest height climbs it; ladders: walk into one, W/S climb, Space push off, C let go (see `.claude/rules/player.md`).
 - Left click attack/draw/use, right click block/aim, E interact and pick up, **G drop the item in hand**, **Q wood axe (press again to go back)**.
 - 1-5 loadout slots and scroll wheel; **Tab toggles the inventory (press to open, again to close; Escape also closes)**. I is unbound but stays reserved.
 - **M full map, J journal** (input actions `Map` and `Journal`, remappable; read in `MainMenuFlow.UpdateGameKeys`). In an online lobby M reopens the lobby screen instead.

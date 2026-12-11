@@ -91,7 +91,7 @@ things the suite can't reach (real keys and mouse, a second computer, a 720p win
    "outside", walk in. At the middle of the long leg you are moved into the hidden corridor: no flicker, jump or camera
    snap? Walk the hall past the merchant (E to trade), then on through the far exit when it opens: same check. Repeat at a
    colosseum gate in Trial 2 (F1 "Solo at Trial 2", End this step now).
-4. [ ] **Movement feel.** Walk, run (Shift), sprint (double-tap Shift), crouch (C), jump, dodge, auto-run (Caps Lock).
+4. [ ] **Movement feel.** Walk, run (Shift), sprint (double-tap W), crouch (C), jump, dodge, auto-run (Caps Lock).
    Mantle onto a ledge and vault a fence (F1 > TRAVEL > Towns > Sitaria has pens and walls). Climb a ladder (Travel to
    South Watchtower). Do the legs, lean and landing look right?
 5. [ ] **Narration.** A solo run from Play > Solo through Trial 1: do the Fates' subtitles read well, are they spaced
@@ -185,7 +185,7 @@ Checked in play mode by script on 2026-12-10 (keys driven from code, side-view f
 and eyes is marked **By hand**.
 
 ### Walk and run look
-1. Practice (Play > Practice). Walk (W), run (hold Shift), sprint (double-tap Shift and hold), each for a few seconds,
+1. Practice (Play > Practice). Walk (W), run (hold Shift), sprint (double-tap W (stays on until stopped)), each for a few seconds,
    watching from the side (turn the camera).
    - Expected: knees bend; the front foot lands and the back foot pushes off; feet do not slide on the ground; the
      body leans more the faster you go, rocks a little over the foot that is down, and the free arm swings against
@@ -229,7 +229,7 @@ Sitaria) and in the City (two stoas, 14 tall houses).
    cannot follow you up (expected for now).
 
 ### Faster travel
-1. Solo: double-tap Shift and hold across open ground with no mobs near: the stamina bar drains slowly (about 3 a
+1. Solo: double-tap W (stays on until stopped) across open ground with no mobs near: the stamina bar drains slowly (about 3 a
    second). Near a mob or after a fight: it drains fast (12 a second).
    - Script: edge (r 586) to the city wall (r 400): 16.2, 16.7 and 18.5 s sprinting, 24.3 s running. Away from mobs
      the sprint ended with about half the bar left; on a line that passed mobs it got down to 11%.
@@ -596,7 +596,7 @@ auto-equip read back from the inventory, and the camera tested in a tunnel corne
 ## 3. Core game, earlier work
 
 ### 3.1 Controls and camera (CLAUDE.md "Controls", "Camera and movement")
-- [ ] WASD, Shift to run, double-tap Shift to sprint (uses stamina), Space jump, C crouch toggle, Left Ctrl dodge, Caps Lock auto-run (S or crouch cancels).
+- [ ] WASD, Shift to run, double-tap W to sprint (uses stamina), Space jump, C crouch toggle, Left Ctrl dodge, Caps Lock auto-run (S or crouch cancels).
 - [ ] Mouse turns the camera; standing still the body does not turn; moving it turns toward the run direction; attacking/blocking/aiming faces the camera.
 - [ ] Left click attack, right click block or aim, E interact, G drop the item in hand, Q wood axe (press again to go back), 1 to 5 and the scroll wheel, Tab inventory, X kick, V feint, middle mouse throws a dagger.
 - [ ] Teleports (tunnel swaps, respawn) carry the camera with you without a swing.
@@ -669,3 +669,8 @@ auto-equip read back from the inventory, and the camera tested in a tunnel corne
 - Bean: rounder head, wider shoulders, shorter body, longer legs; full helm covers the face. Does it still read well, and does the shorter capsule (1.66 m) feel right for aiming and doors?
 - Map (M): opens zoomed to the game's area; scroll zooms toward the pointer; drag pans. Labels readable at every zoom?
 - Orchard: can you spot a dying tree by its falling leaves, and does the map show them while you carry water?
+
+### Sprint on W, orchard rocks, tunnel hitch
+- Double-tap W: you sprint and keep going (like auto-run) until you press S, crouch or run out of stamina; Shift is still the free run. Does it feel right? Does it fight with the Caps Lock auto-run?
+- Orchard: the three dying trees stand on rocks at the grove edge. Are they findable, reachable with one or two jumps, hard but fair? Can you water them?
+- Window 1: walking into a tunnel no longer freezes; a short hitch may show when the gates open (the City loads then), and another when the Trial 2 countdown starts (the Outskirts unload).

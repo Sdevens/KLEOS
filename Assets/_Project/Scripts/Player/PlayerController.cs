@@ -29,13 +29,13 @@ namespace SurvivalGame.Player
         [SerializeField, Min(0f)] private float _walkSpeed = 4f;
         [Tooltip("Holding Shift. Costs no stamina.")]
         [SerializeField, Min(0f)] private float _runSpeed = 7.5f;
-        [Tooltip("Double-tap Shift and hold. Uses stamina: little while travelling, a lot in a fight (see Stamina).")]
+        [Tooltip("Double-tap W (stays on until you stop). Uses stamina: little while travelling, a lot in a fight (see Stamina).")]
         [SerializeField, Min(0f)] private float _sprintSpeed = 11f;
         [Tooltip("Speed share on a road or a main city avenue (walking, running and sprinting alike).")]
         [SerializeField, Min(1f)] private float _roadSpeedMultiplier = 1.2f;
         [Tooltip("How quickly the road boost comes and goes, in seconds.")]
         [SerializeField, Min(0.01f)] private float _roadBlendTime = 0.4f;
-        [Tooltip("Longest gap between the two Shift taps that starts a sprint.")]
+        [Tooltip("Longest gap between the two W taps that starts a sprint.")]
         [SerializeField, Min(0.05f)] private float _doubleTapWindow = 0.3f;
         [SerializeField, Min(0f)] private float _crouchSpeed = 2f;
         [Tooltip("How quickly the player reaches full speed and stops.")]
@@ -81,7 +81,8 @@ namespace SurvivalGame.Player
         private float _verticalVelocity;
         private float _coyoteTimer;
         private bool _autoRun;
-        private float _lastShiftTap = -10f;
+        private float _lastForwardTap = -10f;
+        private bool _forwardWasDown;
         private bool _sprintLatched;
         private bool _autoRunPaused;
         private float _roadBoost;
@@ -143,7 +144,7 @@ namespace SurvivalGame.Player
 
         public bool IsSprinting { get; private set; }
 
-        /// <summary>True only for the stamina-using sprint (double-tap Shift), not the free run.</summary>
+        /// <summary>True only for the stamina-using sprint (double-tap W), not the free run.</summary>
         public bool IsFullSprint { get; private set; }
 
         public bool IsGrounded => _coyoteTimer > 0f;
@@ -335,6 +336,7 @@ namespace SurvivalGame.Player
                 _pushVelocity = Vector3.zero;
                 _verticalVelocity = 0f;
                 _autoRun = false;
+                _sprintLatched = false;
             }
 
             _dashTimer = 0f;
@@ -366,14 +368,23 @@ namespace SurvivalGame.Player
                 if (_controls.Sprint.WasPressedThisFrame)
                 {
                     _controls.Crouch.SwitchOff();
-                    _sprintLatched = Time.time - _lastShiftTap <= _doubleTapWindow;
-                    _lastShiftTap = Time.time;
                 }
 
-                if (!_controls.Sprint.IsPressed)
+                // Double-tap W: sprint (uses stamina) and keep going like auto-run until you stop it.
+                bool forwardDown = !InputLocked && _controls.Move.y > 0.5f;
+                if (forwardDown && !_forwardWasDown)
                 {
-                    _sprintLatched = false;
+                    if (Time.time - _lastForwardTap <= _doubleTapWindow && SprintAllowed && !_stamina.IsExhausted)
+                    {
+                        _controls.Crouch.SwitchOff();
+                        _sprintLatched = true;
+                        _autoRun = true;
+                    }
+
+                    _lastForwardTap = Time.time;
                 }
+
+                _forwardWasDown = forwardDown;
 
                 bool crouchOn = _controls.Crouch.IsPressed && DevMover == null;
                 bool wantsCrouch = !InputLocked && crouchOn;
@@ -391,9 +402,15 @@ namespace SurvivalGame.Player
                     _autoRun = !_autoRun;
                 }
 
-                if (_isCrouching.Value || _controls.Move.y < -0.1f)
+                // Stopping: S, crouching, or running out of stamina ends the sprint and the auto-run with it.
+                if (_isCrouching.Value || _controls.Move.y < -0.1f || (_sprintLatched && _stamina.IsExhausted))
                 {
                     _autoRun = false;
+                }
+
+                if (!_autoRun)
+                {
+                    _sprintLatched = false;
                 }
 
                 UpdateMovement();
@@ -514,7 +531,7 @@ namespace SurvivalGame.Player
             bool isMoving = MoveInput.sqrMagnitude > 0.01f;
 
             bool canRun = isMoving && SprintAllowed && !_isCrouching.Value;
-            IsFullSprint = canRun && !_stamina.IsExhausted && _sprintLatched && _controls.Sprint.IsPressed;
+            IsFullSprint = canRun && !_stamina.IsExhausted && _sprintLatched;
             IsSprinting = canRun && (IsFullSprint || _autoRun || _controls.Sprint.IsPressed);
             _stamina.SetSprinting(IsFullSprint);
 

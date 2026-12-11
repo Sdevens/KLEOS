@@ -496,6 +496,8 @@ namespace SurvivalGame.Trials
             _handlersAdded = false;
             StopAllCoroutines();
             _busy = false;
+            _cityLoading = false;
+            Application.backgroundLoadingPriority = ThreadPriority.Normal;
             BotBody.AreaMask = NavMesh.AllAreas;
             Health.DamageEnabled = true;
             if (Instance == this)
@@ -506,6 +508,11 @@ namespace SurvivalGame.Trials
 
         private void HandlePhaseChanged(byte previous, byte current)
         {
+            // While Trial 1 is on and its window is open, scenes that load in the background are integrated a little each
+            // frame (so the City's arrival is not one long freeze); everywhere else loads run at full speed.
+            TrialPhase now = (TrialPhase)current;
+            Application.backgroundLoadingPriority = now == TrialPhase.Trial1 || now == TrialPhase.Window1
+                ? ThreadPriority.Low : ThreadPriority.Normal;
             PhaseChanged?.Invoke();
         }
 
@@ -916,6 +923,22 @@ namespace SurvivalGame.Trials
 
             SetGroupMode(group, TunnelMode.Open);
             SetPhase(phase, FairWindowSeconds(group));
+            if (group == TunnelGroup.CityWall && !_cityLoading)
+            {
+                // The city is hidden behind its wall, so it can arrive while the gates stand open: the load then spreads
+                // over the window instead of freezing the game when someone walks into a tunnel.
+                StartCoroutine(PreloadCity());
+            }
+        }
+
+        private bool _cityLoading;
+
+        private IEnumerator PreloadCity()
+        {
+            _cityLoading = true;
+            yield return LoadScene(_cityScene);
+            MaterialSpawner.RestockScene(_cityScene);
+            _cityLoading = false;
         }
 
         // The normal window, or longer if someone is too far from every entrance to make it at a run.
@@ -976,9 +999,19 @@ namespace SurvivalGame.Trials
         private IEnumerator SwapWorldRoutine()
         {
             _busy = true;
-            yield return LoadScene(_cityScene);
-            MaterialSpawner.RestockScene(_cityScene);
-            yield return UnloadScene(_outskirtsScene);
+            while (_cityLoading)
+            {
+                yield return null;
+            }
+
+            if (!SceneManager.GetSceneByName(_cityScene).isLoaded)
+            {
+                yield return LoadScene(_cityScene);
+                MaterialSpawner.RestockScene(_cityScene);
+            }
+
+            // The Outskirts stay until everyone is out of the tunnels (FinishTransit): unloading them is a freeze, and it
+            // used to land right as someone walked in.
             _cityReady = true;
             _busy = false;
         }
@@ -1036,6 +1069,10 @@ namespace SurvivalGame.Trials
                 SetGroupMode(TunnelGroup.CityWall, TunnelMode.Locked);
                 ResetTunnels(TunnelGroup.Colosseum, TunnelMode.Loop);
                 SetPhase(TrialPhase.Countdown2, _startCountdownSeconds);
+                if (SceneManager.GetSceneByName(_outskirtsScene).isLoaded)
+                {
+                    StartCoroutine(UnloadScene(_outskirtsScene));
+                }
             }
             else
             {

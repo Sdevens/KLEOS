@@ -53,51 +53,145 @@ namespace SurvivalGame.Magic
             ChallengeKit.Shape(_well.transform, PrimitiveType.Cylinder, new Color(0.4f, 0.28f, 0.15f), well.position + Vector3.up * 1.1f,
                 new Vector3(0.45f, 0.25f, 0.45f));
 
-            // Three trees of the orchard, the dead one first, spread through it; each gets a withered crown.
-            List<Transform> trunks = new List<Transform>();
+            // The orchard's middle and size, from its trees (the dying trees go just outside it).
             Transform orchard = ChallengeKit.Find("Outskirts", "Old Orchard", null);
             if (orchard != null)
             {
                 foreach (Transform child in orchard)
                 {
-                    if (child.name == "Dead Tree")
-                    {
-                        trunks.Insert(0, child);
-                    }
-                    else if (child.name == "Trunk")
-                    {
-                        trunks.Add(child);
-                    }
-                    else if (child.name == "Crown")
+                    if (child.name == "Crown" || child.name == "Trunk" || child.name == "Dead Tree")
                     {
                         _orchardCrowns.Add(child.position);
                     }
                 }
             }
 
-            for (int i = 0; i < TreeCount; i++)
+            Vector3 middle = well.position;
+            float reach = 24f;
+            if (_orchardCrowns.Count > 0)
             {
-                Vector3 trunk;
-                if (trunks.Count > 0)
+                middle = Vector3.zero;
+                foreach (Vector3 point in _orchardCrowns)
                 {
-                    int pick = i == 0 ? 0 : Mathf.Min(trunks.Count - 1, 1 + (i * trunks.Count) / (TreeCount + 1));
-                    trunk = trunks[pick].position;
-                }
-                else
-                {
-                    trunk = well.position + Quaternion.Euler(0f, i * 120f, 0f) * Vector3.forward * 20f;
+                    middle += point;
                 }
 
-                Vector3 ground = ChallengeKit.Ground(trunk + Vector3.up * 3f, 3f);
-                _trees[i] = ChallengeKit.Prop(holder, this, i, ground + Vector3.up * 0.8f, "Dying Tree");
-                ChallengeKit.Shape(_trees[i].transform, PrimitiveType.Cylinder, new Color(0.35f, 0.25f, 0.15f),
-                    ground + Vector3.up * 1.4f, new Vector3(0.55f, 1.4f, 0.55f));
-                _crowns[i] = ChallengeKit.Shape(_trees[i].transform, PrimitiveType.Sphere, Withered, ground + Vector3.up * 3.3f,
-                    new Vector3(4.4f, 3.2f, 4.4f));
-                WitherCue cue = _trees[i].gameObject.AddComponent<WitherCue>();
-                cue.Init(ground + Vector3.up * 3.3f);
-                _cues[i] = cue;
+                middle /= _orchardCrowns.Count;
+                reach = 0f;
+                foreach (Vector3 point in _orchardCrowns)
+                {
+                    reach = Mathf.Max(reach, Vector2.Distance(new Vector2(point.x, point.z), new Vector2(middle.x, middle.z)));
+                }
             }
+
+            List<float> angles = PickEdgeAngles(middle, reach + 8f);
+            for (int i = 0; i < TreeCount; i++)
+            {
+                Vector3 outward = Quaternion.Euler(0f, angles[i], 0f) * Vector3.forward;
+                Vector3 spot = middle + outward * (reach + 8f);
+                BuildRockTree(holder, i, spot, outward);
+            }
+        }
+
+        // Three directions round the grove with gentle, clear ground, as far apart as they can be.
+        private static List<float> PickEdgeAngles(Vector3 middle, float distance)
+        {
+            List<KeyValuePair<float, float>> scored = new List<KeyValuePair<float, float>>();
+            for (int step = 0; step < 24; step++)
+            {
+                float angle = step * 15f;
+                Vector3 outward = Quaternion.Euler(0f, angle, 0f) * Vector3.forward;
+                Vector3 spot = middle + outward * distance;
+                float here = GroundHeight(spot);
+                float slope = Mathf.Abs(GroundHeight(spot + outward * 3f) - here) + Mathf.Abs(GroundHeight(spot - outward * 3f) - here) +
+                              Mathf.Abs(GroundHeight(spot + Vector3.Cross(Vector3.up, outward) * 3f) - here);
+                bool blocked = HasNonTerrain(spot, here);
+                scored.Add(new KeyValuePair<float, float>(angle, blocked ? 999f : slope));
+            }
+
+            scored.Sort((x, y) => x.Value.CompareTo(y.Value));
+            List<float> chosen = new List<float>();
+            foreach (KeyValuePair<float, float> candidate in scored)
+            {
+                bool apart = true;
+                foreach (float other in chosen)
+                {
+                    if (Mathf.Abs(Mathf.DeltaAngle(candidate.Key, other)) < 70f)
+                    {
+                        apart = false;
+                    }
+                }
+
+                if (apart)
+                {
+                    chosen.Add(candidate.Key);
+                    if (chosen.Count == TreeCount)
+                    {
+                        break;
+                    }
+                }
+            }
+
+            for (int i = chosen.Count; i < TreeCount; i++)
+            {
+                chosen.Add(i * 120f);
+            }
+
+            return chosen;
+        }
+
+        private static bool HasNonTerrain(Vector3 spot, float groundY)
+        {
+            foreach (Collider hit in Physics.OverlapBox(new Vector3(spot.x, groundY + 2f, spot.z), new Vector3(3f, 1.6f, 3f), Quaternion.identity, ~0,
+                         QueryTriggerInteraction.Ignore))
+            {
+                if (!(hit is TerrainCollider))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // The terrain's height at a point (the trees above it are not in the way).
+        private static float GroundHeight(Vector3 point)
+        {
+            Terrain terrain = Terrain.activeTerrain;
+            return terrain != null ? terrain.SampleHeight(point) + terrain.transform.position.y : point.y;
+        }
+
+        // A dying tree on a two-step rock: the first rock is about a meter high, the second a meter higher, so reaching
+        // the tree takes one or two small jumps from the grove side.
+        private void BuildRockTree(Transform holder, int index, Vector3 spot, Vector3 outward)
+        {
+            float ground = GroundHeight(spot);
+            Quaternion facing = Quaternion.LookRotation(outward, Vector3.up);
+            Color rock = new Color(0.46f, 0.43f, 0.38f);
+            Color rockDark = new Color(0.4f, 0.38f, 0.34f);
+
+            // Tall boxes sunk into the ground, so a slope never leaves a gap under them.
+            GameObject low = ChallengeKit.Shape(holder, PrimitiveType.Cube, rock, new Vector3(spot.x, ground - 0.5f + 0.9f * 0.5f, spot.z),
+                new Vector3(3.6f, 2.0f, 3.2f), 0f, true);
+            low.transform.rotation = facing;
+            low.name = "Orchard Rock Low";
+            Vector3 upperAt = spot + outward * 0.8f;
+            GameObject high = ChallengeKit.Shape(holder, PrimitiveType.Cube, rockDark, new Vector3(upperAt.x, ground + 0.8f, upperAt.z),
+                new Vector3(2.8f, 2.0f, 2.6f), 0f, true);
+            high.transform.rotation = facing;
+            high.name = "Orchard Rock High";
+
+            // Tops: low rock at about ground + 0.95, high rock at ground + 1.8 (centre + half of 2.0).
+            float top = high.transform.position.y + 1.0f;
+            Vector3 root = new Vector3(upperAt.x, top, upperAt.z);
+            _trees[index] = ChallengeKit.Prop(holder, this, index, root + Vector3.up * 0.8f, "Dying Tree");
+            ChallengeKit.Shape(_trees[index].transform, PrimitiveType.Cylinder, new Color(0.35f, 0.25f, 0.15f),
+                root + Vector3.up * 1.4f, new Vector3(0.55f, 1.4f, 0.55f));
+            _crowns[index] = ChallengeKit.Shape(_trees[index].transform, PrimitiveType.Sphere, Withered, root + Vector3.up * 3.3f,
+                new Vector3(4.4f, 3.2f, 4.4f));
+            WitherCue cue = _trees[index].gameObject.AddComponent<WitherCue>();
+            cue.Init(root + Vector3.up * 3.3f);
+            _cues[index] = cue;
         }
 
         protected override void Draw(ChallengeSync s)
