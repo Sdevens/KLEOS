@@ -45,6 +45,7 @@ namespace SurvivalGame.EditorTools
             SaveSurface("mudbrick", Mudbrick);
             SaveSurface("paving", Paving);
             SaveSurface("rough_stone", RoughStone);
+            Save("mosaic", Mosaic, SurfaceFolder);
             AssetDatabase.Refresh();
             Debug.Log("[Art] Painted building surfaces written to " + SurfaceFolder);
         }
@@ -174,6 +175,62 @@ namespace SurvivalGame.EditorTools
             float value = 0.85f + (id - 0.5f) * 0.3f + (Fbm(u, v, 12, 3) - 0.5f) * 0.15f;
             value = Mathf.Lerp(value, 0.5f, joint * 0.8f);
             return new Color(value, value * 0.98f, value * 0.95f);
+        }
+
+        // A floor mosaic tile (4 m): tesserae with grout, a meander border, a rosette in the middle and small blue
+        // diamonds in the cream field. Full colour (used as a base map, not a pattern).
+        private static readonly string[] Meander =
+        {
+            "########",
+            "........",
+            "######.#",
+            "#....#.#",
+            "#.##.#.#",
+            "#.#..#.#",
+            "#.####.#",
+            "........",
+        };
+
+        private static Color Mosaic(float u, float v)
+        {
+            const int cells = 64;
+            int ix = Mathf.Clamp((int)(u * cells), 0, cells - 1), iy = Mathf.Clamp((int)(v * cells), 0, cells - 1);
+            float fx = u * cells - ix, fy = v * cells - iy;
+            Color cream = new Color(0.86f, 0.8f, 0.66f), dark = new Color(0.25f, 0.17f, 0.14f), red = new Color(0.66f, 0.28f, 0.18f);
+            Color ochre = new Color(0.82f, 0.6f, 0.26f), blue = new Color(0.25f, 0.4f, 0.55f), gold = new Color(0.9f, 0.74f, 0.36f);
+            Color color = cream;
+            int band = Mathf.Min(Mathf.Min(ix, iy), Mathf.Min(cells - 1 - ix, cells - 1 - iy));
+            if (band < 8)
+            {
+                int along = band == iy || band == cells - 1 - iy ? ix : iy;
+                color = Meander[band][along % 8] == '#' ? dark : cream;
+            }
+            else
+            {
+                float cx = (ix + 0.5f) / cells - 0.5f, cy = (iy + 0.5f) / cells - 0.5f;
+                float r = Mathf.Sqrt(cx * cx + cy * cy), angle = Mathf.Atan2(cy, cx);
+                float petal = 0.27f * (0.55f + 0.45f * Mathf.Abs(Mathf.Cos(angle * 4f)));
+                if (r < 0.06f)
+                {
+                    color = gold;
+                }
+                else if (r < petal)
+                {
+                    color = r < petal - 0.035f ? red : dark;
+                }
+                else if (r > 0.31f && r < 0.335f)
+                {
+                    color = ochre;
+                }
+                else if (band > 10 && (ix + iy) % 8 == 0 && (ix - iy + 64) % 8 == 0)
+                {
+                    color = blue;
+                }
+            }
+
+            color *= 0.94f + Hash(ix, iy, cells) * 0.12f;
+            bool grout = fx < 0.12f || fy < 0.12f;
+            return Opaque(grout ? color * 0.45f : color);
         }
 
         private delegate Color Painter(float u, float v);

@@ -25,6 +25,7 @@ namespace SurvivalGame.DevTools.QA
                 new QaStage("Bot match", QaBotMatchStage.Run, 240f, false),
                 new QaStage("Practice", QaPracticeStage.Run, 90f, false),
                 new QaStage("Look book", QaLookStage.Run, 300f, false, true),
+                new QaStage("Performance", QaPerfStage.Run, 600f, false, true),
             };
         }
     }

@@ -52,6 +52,20 @@ namespace SurvivalGame.EditorTools
             RunLookBook("Latest");
         }
 
+        /// <summary>Measures frame time at fixed places with shadows and grass turned down one at a time.</summary>
+        public static void RunPerformance(string label)
+        {
+            UnityEngine.PlayerPrefs.SetString(QaPerfStage.LabelKey, string.IsNullOrEmpty(label) ? "Latest" : label);
+            UnityEngine.PlayerPrefs.Save();
+            Start(false, "Performance");
+        }
+
+        [MenuItem("KLEOS/QA/Performance (frame time, shadows and grass cost)")]
+        public static void RunPerformanceMenu()
+        {
+            RunPerformance("Latest");
+        }
+
         [MenuItem("KLEOS/QA/Open Report Folder")]
         public static void OpenFolder()
         {
