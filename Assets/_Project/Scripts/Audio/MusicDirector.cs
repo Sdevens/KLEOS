@@ -16,7 +16,7 @@ namespace SurvivalGame.Audio
     /// </summary>
     public class MusicDirector : MonoBehaviour
     {
-        [SerializeField] private float _level = 0.5f;
+        [SerializeField] private float _level = 0.25f;
         [SerializeField] private float _crossfadeSeconds = 3f;
         [SerializeField] private float _combatRange = 18f;
         [SerializeField] private float _combatHoldSeconds = 8f;

@@ -50,3 +50,6 @@ Three spell slots (attack, heal, tactical) learned at god shrines each match.
 
 - **Orchard clue:** dying trees drop dry leaves while withered (`WitherCue`, seen within 90 m), and while you carry water they show as "Dying tree" markers on the map and compass.
 - **Orchard trees now stand on rocks:** the three dying trees are built at the grove's edge (`OrchardChallenge.PickEdgeAngles`: gentle, clear ground, 70+ degrees apart), each on two stacked rocks (about 0.95 m and 1.8 m above the terrain, real colliders), so the way up is one or two small jumps from the grove side. Ground height comes from the terrain, not a raycast (the old raycast hit the orchard crowns and floated the trees). Bots reach them only as far as the rock's foot.
+
+## Quest beacons and the obol marker
+- Every `ChallengeProp` carries a `ChallengeBeacon`: a soft see-through column in the god's colour (14 m tall, breathing) plus slow motes, shown only while the prop can be used and the camera is within 150 m. The ferryman's coin (`CatacombChallenge`) has a 34 m column seen from 220 m, and a map/compass marker "The ferryman's coin (somewhere near)" placed up to 30 m off the real spot. Dying orchard trees shed leaves faster (`WitherCue`).

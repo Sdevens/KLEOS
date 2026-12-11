@@ -29,7 +29,12 @@ namespace SurvivalGame.Magic
         {
             _challenge = challenge;
             _index = index;
+            Beacon = gameObject.AddComponent<ChallengeBeacon>();
+            Beacon.Init(this, SpellBook.Get(challenge.God).Color, 14f);
         }
+
+        /// <summary>The soft quest column over this prop (see <see cref="ChallengeBeacon"/>).</summary>
+        public ChallengeBeacon Beacon { get; private set; }
 
         public bool IsAvailableTo(PlayerInventory player)
         {

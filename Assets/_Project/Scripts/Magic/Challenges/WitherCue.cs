@@ -12,7 +12,7 @@ namespace SurvivalGame.Magic
         private static readonly Color Leaf = new Color(0.72f, 0.5f, 0.2f);
 
         [SerializeField, Min(1f)] private float _seenWithin = 90f;
-        [SerializeField, Min(0.1f)] private float _secondsBetweenLeaves = 0.2f;
+        [SerializeField, Min(0.1f)] private float _secondsBetweenLeaves = 0.12f;
 
         private Vector3 _crown;
         private float _next;
@@ -35,7 +35,7 @@ namespace SurvivalGame.Magic
             }
 
             _next = Time.time + _secondsBetweenLeaves * Random.Range(0.7f, 1.4f);
-            Fx.Motes(_crown + Vector3.up * 0.6f, 2, Leaf, 2.2f, -0.7f, 3.5f);
+            Fx.Motes(_crown + Vector3.up * 0.6f, 3, Leaf, 2.6f, -0.7f, 3.5f);
         }
     }
 }

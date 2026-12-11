@@ -32,7 +32,7 @@ namespace SurvivalGame.Trials
 
         [Header("Durations, in seconds")]
         [Tooltip("Trial 1 in the Outskirts: about 12 minutes, time to reach a god town and explore.")]
-        [SerializeField, Min(5f)] private float _trial1Seconds = 600f;
+        [SerializeField, Min(5f)] private float _trial1Seconds = 420f;
         [Tooltip("Trial 2 in the City: about 10 minutes across its districts.")]
         [SerializeField, Min(5f)] private float _trial2Seconds = 420f;
         [Tooltip("How long the entrances stay open after a trial ends.")]

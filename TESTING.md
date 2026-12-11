@@ -317,7 +317,7 @@ a new round reset everything; the floating sigils and the spell wheel turning on
 **Day and night**
 - [ ] Start a solo run. F1 > SKY shows the time. Each match starts at a different time so Trial 3 begins near sunrise or
       sunset. Try every "Set time of day" button: nights must be dark blue but readable, sunrise and sunset orange.
-- [ ] Trial 1 is 10 min, Trial 2 is 7 min. In Trial 2 a storm comes (rain, fog, lightning flashes, thunder) for about 2.5
+- [ ] Trial 1 is 7 min, Trial 2 is 7 min. In Trial 2 a storm comes (rain, fog, lightning flashes, thunder) for about 2.5
       min. "Force a storm now" / "End the storm" work.
 
 **God challenges** (F1 > CHALLENGES: Open, Go (puts you there), Win). Each can be won once per match; the first to finish gets
@@ -674,3 +674,4 @@ auto-equip read back from the inventory, and the camera tested in a tunnel corne
 - Double-tap W: you sprint and keep going (like auto-run) until you press S, crouch or run out of stamina; Shift is still the free run. Does it feel right? Does it fight with the Caps Lock auto-run?
 - Orchard: the three dying trees stand on rocks at the grove edge. Are they findable, reachable with one or two jumps, hard but fair? Can you water them?
 - Window 1: walking into a tunnel no longer freezes; a short hitch may show when the gates open (the City loads then), and another when the Trial 2 countdown starts (the Outskirts unload).
+- Quest beacons: columns of light over challenge props and the obol coin; check they are noticeable but not noisy. Music level 0.25: check it feels right.

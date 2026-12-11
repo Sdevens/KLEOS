@@ -15,7 +15,7 @@ namespace SurvivalGame.EditorTools
     public static class SceneShellBuilder
     {
         private const string Folder = "Assets/_Project/Resources/Shell";
-        private const int TriangleBudget = 220000;
+        private const int TriangleBudget = 340000;
 
         [MenuItem("KLEOS/Art/Build Scene Shells")]
         public static void BuildAll()
@@ -46,7 +46,7 @@ namespace SurvivalGame.EditorTools
                 }
 
                 // Keep the biggest pieces that fit the triangle budget.
-                float minSize = 1.5f;
+                float minSize = 0.5f;
                 List<MeshRenderer> kept = all;
                 for (; minSize < 40f; minSize += 0.5f)
                 {

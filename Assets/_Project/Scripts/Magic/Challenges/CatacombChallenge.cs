@@ -71,6 +71,8 @@ namespace SurvivalGame.Magic
             ChallengeKit.Shape(_obol.transform, PrimitiveType.Cylinder, Silver, foot + Vector3.up * 0.15f, new Vector3(0.35f, 0.03f, 0.35f), 1.5f)
                 .transform.localRotation = Quaternion.Euler(70f, 0f, 0f);
             ChallengeKit.Glow(_obol.transform, foot + Vector3.up * 0.8f, Shade, 6f, 1.6f);
+            _obol.Beacon.SetHeight(34f);
+            _obol.Beacon.SeenWithin = 220f;
             _obol.gameObject.SetActive(false);
             _obolSeed = 0;
         }
@@ -85,10 +87,18 @@ namespace SurvivalGame.Magic
                 if (seed != 0)
                 {
                     _obol.transform.position = ObolSpot(seed);
+                    // The map and compass say where to look: the coin lies within about 45 m of this mark.
+                    System.Random jitter = new System.Random(seed + 7);
+                    Vector3 mark = _obol.transform.position + new Vector3((float)jitter.NextDouble() * 60f - 30f, 0f, (float)jitter.NextDouble() * 60f - 30f);
+                    SurvivalGame.UI.MapMarkers.Set("obol", mark, "The ferryman's coin (somewhere near)", Shade);
                 }
             }
 
             _obol.gameObject.SetActive(open && s.Holder == 0);
+            if (!(open && s.Holder == 0))
+            {
+                SurvivalGame.UI.MapMarkers.Remove("obol");
+            }
             Vector3 want = s.State == ChallengeStatus.Won ? _slabShut + Vector3.down * 3.2f : _slabShut;
             _slab.position = Vector3.MoveTowards(_slab.position, want, 1.5f * Time.deltaTime);
         }

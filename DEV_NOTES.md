@@ -17,3 +17,4 @@
 2026-12-11: Bean reshaped (shorter 1.66 m capsule, rounder head, shoulder blobs, longer legs), full helm, map zoom/pan and auto-fit to the mode's area, orchard dying-tree leaf clue and carry-water markers. Scan of Outskirts, City and practice trees found none floating.
 2026-12-11: Added scene shells (City/Outskirts pictures) for the intro and map, and made the intro camera follow real time of day and weather (ViewCamera).
 2026-12-11: Sprint moved to double-tap W (latched, stops on S/crouch/no stamina); orchard dying trees rebuilt on two-step rocks at the grove edge (old raycast hit crowns); City preloads at Window 1 and Outskirts unload moves to the Trial 2 countdown to remove the tunnel-entry freeze.
+2026-12-11: Trial 1 shortened to 7 min, music level 0.25, quest beacons + obol map marker, shells rebuilt with smaller pieces (City 340k tri budget). Floating scan found no true floating walls/roofs (upper floors and tall colliders were false positives).

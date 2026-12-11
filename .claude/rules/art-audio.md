@@ -56,3 +56,4 @@ paths:
 
 ## Glowing materials
 - URP drops a material's emission whenever it re-validates it (inspector, reimport) unless its global illumination mode is Realtime or Baked. Always make glowing materials with `World/GlowMaterial.Apply`; KLEOS > Repair Glowing Materials (`Editor/GlowMaterialRepair`) fixes any that break, and the editor warns at start-up.
+- Background music level (`MusicDirector._level`) is 0.25 (halved on request).
