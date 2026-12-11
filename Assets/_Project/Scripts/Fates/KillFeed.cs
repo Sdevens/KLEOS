@@ -40,7 +40,7 @@ namespace SurvivalGame.Fates
             _all.blocksRaycasts = false;
             _column = new GameObject("Rows", typeof(RectTransform)).GetComponent<RectTransform>();
             _column.SetParent(canvas.transform, false);
-            HudLayout.Place(_column, Vector2.one, Vector2.one, HudLayout.KillFeedTop, HudLayout.KillFeedRow);
+            HudLayout.Place(_column, new Vector2(0f, 1f), new Vector2(0f, 1f), HudLayout.KillFeedTop, HudLayout.KillFeedRow);
         }
 
         private void OnEnable()

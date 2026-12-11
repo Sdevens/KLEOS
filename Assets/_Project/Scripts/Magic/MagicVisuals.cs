@@ -523,6 +523,28 @@ namespace SurvivalGame.Magic
             effect.Size = range;
         }
 
+        /// <summary>The puddle the wave leaves: a flat pool that spreads out, ripples, and shrinks away at the end.</summary>
+        public static void Puddle(Vector3 point, float radius, float seconds, Color color)
+        {
+            GameObject pool = GlassShape(PrimitiveType.Cylinder, new Color(color.r, color.g, color.b, 0.5f), point + Vector3.up * 0.04f,
+                new Vector3(0.1f, 0.02f, 0.1f));
+            Add(pool, seconds, e =>
+            {
+                float grow = Mathf.Clamp01((Time.time - e.Born) / 0.6f);
+                float fade = Mathf.Clamp01((e.Until - Time.time) / 1.5f);
+                float size = radius * 2f * Mathf.SmoothStep(0f, 1f, grow) * Mathf.Lerp(0.6f, 1f, fade);
+                e.Object.transform.localScale = new Vector3(size, 0.02f, size);
+                if (UnityEngine.Random.value < 0.08f)
+                {
+                    Vector2 spot = UnityEngine.Random.insideUnitCircle * radius * 0.85f;
+                    Fx.Puff(point + new Vector3(spot.x, 0.1f, spot.y), 1, new Color(0.85f, 0.95f, 1f, 0.45f), 0.25f, 0.2f, 0.6f);
+                }
+
+                return Time.time < e.Until;
+            });
+            Fx.Puff(point + Vector3.up * 0.2f, 6, new Color(0.85f, 0.95f, 1f, 0.6f), 0.7f, radius * 0.5f, 0.8f);
+        }
+
         public static void Soak(Transform target, float seconds)
         {
             if (target == null)

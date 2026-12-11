@@ -25,13 +25,15 @@ namespace SurvivalGame.Magic
         private readonly float[] _nextDrip = new float[Valves];
         private Transform _water;
         private Vector3 _fountain;
+        // On the paving beside the basin, clear of the founder's statue standing in the middle.
+        private Vector3 _rewardAt;
 
         public override God God => God.Poseidon;
         public override int Trial => 2;
         public override string Title => "Poseidon's Fountain";
         public override string Hint => "the fountain is dry. Open the 3 aqueduct valves in the city streets (marked with blue lights).";
         public override string SignalText => "The fountain of the Agora erupts: someone has won the sigil of Poseidon";
-        public override Vector3 RewardPoint => _fountain + Vector3.up * 1.2f;
+        public override Vector3 RewardPoint => _rewardAt;
         public override Vector3 DevSpot => _valves[0] != null ? _valves[0].transform.position + Vector3.back * 2f : Center;
 
         protected override Transform FindAnchor()
@@ -42,6 +44,7 @@ namespace SurvivalGame.Magic
         protected override void Build(Transform holder, Transform basin)
         {
             _fountain = basin.position;
+            _rewardAt = ChallengeKit.Walkable(_fountain + new Vector3(11.5f, 5f, 0f), 25f) + Vector3.up * 1.2f;
             _water = ChallengeKit.Find("City", "Agora", "Fountain Water");
 
             for (int i = 0; i < Valves; i++)

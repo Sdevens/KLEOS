@@ -18,3 +18,4 @@
 2026-12-11: Added scene shells (City/Outskirts pictures) for the intro and map, and made the intro camera follow real time of day and weather (ViewCamera).
 2026-12-11: Sprint moved to double-tap W (latched, stops on S/crouch/no stamina); orchard dying trees rebuilt on two-step rocks at the grove edge (old raycast hit crowns); City preloads at Window 1 and Outskirts unload moves to the Trial 2 countdown to remove the tunnel-entry freeze.
 2026-12-11: Trial 1 shortened to 7 min, music level 0.25, quest beacons + obol map marker, shells rebuilt with smaller pieces (City 340k tri budget). Floating scan found no true floating walls/roofs (upper floors and tall colliders were false positives).
+2026-12-11: Floating fixes (stoa/temple footprint half-size, stall awnings on posts), City/Outskirts shells always shown while unloaded, Poseidon puddle + lightning shock, fountain sigil moved off the statue, HUD swap + green thin health bar under hotbar, axe icon import fixed.

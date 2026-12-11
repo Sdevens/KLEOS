@@ -13,16 +13,15 @@ namespace SurvivalGame.UI
     ///   top edge      : the compass strip (heading, N/E/S/W, markers)
     ///   top centre    : trial status panel (phase, clock, alive), then the objective line, then the boss bar
     ///   upper middle  : the big banner (announcements and countdowns, one at a time)
-    ///   top right     : minimap, with credits and arrows in a column under it
-    ///   top left      : the goals tracker (open objectives from the journal, compact)
+    ///   top left      : minimap, with credits and arrows in a column under it, then the kill feed
+    ///   top right     : the goals tracker (open objectives from the journal, compact)
     ///   left middle   : short notices (toasts)
     ///   right middle  : pickup feed
-    ///   bottom left   : health
+    ///   bottom centre : health, a thin bar under the stamina bar
     ///   bottom centre : hotbar, stamina under it, the held-item hint and the E prompt above it
     ///   bottom right of the hotbar : the spell bar and ichor
     ///   lower third   : the Fates' subtitles, above the E prompt
-    ///   top right, under the credits and arrows column : the kill feed (scissors)
-    /// </summary>
+        /// </summary>
     public static class HudLayout
     {
         public static readonly Vector2 Reference = new Vector2(1920f, 1080f);
@@ -39,6 +38,7 @@ namespace SurvivalGame.UI
         public static readonly Color Urgent = new Color(1f, 0.62f, 0.25f);
         public static readonly Color Calm = new Color(0.55f, 0.78f, 0.95f);
         public static readonly Color Good = UiKit.Good;
+        public static readonly Color HealthGreen = new Color(0.3f, 0.76f, 0.28f);
 
         // ---------- Zones (1920 x 1080, anchored as noted) ----------
 
@@ -64,24 +64,24 @@ namespace SurvivalGame.UI
         public const float RightMargin = 24f;
         public const float MinimapSize = 250f;
         public static readonly Vector2 ChipSize = new Vector2(MinimapSize, 38f);
-        public static readonly Vector2 CreditsChip = new Vector2(-RightMargin, -(RightMargin + MinimapSize + 10f));
-        public static readonly Vector2 ArrowsChip = new Vector2(-RightMargin, -(RightMargin + MinimapSize + 10f + 44f));
+        public static readonly Vector2 CreditsChip = new Vector2(RightMargin, -(RightMargin + MinimapSize + 10f));
+        public static readonly Vector2 ArrowsChip = new Vector2(RightMargin, -(RightMargin + MinimapSize + 10f + 44f));
 
         /// <summary>How far the column under the minimap moves up when the player has the minimap switched off.</summary>
         public static Vector2 ColumnShift => GameSettings.ShowMinimap ? Vector2.zero : new Vector2(0f, MinimapSize + 10f);
 
         // Top left goals tracker, anchored to the top left corner; it grows downwards and stops above the toasts.
-        public static readonly Vector2 TrackerPosition = new Vector2(24f, -24f);
+        public static readonly Vector2 TrackerPosition = new Vector2(-24f, -24f);
         public const float TrackerWidth = 430f;
 
         // Left middle toasts, anchored to the left edge's middle; they stack downwards.
-        public static readonly Vector2 ToastStart = new Vector2(28f, 120f);
+        public static readonly Vector2 ToastStart = new Vector2(28f, -20f);
         public static readonly Vector2 ToastSize = new Vector2(500f, 54f);
         public const int ToastRows = 4;
 
         // Bottom left health, anchored to the bottom left corner.
-        public static readonly Vector2 HealthPosition = new Vector2(28f, 30f);
-        public static readonly Vector2 HealthSize = new Vector2(380f, 26f);
+        public static readonly Vector2 HealthPosition = new Vector2(0f, 22f);
+        public static readonly Vector2 HealthSize = new Vector2(480f, 13f);
 
         // Bottom centre, anchored to the bottom edge.
         public const float HotbarY = 120f;
@@ -106,7 +106,7 @@ namespace SurvivalGame.UI
         public const float SubtitleWidth = 1000f;
 
         // The kill feed: under the credits and arrows column at the top right (moves up with it without a minimap).
-        public static readonly Vector2 KillFeedTop = new Vector2(-RightMargin, -(RightMargin + MinimapSize + 10f + 44f + 44f + 12f));
+        public static readonly Vector2 KillFeedTop = new Vector2(RightMargin, -(RightMargin + MinimapSize + 10f + 44f + 44f + 12f));
         public static readonly Vector2 KillFeedRow = new Vector2(MinimapSize + 110f, 30f);
         public const int KillFeedRows = 5;
 
@@ -248,7 +248,7 @@ namespace SurvivalGame.UI
         public static Text Chip(Transform parent, string name, string caption, Color accent, Vector2 position, out Text value)
         {
             Image back = ThemedPanel(parent, name, PanelSoft);
-            Place(back.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), position, ChipSize);
+            Place(back.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), position, ChipSize);
             Image edge = Box(back.transform, "Edge", accent);
             Place(edge.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(5f, ChipSize.y));
 
@@ -300,7 +300,7 @@ namespace SurvivalGame.UI
             RectTransform health = Find(root, "Health Bar/Bar");
             if (health != null)
             {
-                Place(health, Vector2.zero, Vector2.zero, HealthPosition * k, HealthSize * k);
+                Place(health, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), HealthPosition * k, HealthSize * k);
                 Style(health, k);
             }
 
@@ -308,7 +308,7 @@ namespace SurvivalGame.UI
             RectTransform map = Find(root, "Minimap/Panel");
             if (map != null)
             {
-                Place(map, Vector2.one, Vector2.one, new Vector2(-RightMargin, -RightMargin) * k,
+                Place(map, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(RightMargin, -RightMargin) * k,
                     new Vector2(MinimapSize, MinimapSize) * k);
                 RectTransform view = Find(map, "View");
                 if (view != null)
@@ -444,13 +444,16 @@ namespace SurvivalGame.UI
             Image fill = bar.Find("Fill") != null ? bar.Find("Fill").GetComponent<Image>() : null;
             if (fill != null)
             {
-                fill.color = new Color(0.78f, 0.18f, 0.14f);
+                fill.color = HealthGreen;
             }
 
             Text label = bar.Find("Label") != null ? bar.Find("Label").GetComponent<Text>() : null;
             if (label != null)
             {
-                label.fontSize = Mathf.RoundToInt(16f * k);
+                label.fontSize = Mathf.RoundToInt(11f * k);
+                label.resizeTextForBestFit = false;
+                label.horizontalOverflow = HorizontalWrapMode.Overflow;
+                label.verticalOverflow = VerticalWrapMode.Overflow;
                 label.fontStyle = FontStyle.Bold;
                 label.alignment = TextAnchor.MiddleCenter;
             }

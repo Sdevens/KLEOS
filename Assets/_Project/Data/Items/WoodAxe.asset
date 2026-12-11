@@ -15,7 +15,7 @@ MonoBehaviour:
   _displayName: Wood Axe
   _description: Your starting tool. Chops trees. Weaker and slower than a sword. Press Q to switch to it and back.
   _color: {r: 0.7, g: 0.5, b: 0.3, a: 1}
-  _icon: {fileID: -451882196510467987, guid: ad775544f4af0634bbad157cacd03fb5, type: 3}
+  _icon: {fileID: 21300000, guid: ad775544f4af0634bbad157cacd03fb5, type: 3}
   _model: {fileID: 597176309366789491, guid: 6858de1c7b78bb947b3002ce03ee7ea5, type: 3}
   _type: 0
   _maxStack: 1

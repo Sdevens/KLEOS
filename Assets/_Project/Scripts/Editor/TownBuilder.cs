@@ -606,16 +606,18 @@ namespace SurvivalGame.EditorTools
         {
             p.y = IslandContentBuilder.Ground(p);
             IslandContentBuilder.Grounded(parent, "Stall Counter", p, yaw, new Vector3(3f, 1f, 1.2f), CityBuilder._wood, 0.5f);
+            float postTop = float.MinValue;
             for (int post = -1; post <= 1; post += 2)
             {
                 Vector3 pp = p + Quaternion.Euler(0f, yaw, 0f) * new Vector3(post * 1.4f, 0f, 0.9f);
-                IslandContentBuilder.Grounded(parent, "Stall Post", pp, yaw, new Vector3(0.2f, 2.4f, 0.2f), CityBuilder._wood, 0.4f);
+                GameObject postBlock = IslandContentBuilder.Grounded(parent, "Stall Post", pp, yaw, new Vector3(0.2f, 2.4f, 0.2f), CityBuilder._wood, 0.4f);
+                postTop = Mathf.Max(postTop, postBlock.GetComponent<Renderer>().bounds.max.y);
             }
 
-            float top = IslandContentBuilder.GroundTop(p, yaw, new Vector2(1.6f, 1.2f));
-            GameObject awning = TrialWorldBuilder.Cube(parent, "Awning", new Vector3(p.x, top + 2.5f, p.z) + Quaternion.Euler(0f, yaw, 0f) * new Vector3(0f, 0f, 0.3f),
+            // The cloth lies flat on both posts so it always touches them.
+            GameObject awning = TrialWorldBuilder.Cube(parent, "Awning", new Vector3(p.x, postTop + 0.075f, p.z) + Quaternion.Euler(0f, yaw, 0f) * new Vector3(0f, 0f, 0.6f),
                 new Vector3(3.6f, 0.15f, 2.4f), Random.value < 0.5f ? CityBuilder._clothRed : CityBuilder._clothBlue);
-            awning.transform.rotation = Quaternion.Euler(0f, yaw, 0f) * Quaternion.Euler(-10f, 0f, 0f);
+            awning.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
             CityBuilder.Amphorae(parent, p + Quaternion.Euler(0f, yaw, 0f) * new Vector3(0f, 0f, 1.7f), Random.Range(1, 3));
         }
 

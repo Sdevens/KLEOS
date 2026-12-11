@@ -33,3 +33,6 @@ paths:
 - **Minimap** (`UI/Minimap`, scene object `Minimap` in TestMap and Sandbox): its camera never renders by itself. About every 0.2 s while you move (2 s standing) `RenderMap` takes one picture from 400 m above you, 90 m radius, with the same even light and fog off as the full map (M), the ocean swapped for flat blue for that one frame (the ocean shader is only glare from above), characters left out. It used to hang 60 m over you and was inside the hills (blank green).
 
 - **Full map zoom (`Menus/MapScreen`):** opens zoomed onto the part of the island the game mode uses (open Outskirts sections, the city, the arena; the whole island otherwise). Scroll zooms toward the pointer, left-drag pans; the picture is re-rendered at the new zoom (the ocean is hidden for the render). Overlay drawing goes through `ToMap` (center and `_viewRadius`).
+
+## HUD layout swap (latest)
+- Minimap, credits, arrows and the kill feed are in the **top left**; the goals tracker is in the **top right**. Toasts start just below the middle of the left edge. Health is a thin green bar (`HudLayout.HealthGreen`, 480 x 13) centred under the hotbar and stamina bar (`HealthPosition`, `HealthSize`); the credits change text floats right of its chip.

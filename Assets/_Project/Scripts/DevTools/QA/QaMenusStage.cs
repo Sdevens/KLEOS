@@ -37,8 +37,8 @@ namespace SurvivalGame.DevTools.QA
             // HUD zones (1920 x 1080 frame): the banner shares rows with the toasts and the minimap column.
             float bannerLeft = HudLayout.Reference.x * 0.5f - HudLayout.BannerSize.x * 0.5f;
             float bannerRight = HudLayout.Reference.x * 0.5f + HudLayout.BannerSize.x * 0.5f;
-            float toastRight = HudLayout.ToastStart.x + HudLayout.ToastSize.x;
-            float columnLeft = HudLayout.Reference.x - HudLayout.RightMargin - HudLayout.MinimapSize;
+            float toastRight = Mathf.Max(HudLayout.ToastStart.x + HudLayout.ToastSize.x, HudLayout.RightMargin + HudLayout.MinimapSize);
+            float columnLeft = HudLayout.Reference.x - HudLayout.RightMargin - HudLayout.TrackerWidth;
             c.Check("HUD banner clears the toasts and the minimap column", bannerLeft > toastRight && bannerRight < columnLeft,
                 $"banner x {bannerLeft:0} to {bannerRight:0}, toasts end {toastRight:0}, column starts {columnLeft:0}");
 

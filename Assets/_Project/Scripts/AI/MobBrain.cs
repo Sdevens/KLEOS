@@ -33,6 +33,8 @@ namespace SurvivalGame.AI
         [SerializeField, Min(0f)] private float _wanderSpeed = 1.5f;
         [Tooltip("Players walk at 4 and sprint at 7, so a sprint gets away.")]
         [SerializeField, Min(0f)] private float _chaseSpeed = 5f;
+        [Tooltip("Speed share while standing in Poseidon's puddle (1 = not slowed).")]
+        [SerializeField, Range(0.1f, 1f)] private float _puddleSlow = 0.4f;
         [SerializeField, Min(0f)] private float _turnSpeed = 420f;
         [SerializeField, Min(0f)] private float _wanderRadius = 6f;
         [Tooltip("Average rest between wanders, in seconds.")]
@@ -125,6 +127,16 @@ namespace SurvivalGame.AI
             // Others can walk over a body.
             _collider.enabled = current != MobState.Dead;
             StateChanged?.Invoke();
+        }
+
+        private float _slowedUntil;
+
+        private float SlowShare => Time.time < _slowedUntil ? _puddleSlow : 1f;
+
+        /// <summary>Host only: wading through Poseidon's puddle. Call every tick while inside; it lets go a moment after.</summary>
+        public void Wade(float seconds)
+        {
+            _slowedUntil = Mathf.Max(_slowedUntil, Time.time + seconds);
         }
 
         /// <summary>Host only: interrupts whatever it was doing.</summary>
@@ -252,7 +264,7 @@ namespace SurvivalGame.AI
                 }
             }
 
-            _agent.speed = _wanderSpeed;
+            _agent.speed = _wanderSpeed * SlowShare;
             _agent.stoppingDistance = 0f;
             if (Time.time < _nextWander || _agent.pathPending || _agent.remainingDistance > 0.2f)
             {
@@ -294,7 +306,7 @@ namespace SurvivalGame.AI
 
             if (retreating)
             {
-                _agent.speed = _chaseSpeed;
+                _agent.speed = _chaseSpeed * SlowShare;
                 _agent.stoppingDistance = 0f;
                 return;
             }
@@ -304,7 +316,7 @@ namespace SurvivalGame.AI
                 return;
             }
 
-            _agent.speed = _chaseSpeed;
+            _agent.speed = _chaseSpeed * SlowShare;
             _agent.stoppingDistance = _attackStartRange * 0.8f;
 
             Vector3 toTarget = _target.LatestPosition - transform.position;

@@ -86,7 +86,7 @@ namespace SurvivalGame.Magic
             new Spell(God.Ares, "War Cry", SpellKind.Tactical, new Color(0.95f, 0.2f, 0.12f), 30f, 18f, 0f, 6f,
                 "Tap F: for 6 s your weapons hit 30% harder and nothing staggers you. Enemies close by flinch."),
             new Spell(God.Poseidon, "Tidal Wave", SpellKind.Tactical, new Color(0.15f, 0.5f, 1f), 34f, 8f, 16f, 12f,
-                "Tap F: a wave crashes ahead, knocking everyone down and back. Soaked targets take double from lightning; it puts out fire."),
+                "Tap F: a wave crashes ahead, knocking everyone down and back, and leaves a puddle where it lands that slows mobs. Lightning on anything soaked or standing in the puddle shocks everyone in it; it puts out fire."),
             new Spell(God.Hades, "Soul Drain", SpellKind.Beam, new Color(0.6f, 0.3f, 0.85f), 22f, 0.6f, 16f, 14f,
                 "Hold F: a beam that drains life from the target and heals you for half of it."),
             new Spell(God.Heracles, "Strength of Heracles", SpellKind.Passive, new Color(0.85f, 0.62f, 0.3f), 0f, 0f, 0f, 0f,
@@ -117,6 +117,11 @@ namespace SurvivalGame.Magic
         public const float WaveKnockback = 9f;
         public const float SoakSeconds = 8f;
         public const float SoakedLightning = 2f;
+        /// <summary>The puddle the tidal wave leaves where it lands: size, life.</summary>
+        public const float PuddleRadius = 4.5f;
+        public const float PuddleSeconds = 12f;
+        /// <summary>Lightning on anyone touching the puddle shocks everyone in it for this share of the beam's damage.</summary>
+        public const float PuddleShock = 0.8f;
         public const float SoakedFire = 0.5f;
         public const float DrainHealShare = 0.5f;
 

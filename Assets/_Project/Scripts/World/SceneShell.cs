@@ -9,6 +9,10 @@ namespace SurvivalGame.World
     /// scenes is loaded at a time, so the intro fly-over and the full map would show the other one missing. While a
     /// caller asks for a shell, the shell of every scene that is NOT loaded is drawn: no colliders, no scripts, nothing
     /// to play with, just a picture. Looks only, every computer.
+    ///
+    /// The shell of an unloaded scene is also shown all the time ("distant" mode, on by default), so from the hills the
+    /// island never looks empty: the City is a picture while you are in the Outskirts and the Outskirts a picture while
+    /// you are in the City. It disappears the moment its real scene finishes loading.
     /// </summary>
     public static class SceneShell
     {
@@ -21,9 +25,35 @@ namespace SurvivalGame.World
             Instances.Clear();
         }
 
-        /// <summary>Draws the shells of the scenes that are not loaded (true) or hides them all (false).</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void StartDistant()
+        {
+            SceneManager.sceneLoaded -= HandleSceneChange;
+            SceneManager.sceneUnloaded -= HandleUnloaded;
+            SceneManager.sceneLoaded += HandleSceneChange;
+            SceneManager.sceneUnloaded += HandleUnloaded;
+            Refresh();
+        }
+
+        private static void HandleSceneChange(Scene scene, LoadSceneMode mode)
+        {
+            Refresh();
+        }
+
+        private static void HandleUnloaded(Scene scene)
+        {
+            Refresh();
+        }
+
+        /// <summary>Makes sure the shells of the scenes that are not loaded are drawn (they always are; kept for callers).</summary>
         public static void Show(bool on)
         {
+            Refresh();
+        }
+
+        private static void Refresh()
+        {
+            const bool on = true;
             foreach (string scene in Scenes)
             {
                 bool wanted = on && !SceneManager.GetSceneByName(scene).isLoaded;
@@ -42,6 +72,7 @@ namespace SurvivalGame.World
 
                     shell = Object.Instantiate(prefab);
                     shell.name = scene + " Shell (picture only)";
+                    Object.DontDestroyOnLoad(shell);
                     Instances[scene] = shell;
                 }
 

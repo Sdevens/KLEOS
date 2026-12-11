@@ -25,9 +25,9 @@ namespace SurvivalGame.Economy
             HudLayout.Chip(canvas.transform, "Credits", "Credits", Gold, HudLayout.CreditsChip, out _total);
             _chip = _total.transform.parent.gameObject;
 
-            // The change floats just left of the readout, outside the column, so it never covers the arrows.
-            _change = HudLayout.Text(_chip.transform, "Change", 20, Gold, TextAnchor.MiddleRight);
-            HudLayout.Place(_change.rectTransform, new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-8f, 0f),
+            // The change floats just right of the readout, outside the column, so it never covers the arrows.
+            _change = HudLayout.Text(_chip.transform, "Change", 20, Gold, TextAnchor.MiddleLeft);
+            HudLayout.Place(_change.rectTransform, new Vector2(1f, 0.5f), new Vector2(0f, 0.5f), new Vector2(8f, 0f),
                 new Vector2(90f, HudLayout.ChipSize.y));
             _change.text = string.Empty;
             _chip.SetActive(false);

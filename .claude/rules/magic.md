@@ -53,3 +53,7 @@ Three spell slots (attack, heal, tactical) learned at god shrines each match.
 
 ## Quest beacons and the obol marker
 - Every `ChallengeProp` carries a `ChallengeBeacon`: a soft see-through column in the god's colour (14 m tall, breathing) plus slow motes, shown only while the prop can be used and the camera is within 150 m. The ferryman's coin (`CatacombChallenge`) has a 34 m column seen from 220 m, and a map/compass marker "The ferryman's coin (somewhere near)" placed up to 30 m off the real spot. Dying orchard trees shed leaves faster (`WitherCue`).
+
+## Poseidon's puddle and the fountain sigil
+- Tidal Wave leaves a **puddle** where it lands (72% of its range ahead, `PlayerMagic.Puddles`, host; radius 4.5 m, 12 s; `MagicVisuals.Puddle` draws it). Mobs standing in it move at 40% speed (`MobBrain.Wade`). Lightning on anyone soaked or standing in a puddle (`PlayerMagic.IsWet`: double damage), or into the water itself, shocks everyone in that puddle for 80% of the beam (`Electrocute`).
+- The Fountain challenge's sigil appears on the paving 11.5 m east of the basin (`FountainChallenge._rewardAt`), not in the founder's statue.

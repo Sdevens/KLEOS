@@ -36,7 +36,7 @@ namespace SurvivalGame.UI
         {
             Canvas canvas = HudLayout.CreateCanvas("Objectives", transform, 41);
             Image panel = HudLayout.ThemedPanel(canvas.transform, "Tracker", HudLayout.PanelSoft);
-            HudLayout.Place(panel.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), HudLayout.TrackerPosition,
+            HudLayout.Place(panel.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), HudLayout.TrackerPosition,
                 new Vector2(HudLayout.TrackerWidth, 0f));
             _panel = panel.gameObject;
 

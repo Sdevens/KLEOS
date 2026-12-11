@@ -340,7 +340,7 @@ namespace SurvivalGame.EditorTools
             GameObject temple = new GameObject("Temple");
             temple.transform.SetParent(parent);
             float width = 22f, length = 40f;
-            float floorY = IslandContentBuilder.GroundTop(f.Origin, f.Yaw, new Vector2(width + 6f, length + 6f)) + 1.6f;
+            float floorY = IslandContentBuilder.GroundTop(f.Origin, f.Yaw, new Vector2((width + 5f) * 0.5f, (length + 5f) * 0.5f)) + 1.6f;
             Frame top = new Frame { Origin = new Vector3(f.Origin.x, floorY, f.Origin.z), Yaw = f.Yaw };
 
             // Stepped base reaching down to the lowest ground.
@@ -350,7 +350,8 @@ namespace SurvivalGame.EditorTools
                     new Vector3(width + 5f - step * 1.6f, 0.6f + step * 0.5f, length + 5f - step * 1.6f), _marble, 2f);
             }
 
-            Local(temple.transform, top, "Platform", new Vector3(0f, -0.3f, 0f), new Vector3(width + 1f, 0.6f, length + 1f), _marble);
+            // Deep, so it meets the steps below on any slope (no gap under the columns).
+            Local(temple.transform, top, "Platform", new Vector3(0f, -1.1f, 0f), new Vector3(width + 1f, 2.2f, length + 1f), _marble);
 
             // Colonnade all round, and a walled room (the cella) in the middle you can walk into.
             for (int i = 0; i < 9; i++)
@@ -401,7 +402,7 @@ namespace SurvivalGame.EditorTools
             GameObject stoa = new GameObject("Stoa");
             stoa.transform.SetParent(parent);
             float length = 56f, depth = 11f;
-            float floorY = IslandContentBuilder.GroundTop(f.Origin, f.Yaw, new Vector2(length + 2f, depth + 2f)) + 0.8f;
+            float floorY = IslandContentBuilder.GroundTop(f.Origin, f.Yaw, new Vector2((length + 2f) * 0.5f, (depth + 2f) * 0.5f)) + 0.8f;
             Frame top = new Frame { Origin = new Vector3(f.Origin.x, floorY, f.Origin.z), Yaw = f.Yaw };
             IslandContentBuilder.Grounded(stoa.transform, "Stoa Base", f.Origin, f.Yaw, new Vector3(length + 2f, 0.8f, depth + 2f), _marble, 2f);
 
@@ -440,14 +441,17 @@ namespace SurvivalGame.EditorTools
                 float baseY = IslandContentBuilder.GroundTop(p, yaw, new Vector2(3.5f, 2.5f));
                 IslandContentBuilder.Grounded(market.transform, "Stall Counter", p, yaw, new Vector3(3f, 1f, 1.2f), _wood, 0.5f);
                 Material cloth = Random.value < 0.5f ? _clothRed : _clothBlue;
+                float postTop = float.MinValue;
                 for (int post = -1; post <= 1; post += 2)
                 {
                     Vector3 pp = p + Quaternion.Euler(0f, yaw, 0f) * new Vector3(post * 1.4f, 0f, 0.8f);
-                    IslandContentBuilder.Grounded(market.transform, "Stall Post", pp, yaw, new Vector3(0.2f, 2.3f, 0.2f), _wood, 0.4f);
+                    GameObject postBlock = IslandContentBuilder.Grounded(market.transform, "Stall Post", pp, yaw, new Vector3(0.2f, 2.3f, 0.2f), _wood, 0.4f);
+                    postTop = Mathf.Max(postTop, postBlock.GetComponent<Renderer>().bounds.max.y);
                 }
 
-                GameObject awning = TrialWorldBuilder.Cube(market.transform, "Awning", new Vector3(p.x, baseY + 3.4f, p.z), new Vector3(3.6f, 0.15f, 2.4f), cloth);
-                awning.transform.rotation = Quaternion.Euler(0f, yaw, 0f) * Quaternion.Euler(10f, 0f, 0f);
+                // The cloth lies flat on the two posts (its centre line is over them), so it touches both.
+                GameObject awning = TrialWorldBuilder.Cube(market.transform, "Awning", new Vector3(p.x, postTop + 0.075f, p.z) + Quaternion.Euler(0f, yaw, 0f) * new Vector3(0f, 0f, 0.4f), new Vector3(3.6f, 0.15f, 2.4f), cloth);
+                awning.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
                 Amphorae(market.transform, p + Quaternion.Euler(0f, yaw, 0f) * new Vector3(0f, 0f, -1.6f), Random.Range(1, 4));
             }
         }

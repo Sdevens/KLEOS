@@ -675,3 +675,4 @@ auto-equip read back from the inventory, and the camera tested in a tunnel corne
 - Orchard: the three dying trees stand on rocks at the grove edge. Are they findable, reachable with one or two jumps, hard but fair? Can you water them?
 - Window 1: walking into a tunnel no longer freezes; a short hitch may show when the gates open (the City loads then), and another when the Trial 2 countdown starts (the Outskirts unload).
 - Quest beacons: columns of light over challenge props and the obol coin; check they are noticeable but not noisy. Music level 0.25: check it feels right.
+- Poseidon: wave puddle slows mobs and carries lightning; check it looks like water. HUD: health bar under the hotbar is readable, top-left/top-right swap feels right, axe icon is not zoomed. Stalls, stoas and temples touch the ground.

@@ -63,6 +63,17 @@ namespace SurvivalGame.Magic
         private static readonly List<VineZone> Vines = new List<VineZone>();
         // Host only: who Poseidon's wave has soaked, and until when (players and mobs alike).
         private static readonly Dictionary<HitTarget, float> SoakedUntil = new Dictionary<HitTarget, float>();
+        private sealed class Puddle
+        {
+            public Vector3 Position;
+            public float Radius;
+            public float Until;
+            public float NextZap;
+        }
+
+        // Host only: the puddles Poseidon's wave leaves behind (shared by every player).
+        private static readonly List<Puddle> Puddles = new List<Puddle>();
+        private static int _puddlesFrame = -1;
         private static int _vineIds;
         private static int _vinesFrame = -1;
 
@@ -173,6 +184,31 @@ namespace SurvivalGame.Magic
         public static bool IsSoaked(HitTarget target)
         {
             return target != null && SoakedUntil.TryGetValue(target, out float until) && Time.time < until;
+        }
+
+        private static bool InPuddle(Puddle puddle, Vector3 point)
+        {
+            Vector3 d = point - puddle.Position;
+            return Mathf.Abs(d.y) < 2.2f && d.x * d.x + d.z * d.z <= puddle.Radius * puddle.Radius;
+        }
+
+        private static Puddle PuddleAt(Vector3 point)
+        {
+            foreach (Puddle puddle in Puddles)
+            {
+                if (Time.time < puddle.Until && InPuddle(puddle, point))
+                {
+                    return puddle;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>Host only: soaked by the wave, or standing in its puddle.</summary>
+        public static bool IsWet(HitTarget target)
+        {
+            return IsSoaked(target) || (target != null && PuddleAt(target.LatestPosition) != null);
         }
 
         public int SelectedSlot => _selected;
@@ -526,6 +562,7 @@ namespace SurvivalGame.Magic
         public static void ServerResetAll()
         {
             Vines.Clear();
+            Puddles.Clear();
             SoakedUntil.Clear();
             SigilPlacer.Reset();
             foreach (PlayerIdentity player in PlayerIdentity.All)
@@ -846,6 +883,7 @@ namespace SurvivalGame.Magic
 
             UpdateBolts();
             UpdateVines();
+            UpdatePuddles();
             UpdateReveal();
             UpdateSource();
         }
@@ -981,8 +1019,13 @@ namespace SurvivalGame.Magic
                 float build = 0.6f + 0.8f * Mathf.Clamp01(_beamCharge / _fullCharge);
                 bool stun = _beamCharge >= _fullCharge;
                 HitReaction reaction = stun ? HitReaction.Stagger : HitReaction.None;
-                float wet = IsSoaked(primary) ? SpellBook.SoakedLightning : 1f;
+                float wet = IsWet(primary) ? SpellBook.SoakedLightning : 1f;
                 Hurt(primary, spell.Damage * DamageMultiplier * build * dt * wet, direction, reaction, spell.Name);
+                Puddle standing = PuddleAt(primary.LatestPosition);
+                if (standing != null)
+                {
+                    Electrocute(standing, primary, spell.Damage * DamageMultiplier * build * dt * SpellBook.PuddleShock, direction, reaction);
+                }
                 Vector3 center = CenterOf(primary);
                 end = center;
 
@@ -1005,7 +1048,7 @@ namespace SurvivalGame.Magic
 
                 if (second != null)
                 {
-                    float wetSecond = IsSoaked(second) ? SpellBook.SoakedLightning : 1f;
+                    float wetSecond = IsWet(second) ? SpellBook.SoakedLightning : 1f;
                     Hurt(second, spell.Damage * DamageMultiplier * build * dt * 0.5f * wetSecond, direction, reaction, spell.Name);
                     arc = true;
                     arcFrom = CenterOf(second);
@@ -1026,6 +1069,13 @@ namespace SurvivalGame.Magic
             else
             {
                 _beamCharge = Mathf.Max(0f, _beamCharge - dt * 2f);
+
+                // Lightning into the water itself: everyone standing in it is shocked.
+                Puddle water = PuddleAt(end);
+                if (water != null)
+                {
+                    Electrocute(water, null, spell.Damage * DamageMultiplier * dt * SpellBook.PuddleShock, direction, HitReaction.None);
+                }
             }
 
             BeamEffectRpc(God.Zeus, origin + direction * 0.6f, end, arcFrom, arc);
@@ -1189,8 +1239,71 @@ namespace SurvivalGame.Magic
                 }
             }
 
+            // Where the wave lands, it leaves a puddle that slows mobs and carries lightning.
+            Vector3 landing = _inventory.Position + flat * (spell.Range * 0.72f);
+            landing.y = Physics.Raycast(new Vector3(landing.x, _inventory.Position.y + 1.2f, landing.z), Vector3.down, out RaycastHit floor, 6f, ~0, QueryTriggerInteraction.Ignore)
+                ? floor.point.y : _inventory.Position.y;
+            Puddles.Add(new Puddle { Position = landing, Radius = SpellBook.PuddleRadius, Until = Time.time + SpellBook.PuddleSeconds });
+            PuddleRpc(landing, SpellBook.PuddleRadius, SpellBook.PuddleSeconds);
+
             WaveRpc(_inventory.Position, flat, spell.Range);
             return true;
+        }
+
+        private void UpdatePuddles()
+        {
+            // The list is shared by every player, so only the first update of a frame runs it.
+            if (_puddlesFrame == Time.frameCount)
+            {
+                return;
+            }
+
+            _puddlesFrame = Time.frameCount;
+            for (int i = Puddles.Count - 1; i >= 0; i--)
+            {
+                if (Time.time >= Puddles[i].Until)
+                {
+                    Puddles.RemoveAt(i);
+                    continue;
+                }
+
+                foreach (HitTarget target in HitTarget.All)
+                {
+                    if (target is MobHitTarget mob && !mob.Health.IsDead && InPuddle(Puddles[i], target.LatestPosition))
+                    {
+                        mob.Brain.Wade(0.35f);
+                    }
+                }
+            }
+        }
+
+        // Lightning into a puddle (or onto someone standing in one) shocks everyone in that puddle.
+        private void Electrocute(Puddle puddle, HitTarget skip, float damage, Vector3 direction, HitReaction reaction)
+        {
+            bool zap = Time.time >= puddle.NextZap;
+            if (zap)
+            {
+                puddle.NextZap = Time.time + 0.2f;
+            }
+
+            foreach (HitTarget target in new List<HitTarget>(HitTarget.All))
+            {
+                if (target == skip || !IsValidTarget(target) || !InPuddle(puddle, target.LatestPosition))
+                {
+                    continue;
+                }
+
+                Hurt(target, damage, direction, reaction, "Shocked water");
+                if (zap)
+                {
+                    BurstRpc(CenterOf(target), SpellBook.Get(God.Zeus).Color, 1.1f);
+                }
+            }
+
+            if (zap)
+            {
+                BurstRpc(puddle.Position + Vector3.up * 0.2f, SpellBook.Get(God.Zeus).Color, puddle.Radius * 0.6f);
+            }
         }
 
         // ---------- Hades: the drain ----------
@@ -1550,6 +1663,12 @@ namespace SurvivalGame.Magic
         {
             MagicVisuals.Wave(origin, direction, range, SpellBook.WaveArc, SpellBook.Get(God.Poseidon).Color);
             SurvivalGame.Audio.Sfx.Play("sfx_spell_wave", origin);
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        private void PuddleRpc(Vector3 point, float radius, float seconds)
+        {
+            MagicVisuals.Puddle(point, radius, seconds, SpellBook.Get(God.Poseidon).Color);
         }
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
