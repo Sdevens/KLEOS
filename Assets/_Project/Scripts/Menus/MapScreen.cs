@@ -295,6 +295,7 @@ namespace SurvivalGame.Menus
                 }
             }
 
+            SceneShell.Show(true);
             bool fog = RenderSettings.fog;
             AmbientMode mode = RenderSettings.ambientMode;
             Color sky = RenderSettings.ambientSkyColor;
@@ -324,6 +325,7 @@ namespace SurvivalGame.Menus
                 RenderSettings.ambientSkyColor = sky;
                 RenderSettings.ambientEquatorColor = equator;
                 RenderSettings.ambientGroundColor = ground;
+                SceneShell.Show(false);
                 camera.targetTexture = null;
                 Destroy(holder);
                 for (int i = 0; i < hidden.Count; i++)

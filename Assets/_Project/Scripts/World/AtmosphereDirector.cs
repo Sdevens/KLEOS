@@ -114,7 +114,7 @@ namespace SurvivalGame.World
 
         private void LateUpdate()
         {
-            Camera view = Camera.main;
+            Camera view = ViewCamera.Current;
             PrepareCamera(view);
             Vector3 at = view != null ? view.transform.position : Vector3.zero;
             UpdateArea(at);

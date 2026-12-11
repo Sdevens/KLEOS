@@ -6,6 +6,7 @@
 *NavMesh*.asset filter=lfs diff=lfs merge=lfs -text
 *Terrain*.asset filter=lfs diff=lfs merge=lfs -text
 LightingData.asset filter=lfs diff=lfs merge=lfs -text
+Assets/_Project/Resources/Shell/*.asset filter=lfs diff=lfs merge=lfs -text
 *.exr filter=lfs diff=lfs merge=lfs -text
 *.hdr filter=lfs diff=lfs merge=lfs -text
 

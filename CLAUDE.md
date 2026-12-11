@@ -58,7 +58,7 @@ folder; add `--caller plugin --skill unity-pipeline` to each `unity command`.
 - **Damage off** (`Health.DamageEnabled`) during windows and countdowns; `Health.Kill()` ignores it on purpose.
 - **Anything that belongs to one trial goes in that trial's scene** (Outskirts or City), never TestMap.
 - **World rebuild order:** `TrialWorldBuilder.BuildTunnelPrefab`, `IslandBuilder.BuildIsland`, `IslandContentBuilder.BuildOutskirts`,
-  `BuildCity`, `BakeNavigation` (audits and deletes rule breakers), then `LadderBuilder.BuildLadders`; then rerun
+  `BuildCity`, `BakeNavigation` (audits and deletes rule breakers), then `LadderBuilder.BuildLadders`; then `SceneShellBuilder.BuildAll` (KLEOS > Art > Build Scene Shells: the map and intro pictures of the unloaded City/Outskirts); then rerun
   KLEOS > Art > Plant Grass and Flowers. Pads change the terrain asset, so always start from `BuildIsland`.
 - **Every tunnel spot comes from `TunnelLayout`;** bump `TunnelLayout.Version` after a change (prefabs rebuild once).
 - **Glowing materials** only through `World/GlowMaterial.Apply` (URP drops emission otherwise). Builder materials through

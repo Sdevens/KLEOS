@@ -264,7 +264,7 @@ namespace SurvivalGame.World
                 return;
             }
 
-            Camera view = Camera.main;
+            Camera view = ViewCamera.Current;
             if (view == null)
             {
                 return;

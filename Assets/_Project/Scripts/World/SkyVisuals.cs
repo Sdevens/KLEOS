@@ -272,7 +272,7 @@ namespace SurvivalGame.World
             {
                 _flash = Random.Range(0.6f, 1f);
                 _nextFlash = Time.time + Random.Range(4f, 11f);
-                Camera sky = Camera.main;
+                Camera sky = ViewCamera.Current;
                 if (sky != null)
                 {
                     // A glow in the clouds where the bolt struck, ahead of the view so it is seen.
@@ -288,7 +288,7 @@ namespace SurvivalGame.World
             if (_thunderAt > 0f && Time.time >= _thunderAt)
             {
                 _thunderAt = -1f;
-                Camera view = Camera.main;
+                Camera view = ViewCamera.Current;
                 if (view != null)
                 {
                     Vector3 far = view.transform.position + Random.onUnitSphere * 200f;
@@ -300,7 +300,7 @@ namespace SurvivalGame.World
 
         private void UpdateRain(float storm)
         {
-            Camera view = Camera.main;
+            Camera view = ViewCamera.Current;
             if (storm <= 0.01f || view == null)
             {
                 if (_rain != null && _rain.isEmitting)
@@ -316,7 +316,14 @@ namespace SurvivalGame.World
                 _rain = MakeRain();
             }
 
-            _rain.transform.position = view.transform.position + Vector3.up * 14f;
+            // From the intro's high camera the rain is put where it looks, near the ground, so it can be seen.
+            Vector3 rainAt = ViewCamera.IsOverridden ? view.transform.position + view.transform.forward * 90f : view.transform.position;
+            if (ViewCamera.IsOverridden)
+            {
+                rainAt.y = Mathf.Min(rainAt.y, 60f);
+            }
+
+            _rain.transform.position = rainAt + Vector3.up * 14f;
             // Splashes on the ground round the camera (a few raycasts a frame; looks only).
             int splashes = Mathf.RoundToInt(4f * storm);
             for (int i = 0; i < splashes; i++)

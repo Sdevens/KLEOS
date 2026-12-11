@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using SurvivalGame.Combat;
 using SurvivalGame.Match;
 using SurvivalGame.Player;
+using SurvivalGame.World;
+using UnityEngine.Rendering.Universal;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -72,6 +74,7 @@ namespace SurvivalGame.Fates
                 _active = true;
                 Playing = true;
                 _sweepAngle = Random.Range(0f, 360f);
+                SceneShell.Show(true);
             }
 
             float descentStart = length - DescentSeconds;
@@ -139,7 +142,12 @@ namespace SurvivalGame.Fates
                 _camera.farClipPlane = 4000f;
                 _camera.fieldOfView = 55f;
                 _camera.enabled = false;
+                UniversalAdditionalCameraData data = _camera.GetUniversalAdditionalCameraData();
+                data.renderPostProcessing = true;
+                data.volumeLayerMask = ~0;
             }
+
+            ViewCamera.Override = _camera;
 
             // Drawn over the player camera, like it.
             Camera main = Camera.main;
@@ -246,6 +254,7 @@ namespace SurvivalGame.Fates
         {
             _active = false;
             Playing = false;
+            SceneShell.Show(false);
             if (_camera != null)
             {
                 _camera.enabled = false;
