@@ -123,6 +123,31 @@ namespace SurvivalGame.UI
         /// <summary>True while the screen is showing. The lobby panel steps aside for it.</summary>
         public static bool IsShown { get; private set; }
 
+        private static RectTransform _shownWindow;
+
+        /// <summary>
+        /// Where the inventory window is on the screen, in pixels (empty while it is closed), so other HUD pieces such as
+        /// the pickup feed can keep out of its way.
+        /// </summary>
+        public static Rect WindowScreenRect
+        {
+            get
+            {
+                if (!IsShown || _shownWindow == null)
+                {
+                    return Rect.zero;
+                }
+
+                Vector3[] corners = new Vector3[4];
+                _shownWindow.GetWorldCorners(corners);
+                Canvas canvas = _shownWindow.GetComponentInParent<Canvas>().rootCanvas;
+                Camera camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+                Vector2 min = RectTransformUtility.WorldToScreenPoint(camera, corners[0]);
+                Vector2 max = RectTransformUtility.WorldToScreenPoint(camera, corners[2]);
+                return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+            }
+        }
+
         private int SplitAmount => (int)_splitSlider.value;
 
         private bool IsOpen => _root.activeSelf;
@@ -307,6 +332,7 @@ namespace SurvivalGame.UI
             _window.anchoredPosition = new Vector2(-20f, 0f);
             _window.localScale = new Vector3(WindowScale, WindowScale, 1f);
             _window.sizeDelta = new Vector2(WindowWidth, WindowHeight);
+            _shownWindow = _window;
             // A thin gold frame. (An Outline effect copies the whole see-through window in gold behind it, tinting it tan.)
             Color frame = new Color(Gold.r, Gold.g, Gold.b, 0.6f);
             Vector2[] mins = { new Vector2(0f, 1f), Vector2.zero, Vector2.zero, new Vector2(1f, 0f) };

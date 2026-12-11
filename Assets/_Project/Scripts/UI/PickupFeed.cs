@@ -5,13 +5,20 @@ using UnityEngine;
 namespace SurvivalGame.UI
 {
     /// <summary>
-    /// A short list at the side of the screen of what you just gained.
+    /// A short list at the side of the screen of what you just gained. While the inventory is open it moves into the
+    /// free space left of the window (or, on a narrow screen, inside the window's right edge), so it never covers or
+    /// pokes out of the window.
     /// </summary>
     public class PickupFeed : MonoBehaviour
     {
         [SerializeField] private PickupFeedRow[] _rows;
         [SerializeField, Min(0.5f)] private float _visibleTime = 2.5f;
         [SerializeField, Min(0.1f)] private float _fadeTime = 0.5f;
+        [Tooltip("Gap kept between the feed and the inventory window or the screen edge, in screen pixels at 1080p.")]
+        [SerializeField, Min(0f)] private float _margin = 16f;
+
+        private Vector2[] _homes;
+        private float _shift;
 
         private PlayerInventory _inventory;
         private int[] _totals;
@@ -78,6 +85,8 @@ namespace SurvivalGame.UI
                 CountGains();
             }
 
+            KeepClearOfInventory();
+
             foreach (PickupFeedRow row in _rows)
             {
                 if (row.Item == null)
@@ -94,6 +103,68 @@ namespace SurvivalGame.UI
                 {
                     row.Fade(Mathf.Clamp01(left / _fadeTime));
                 }
+            }
+        }
+
+        // Slides every row sideways by the same amount: none while the inventory is closed.
+        private void KeepClearOfInventory()
+        {
+            if (_rows == null || _rows.Length == 0)
+            {
+                return;
+            }
+
+            if (_homes == null)
+            {
+                _homes = new Vector2[_rows.Length];
+                for (int i = 0; i < _rows.Length; i++)
+                {
+                    _homes[i] = ((RectTransform)_rows[i].transform).anchoredPosition;
+                }
+            }
+
+            float shift = 0f;
+            Rect window = InventoryPanel.WindowScreenRect;
+            Canvas canvas = GetComponentInParent<Canvas>();
+            if (window.width > 0f && canvas != null)
+            {
+                float scale = canvas.rootCanvas.scaleFactor;
+                float margin = _margin * Screen.height / 1080f;
+
+                // The rows' span on the screen where they normally sit.
+                float left = float.MaxValue, right = float.MinValue;
+                Vector3[] corners = new Vector3[4];
+                for (int i = 0; i < _rows.Length; i++)
+                {
+                    RectTransform rect = (RectTransform)_rows[i].transform;
+                    Vector2 now = rect.anchoredPosition;
+                    rect.anchoredPosition = _homes[i];
+                    rect.GetWorldCorners(corners);
+                    rect.anchoredPosition = now;
+                    left = Mathf.Min(left, corners[0].x);
+                    right = Mathf.Max(right, corners[2].x);
+                }
+
+                float width = right - left;
+                bool overlaps = right > window.xMin && left < window.xMax;
+                if (overlaps)
+                {
+                    float pixels = window.xMin - 2f * margin >= width
+                        ? window.xMin - margin - right       // to the left of the window
+                        : window.xMax - margin - right;      // tucked inside its right edge
+                    shift = pixels / Mathf.Max(0.01f, scale);
+                }
+            }
+
+            if (Mathf.Approximately(shift, _shift))
+            {
+                return;
+            }
+
+            _shift = shift;
+            for (int i = 0; i < _rows.Length; i++)
+            {
+                ((RectTransform)_rows[i].transform).anchoredPosition = _homes[i] + new Vector2(shift, 0f);
             }
         }
 
