@@ -35,7 +35,8 @@ folder; add `--caller plugin --skill unity-pipeline` to each `unity command`.
 - **Smoke check (seconds, no play mode):** `unity command script eval "return SurvivalGame.EditorTools.QaMenu.SmokeCheck();"`
   (menu text keys, placeholder registry, sound ids). The **Stop hook** (`Tools/agent/stop_check.py`, in
   `.claude/settings.json`) runs compile + smoke automatically whenever a `.cs` file changed and blocks the turn on failure.
-- **Full QA suite (about 3 min, required before calling a feature done):**
+- **Test only what your changes could affect.** Bug fixes get only the checks for those bugs and their direct dependencies (`QaMenu.RunStages("<stage name>")`, or an ad-hoc script in `Tools/agent/`). Never run the full suite unless the user asks or a task explicitly calls for a final complete check. The Stop hook already only compiles and runs the smoke check; leave it that way. In every report, list which checks you ran and why they were relevant.
+- **Full QA suite (about 3 min, only when asked or a task calls for a final complete check):**
   `unity command script eval "SurvivalGame.EditorTools.QaMenu.RunSuite(); return 1;"` (`RunSuiteWithAudit` after world
   changes). Wait with `unity command script eval --file Tools/agent/Status.cs` until `playing=False`, then read
   `Logs/QA/qa_report.txt` and look at `Logs/QA/shots`. One stage only: `QaMenu.RunStages("<stage name>")`.

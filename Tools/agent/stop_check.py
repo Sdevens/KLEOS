@@ -3,8 +3,8 @@
 If any C# script changed since the last passing check, it asks the open Unity Editor (through the Unity CLI and the
 com.unity.pipeline package) to recompile, then runs QaMenu.SmokeCheck (menu text keys, placeholder registry, sound
 ids). A compile error or a failed smoke check blocks the stop (exit 2, reason on stderr) so the agent fixes it first.
-If no Editor is reachable it warns and lets the stop through (it can't check). The full QA suite is still run by hand
-(KLEOS > QA > Run Full Suite); see CLAUDE.md "How to verify".
+If no Editor is reachable it warns and lets the stop through (it can't check). This hook must stay this small: it never runs the QA suite. Related
+checks are chosen per change (CLAUDE.md "How to verify").
 """
 import hashlib
 import json
