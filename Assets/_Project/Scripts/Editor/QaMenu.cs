@@ -113,6 +113,37 @@ namespace SurvivalGame.EditorTools
             EditorApplication.isPlaying = true;
         }
 
+        /// <summary>
+        /// The quick checks that need no play mode (seconds): menu text keys, the placeholder registry, and every sound id
+        /// played in code exists in the sound bank. One line per check, "PASS|name|detail" or "FAIL|name|detail". Used
+        /// by the agent Stop hook (Tools/agent/stop_check.py).
+        /// </summary>
+        public static string SmokeCheck()
+        {
+            List<string> lines = new List<string>();
+            CheckTextKeys(lines);
+            List<string> registry = PlaceholderWindow.Check();
+            lines.Add($"{(registry.Count == 0 ? "PASS" : "FAIL")}|Placeholder registry: every id in code is registered|" +
+                      (registry.Count == 0 ? "ok" : string.Join("; ", registry.Take(12))));
+            Regex play = new Regex("Sfx\\.(?:Play|Play2D|TryPlay)\\(\"([a-z0-9_]+)\"");
+            List<string> unknown = new List<string>();
+            foreach (string file in Directory.GetFiles(Path.Combine(Application.dataPath, "_Project", "Scripts"), "*.cs", SearchOption.AllDirectories))
+            {
+                foreach (System.Text.RegularExpressions.Match match in play.Matches(File.ReadAllText(file)))
+                {
+                    string id = match.Groups[1].Value;
+                    if (SurvivalGame.Audio.SoundBank.Get(id) == null && !unknown.Contains(id))
+                    {
+                        unknown.Add(id);
+                    }
+                }
+            }
+
+            lines.Add($"{(unknown.Count == 0 ? "PASS" : "FAIL")}|Every sound played in code is in the sound bank|" +
+                      (unknown.Count == 0 ? "ok" : string.Join(", ", unknown)));
+            return string.Join("\n", lines);
+        }
+
         // Every key passed to Loc.T or Loc.F in the scripts must have its text (a missing one shows the key on screen).
         private static void CheckTextKeys(List<string> lines)
         {
