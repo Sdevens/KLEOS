@@ -1,20 +1,54 @@
 # KLEOS testing checklist
 
-How to read this file
+## What needs you (short list, most important first)
 
-- It lists everything that has been built and **needs a human to try it by hand**. No earlier list existed, so this one was
-  put together from `CLAUDE.md` and the git history. Nothing in git says what you already tried yourself, so every feature is
-  listed. Tick off what you have checked; the file is kept up to date whenever something new is finished.
-- **[script]** after a heading means it was only checked by script (play mode driven from code, files read back, screenshots
-  of rendered UI) and never by a person using keys and mouse. Treat those as the highest priority.
-- **[not checked]** means it could not be checked at all without a second person, a gamepad, a real internet connection, or a
-  real build.
-- **[compile only]** means the code was only compiled outside Unity: it was never run, not even by script. Test those first.
-- Last updated: 2026-12-10 (the Fates narrator: voice lines, subtitles, thread alive counter, scissor kill feed, The Tapestry, match intro; running legs under the body, smaller feet; movement feel and traversal: walk and run look, mantle and vault, ladders, faster travel and roads, pickup feed beside the inventory).
+Everything with an objective answer (does it open, load, pay, swap, spawn, fit on screen, throw no errors) is now
+checked by the automated QA suite: **KLEOS > QA > Run Full Suite** (about 3 minutes; report in
+`Logs/QA/qa_report.txt`, screenshots in `Logs/QA/shots`). Last full run: 2026-12-10, all checks passed, no console
+errors, world audit clean. The list below is only what a person has to judge: feel, look, sound and fun, and the few
+things the suite can't reach (real keys and mouse, a second computer, a 720p window).
 
-Every test starts from the editor: open `Scenes/TestMap`, press Play. You land on the title screen.
-**F1 opens the developer panel**, also on the title screen. Its "Start an offline lobby (no internet)" button is the quickest way
-to test lobby features alone.
+**Getting around fast** (all in the F1 panel, editor or development build):
+- **F1 > TRAVEL**: a button for every town, district, sight, grotto, shrine, challenge, gate (outside, inside, far side),
+  both black markets, the armories and the colosseum. **Fly** and **Noclip** (QUICK block too) with a speed slider:
+  WASD, Space up, C down, Shift x3. "Back to where I was" undoes the last jump.
+- **M map, right-click** anywhere: you are put on the ground there.
+- **F1 > TRIALS**: "Solo at Trial 1 / 2 / 3", "End this step now", timer length 0.25x. **F1 > SKY AND CHALLENGES**: time of
+  day, storm, open / go to / win any challenge. **VIEW AND PLAYER**: game speed 0.25x to 4x, god mode.
+
+### Solo (do these first)
+1. [ ] **Combat feel.** Play > Solo. Q for the axe, then F1 > GIVE ITEM: Dagger, Short Sword, Spear, Staff, Hunting Bow +
+   arrows. F1 "Spawn Spartoi in front of me". Try each weapon: light combo, hold for heavy, running charge, jump attack
+   (plunge), crouch attack (sweep), X kick, V feint, middle mouse dagger throw, right click block / parry, Left Ctrl dodge.
+   Is the timing readable, do hits feel like hits, is the Spartoi fair?
+2. [ ] **Boss fight.** F1 > TRIALS > "Solo at Trial 3". Fight the Minotaur without god mode: are the floor warnings
+   (Cleave fan, Slam circle, Charge line) readable in time, is parrying the Cleave and luring the Charge into a wall
+   rewarding, do the phase roars feel dramatic? "Skip boss phase" to see phases 2 and 3 quickly.
+3. [ ] **Tunnels by eye.** F1 > TRIALS > "End this step now" until GATES OPEN, F1 > TRAVEL > Gates and tunnels > a gate
+   "outside", walk in. At the middle of the long leg you are moved into the hidden corridor: no flicker, jump or camera
+   snap? Walk the hall past the merchant (E to trade), then on through the far exit when it opens: same check. Repeat at a
+   colosseum gate in Trial 2 (F1 "Solo at Trial 2", End this step now).
+4. [ ] **Movement feel.** Walk, run (Shift), sprint (double-tap Shift), crouch (C), jump, dodge, auto-run (Caps Lock).
+   Mantle onto a ledge and vault a fence (F1 > TRAVEL > Towns > Sitaria has pens and walls). Climb a ladder (Travel to
+   South Watchtower). Do the legs, lean and landing look right?
+5. [ ] **Narration.** A solo run from Play > Solo through Trial 1: do the Fates' subtitles read well, are they spaced
+   out, and is the hum (no voices recorded yet) acceptable? (Lines and timing are tested; only taste is left.)
+6. [ ] **Look of the world.** Fly (F1 QUICK) over each town and district (TRAVEL buttons): nothing floating or sunk,
+   towns readable from the road. F1 > SKY: midnight (dark blue but readable) and a storm (dark, rain, fog). The
+   suite's screenshots `town_*`, `district_*`, `night`, `storm` are a quick first look.
+7. [ ] **Title screen and menus by hand.** The circling island shot, hover and keyboard selection, every Settings tab,
+   key remapping (Settings > Controls), a **720p window** (Game view 1280x720): nothing cut off.
+8. [ ] **Real keys.** E, M, J, Tab, G, R, F, Esc, F1 with keyboard and mouse in a normal solo run: each does what the
+   on-screen hint says. Esc pauses solo (title says "Paused").
+
+### Multiplayer (after the solo list)
+9. [ ] **Two editors.** Multiplayer Play Mode, host + 1 client (F1 > LAG SIMULATION on the client, 100 ms): movement,
+   combat, the match intro, narration and the kill feed match on both. Esc must not pause with another person.
+10. [ ] **Bots in a full match by eye.** Lobby, Fill to 4 (or add 7 bots), Start: do bots fight sensibly, use tunnels
+   and shop, and does an 8-player match feel busy but fair? (Bot routes and shopping are tested; behaviour quality isn't.)
+
+Below are the older, longer checklists, kept for reference. Most of their objective items are now in the suite (see
+`TEST_PLAN.md` for which).
 
 ---
 
