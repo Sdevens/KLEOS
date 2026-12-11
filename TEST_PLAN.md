@@ -165,5 +165,5 @@ and layout.
 | UI skin | OFL fonts load (Lato body, Cinzel titles), code-drawn frame, fill, button and slot sprites build | Auto (smoke check) |
 | UI art layout | every screen with the new fonts and frames: no cut-off or overlapping text | Auto (UI audit in Menus, HUD and inventory stages) + Human (look) |
 | Effects | shared particle effects play (hit, block, parry, motes) and clear within 3 s; weapon trails attached to the player | Auto (Practice stage, screenshot `effects`) + Human (feel) |
-| Skinned bodies | the player wears the skinned mannequin and nothing of the old proxy shows (torso, round head hidden, tunic cut); a spawned Spartoi wears its creature body and plays its death fall | Auto (Solo player systems) + Human (look, motion) |
+| Bean characters | the player is a bean: every part hangs from the hips (`IsAssembled`), nothing of the old proxy body, mannequin or a second animator is left (`HasOnlyTheBean`); a spawned Spartoi wears its creature body and plays its death fall | Auto (Solo player systems) + Human (look, motion: `Tools/agent/Bean.cs` frame strips) |
 | Minimap | its camera is 100 m+ above the player and the picture has real terrain colours (not flat green) | Auto (Solo player systems) |

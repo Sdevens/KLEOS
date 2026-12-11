@@ -20,18 +20,10 @@ namespace SurvivalGame.Player
         private const float GroundedVelocity = -2f;
 
         [Header("References")]
-        [Tooltip("The visible capsule. Squashed when crouching.")]
-        [SerializeField] private Transform _body;
         [Tooltip("The point the camera follows.")]
         [SerializeField] private Transform _cameraTarget;
-        [Tooltip("How long the legs are when standing, in meters. The torso sits on top of them.")]
-        [SerializeField, Min(0f)] private float _legLength = 0.82f;
-        [Tooltip("Width of the slightly oversized head, in meters. The head is never squashed, so a crouch keeps it round.")]
+        [Tooltip("Height of the head zone at the top of the body, in meters: where arrows count as headshots (the top of the bean).")]
         [SerializeField, Min(0.1f)] private float _headSize = 0.42f;
-        [Tooltip("Where the top of the torso (the neck) is when standing, in meters above the feet. It reaches a little into the head.")]
-        [SerializeField, Min(0.5f)] private float _neckHeight = 1.4f;
-        [Tooltip("Width of the torso across the chest and shoulders, in meters. It is about 0.62 as deep.")]
-        [SerializeField, Min(0.1f)] private float _torsoWidth = 0.46f;
 
         [Header("Speeds (meters per second)")]
         [SerializeField, Min(0f)] private float _walkSpeed = 4f;
@@ -231,29 +223,20 @@ namespace SurvivalGame.Player
         /// <summary>The body height that weapon poses, holsters and bow grips were drawn for, in meters.</summary>
         public const float ReferenceHeight = 2f;
 
-        /// <summary>Length of the legs when standing, in meters.</summary>
-        public float LegLength => _legLength;
-
         /// <summary>
         /// Current height compared with the 2 m body that weapon poses are drawn for. Poses multiply their
         /// height by this, so they follow the shorter body and shrink further when crouching.
         /// </summary>
         public float HeightFraction => _controller.height / ReferenceHeight;
 
-        /// <summary>1 when standing, smaller when crouched. Squashes the torso, tunic and legs.</summary>
+        /// <summary>1 when standing, smaller when crouched (the bean folds down to match).</summary>
         public float StandingFraction => _controller.height / _standingHeight;
 
         public float StandingHeight => _standingHeight;
 
         public float HeadSize => _headSize;
 
-        /// <summary>Width of the chest in meters.</summary>
-        public float TorsoWidth => _torsoWidth;
-
-        /// <summary>Where the neck meets the head (the top of the torso), in meters above the feet, following crouches.</summary>
-        public float NeckHeight => _neckHeight * StandingFraction;
-
-        /// <summary>Where the middle of the head is, in meters above the feet.</summary>
+        /// <summary>Where the middle of the head zone is, in meters above the feet.</summary>
         public float HeadCenterHeight => _controller.height - _headSize * 0.5f;
 
         public float Height => _controller.height;
@@ -263,12 +246,6 @@ namespace SurvivalGame.Player
         private void Awake()
         {
             _controller = GetComponent<CharacterController>();
-            MeshFilter bodyMesh = _body.GetComponent<MeshFilter>();
-            if (bodyMesh != null)
-            {
-                bodyMesh.sharedMesh = SurvivalGame.Combat.TorsoMesh.Get();
-            }
-
             _networkTransform = GetComponent<NetworkTransform>();
             _stamina = GetComponent<Stamina>();
             _look = GetComponent<PlayerLook>();
@@ -606,21 +583,11 @@ namespace SurvivalGame.Player
                 _ceilingMask, QueryTriggerInteraction.Ignore);
         }
 
-        // Resizes the collider and the visible torso together, keeping the feet in place.
-        // From the ground up: legs (FightStance), a human torso (hips, waist, chest, neck: TorsoMesh), then the
-        // slightly oversized round head (CharacterRig), which is never squashed. The torso mesh is 1 m wide and
-        // 2 m tall at scale 1, like the capsule it replaced.
+        // Resizes the collider (the bean in Characters/ follows the height it reads from here) and the camera point.
         private void ApplyHeight(float height)
         {
             _controller.height = height;
             _controller.center = Vector3.up * (height * 0.5f);
-
-            float fraction = height / _standingHeight;
-            float legs = _legLength * fraction;
-            float torsoTop = _neckHeight * fraction;
-            float torso = Mathf.Max(0.2f, torsoTop - legs);
-            _body.localScale = new Vector3(_torsoWidth, torso * 0.5f, _torsoWidth);
-            _body.localPosition = Vector3.up * (legs + torso * 0.5f);
             _cameraTarget.localPosition = Vector3.up * (height * _cameraHeightFraction);
         }
     }

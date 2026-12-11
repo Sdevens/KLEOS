@@ -13,3 +13,4 @@
 - 2026-12-11 02:04 Step 6: final suite with audit 250/250, audit 0 problems, budgets pass; crafting flake did not recur; leg armor on skinned legs, mob death clips and a stag model left open (low).
 
 2026-12-11: Video-playtest fixes - the mannequin is now the only visible body (tunic cut from its chest, own head with eyes and hair, skirt and cloak as cloth meshes); wood axe made smaller (reach 1.3 to 1.0); minimap now renders from 400 m up at 90 m radius with the full map light; mist-wall curtain box removed; fireflies given a soft-dot texture; icons for axe, leggings, boots redrawn; walkers play Death01.
+2026-12-11: Character visuals restarted from scratch as code-built beans (Scripts/Characters); old proxy body, mannequin-on-players, Locomotion, FightStance, PlayerAttire deleted; mobs keep the UAL mannequin via AI/MannequinTools. Animation kept to gentle Fall Guys-level goofiness.

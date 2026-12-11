@@ -190,11 +190,11 @@ namespace SurvivalGame.DevTools.QA
                 yield break;
             }
 
-            // Characters and mobs (Step 5): the skinned bodies are built over the proxies (looks only).
-            SurvivalGame.Combat.HumanoidBody body = player.GetComponent<SurvivalGame.Combat.HumanoidBody>();
-            c.Check("Player wears the skinned body", body != null && body.Root != null);
+            // Characters: the bean (one rig, one animator, nothing left of the old visual layers).
+            SurvivalGame.Characters.CharacterVisuals body = player.GetComponent<SurvivalGame.Characters.CharacterVisuals>();
+            c.Check("Player is a bean (rig built, every part hangs from the hips)", body != null && body.IsAssembled);
             yield return c.Frames(3);
-            c.Check("Only the mannequin is drawn (old torso and round head hidden, tunic on the body)", body != null && body.ShowsOnlyTheMannequin);
+            c.Check("The bean is the only body (no old proxy parts, mannequin or second animator)", body != null && body.HasOnlyTheBean);
 
             // The minimap: its camera sits high above the land and its picture has real terrain in it, not one flat colour.
             SurvivalGame.UI.Minimap minimap = Object.FindAnyObjectByType<SurvivalGame.UI.Minimap>();

@@ -30,7 +30,7 @@ namespace SurvivalGame.Crafting
         private Health _health;
         private PlayerCombat _combat;
         private PlayerHotbar _hotbar;
-        private FightStance _stance;
+        private SurvivalGame.Characters.CharacterVisuals _visuals;
 
         // Host only: what is being made.
         private ItemDefinition _itemA;
@@ -77,7 +77,7 @@ namespace SurvivalGame.Crafting
             _health = GetComponent<Health>();
             _combat = GetComponent<PlayerCombat>();
             _hotbar = GetComponent<PlayerHotbar>();
-            _stance = GetComponent<FightStance>();
+            _visuals = GetComponent<SurvivalGame.Characters.CharacterVisuals>();
         }
 
         public override void OnNetworkSpawn()
@@ -97,9 +97,9 @@ namespace SurvivalGame.Crafting
                 _startedAt = Time.time;
 
                 // The character bows over the work, for everyone to see.
-                if (_stance != null)
+                if (_visuals != null)
                 {
-                    _stance.PlayDress(_craftTime);
+                    _visuals.PlayWork(_craftTime);
                 }
 
                 SurvivalGame.Audio.Sfx.Play("sfx_craft_start", transform.position + Vector3.up);

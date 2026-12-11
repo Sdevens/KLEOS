@@ -8,11 +8,11 @@ namespace SurvivalGame.Audio
 {
     /// <summary>
     /// Footsteps, landings, mantles and ladder rungs for one character (every computer, sounds only), added beside
-    /// <see cref="Locomotion"/> by FightStance. A step sounds each time a foot comes down in the stride; the surface
+    /// <see cref="SurvivalGame.Characters.BeanAnimator"/> by CharacterVisuals. A step sounds each time a foot comes down in the stride; the surface
     /// comes from the island's terrain paint (grass, rock, sand, road) or the material underfoot (wood, sand, stone).
     /// Characters far from the listener are skipped so the voices go to what can be heard.
     /// </summary>
-    [RequireComponent(typeof(Locomotion))]
+    [RequireComponent(typeof(SurvivalGame.Characters.BeanAnimator))]
     public class FootstepAudio : MonoBehaviour
     {
         [SerializeField] private float _hearingRange = 35f;
@@ -21,7 +21,7 @@ namespace SurvivalGame.Audio
         private static readonly Dictionary<Collider, string> SurfaceOf = new Dictionary<Collider, string>();
         private static readonly string[] TerrainSurfaces = { "sfx_footstep_grass", "sfx_footstep_stone", "sfx_footstep_sand", "sfx_footstep_dirt" };
 
-        private Locomotion _locomotion;
+        private SurvivalGame.Characters.BeanAnimator _locomotion;
         private int _half = -1;
         private bool _wasAirborne;
         private TraversalKind _traversal;
@@ -37,7 +37,7 @@ namespace SurvivalGame.Audio
 
         private void Awake()
         {
-            _locomotion = GetComponent<Locomotion>();
+            _locomotion = GetComponent<SurvivalGame.Characters.BeanAnimator>();
             _mask = ~LayerMask.GetMask("Character", "UI", "Ignore Raycast");
         }
 

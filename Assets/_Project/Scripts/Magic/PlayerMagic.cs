@@ -185,6 +185,12 @@ namespace SurvivalGame.Magic
         /// <summary>Raised on every computer when a spell slot changes (equip, unequip, move).</summary>
         public event System.Action SlotsChanged;
 
+        /// <summary>
+        /// Raised on every computer for the body to show a spell: 0 a one-off cast, 1 a beam starts, 2 a beam ends.
+        /// Looks only (<c>Characters/BeanAnimator</c> listens).
+        /// </summary>
+        public event System.Action<int> CastPose;
+
         /// <summary>The sigil in a slot, or null.</summary>
         public ItemDefinition GetSigil(int slot)
         {
@@ -465,12 +471,6 @@ namespace SurvivalGame.Magic
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         private void EquipEffectRpc()
         {
-            FightStance stance = GetComponent<FightStance>();
-            if (stance != null)
-            {
-                stance.PlayDress(0.5f);
-            }
-
             MagicVisuals.Burst(transform.position + Vector3.up * 1.2f, new Color(1f, 0.9f, 0.6f), 0.8f);
             SurvivalGame.Audio.Sfx.Play("sfx_sigil_equip", transform.position + Vector3.up);
         }
@@ -716,6 +716,11 @@ namespace SurvivalGame.Magic
                 _nextTick = Time.time;
             }
 
+            if (!_beamOn)
+            {
+                CastPoseRpc(1);
+            }
+
             _beamOn = true;
             _beamSlot = slot;
             _beamAim = aim;
@@ -730,6 +735,7 @@ namespace SurvivalGame.Magic
                 _cooldownUntil[_beamSlot] = Time.time + SpellBook.Get(GetGod(_beamSlot)).Cooldown;
                 _regenAt = Time.time + _refillDelay;
                 EndBeamRpc();
+                CastPoseRpc(2);
             }
         }
 
@@ -781,6 +787,7 @@ namespace SurvivalGame.Magic
 
             if (done)
             {
+                CastPoseRpc(0);
                 _ichorExact -= spell.Cost;
                 _cooldownUntil[slot] = Time.time + spell.Cooldown;
                 _regenAt = Time.time + _refillDelay;
@@ -1464,6 +1471,12 @@ namespace SurvivalGame.Magic
         private void SoundRpc(string id, Vector3 point)
         {
             SurvivalGame.Audio.Sfx.Play(id, point);
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        private void CastPoseRpc(int kind)
+        {
+            CastPose?.Invoke(kind);
         }
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]

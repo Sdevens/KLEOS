@@ -16,14 +16,18 @@ things the suite can't reach (real keys and mouse, a second computer, a 720p win
 - **F1 > TRIALS**: "Solo at Trial 1 / 2 / 3", "End this step now", timer length 0.25x. **F1 > SKY AND CHALLENGES**: time of
   day, storm, open / go to / win any challenge. **VIEW AND PLAYER**: game speed 0.25x to 4x, god mode.
 
-### Characters and mobs (new: Step 5)
-- Walk, run, sprint, crouch, climb a ladder, mantle a ledge, swing every weapon, draw the bow: do the skinned arms and legs
-  stay with the body and the weapon (no stretched or twisted elbows, no feet through the ground)? Hands hold the grips?
-- In a fight the torso turns and the ready posture shows. The mannequin is now the only body (no round head, no
-  separate blue chest): does it read as a hero in a tunic, skirt and cape? Look from the front, side and back, walking
-  and running. Does the head ever face somewhere the body does not? Is the bigger mannequin head cute or odd?
+### Characters and mobs (the bean rebuild)
+- Walk, run, sprint, jump, land, crouch, turn quickly, climb a ladder, mantle a ledge, vault, swing every weapon, draw the
+  bow, cast: do the arms and legs stay attached to the bean at all times (no part detached, spinning or stretched wrongly,
+  no feet through the ground)? Do the hands hold the grips?
+- Feel of the animation: is the waddle, bounce, squash and stretch fun without being silly? Anything too strong or too
+  frantic (legs at a sprint, landing squash, hit wobble, idle fidget)? All strengths are Inspector values on `BeanAnimator`.
+- Hit reactions (flinch, stagger, knockdown, death flop) and the face (blink, open mouth when hurt, shut eyes when down).
+- Armor on and off (helmet, chest plate, leggings, boots) over the tunic, belt, pouch and cape: no clipping, and a piece
+  appears at once when equipped. Look from the front, side and back, standing and running. Can you tell players, bots
+  and mobs apart from far away?
 - Wood axe: size and hold now look right in the hand and on the belt? Every other weapon: held at the grip, not stiff?
-- Leg armor and boots: fitted to the skinned legs (slimmer now). Helmet sits on the new head and hides the hair tuft.
+- Leg armor and boots: fitted to the stubby bean legs. The helmet sits above the eyes and hides the hair tuft.
 - Minimap (top right): shows terrain, roads, buildings and walls around you (90 m), like a slice of the M map. Check at night.
 - Fireflies and pollen are small soft glowing dots, never squares. The mist walls at the map section edges look like
   drifting mist, with no flat pale rectangle in the sky.

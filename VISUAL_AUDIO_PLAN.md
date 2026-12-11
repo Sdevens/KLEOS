@@ -69,9 +69,9 @@ the same fixed views at dawn, noon, golden hour, night and in a storm, rendered 
 ---
 
 ## Phase 4: characters and animation (later)
-- Replace the proxy body with a modeled, rigged chibi-heroic character (big head, slim body) keeping the collider and
-  hit zones; armor sets as meshes; cloth cloak with simple physics.
-- Animation set through an Animator fed by `Locomotion` (gait, phase, traversal) and `FightStance`: idle, walk, run,
+- Players are now code-built beans (`Scripts/Characters`, original Fall Guys-style design); a modeled, rigged final character
+  can replace them (same collider and hit zones); armor sets as meshes; cloth cloak with simple physics.
+- Animation set (now procedural in `BeanAnimator`, whose `Speed`, `Gait`, `Phase`, `Airborne` and `Traversal` could feed an Animator): idle, walk, run,
   sprint, crouch, jump, mantle, vault, climb, each weapon's light combo, heavy, charge, plunge, sweep, kick, block,
   parry, dodge, bow draw/aim/release, cast poses per spell type, hit reactions, deaths, emotes.
 - Creatures: Spartoi, Hoplite, Harpy, Satyr, Minotaur, the silver stag, the owl, the merchant; each with its own

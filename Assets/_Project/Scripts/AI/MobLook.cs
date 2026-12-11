@@ -7,7 +7,7 @@ namespace SurvivalGame.AI
 {
     /// <summary>
     /// Dresses a mob's gray-box body as its creature, on the same CC0 mannequin the players wear
-    /// (<see cref="HumanoidBody.ModelPath"/>): Spartoi (bone-white warriors sprung from dragon's teeth, bronze helmet
+    /// (<see cref="MannequinTools.ModelPath"/>): Spartoi (bone-white warriors sprung from dragon's teeth, bronze helmet
     /// and sword), Hoplite (bone, crested Corinthian helmet, spear; the shield stays), Harpy (dusky violet with beating
     /// wings, airborne pose), Minotaur (dark hide, bull's head with horns, a great double axe) and Satyr (goat-legged,
     /// small horns, pointed ears, neutral). Hostile mobs carry red-orange glowing eyes (ART_DIRECTION.md).
@@ -61,7 +61,7 @@ namespace SurvivalGame.AI
 
         private void Start()
         {
-            if (!enabled || Application.isBatchMode || !HumanoidBody.Enabled)
+            if (!enabled || Application.isBatchMode || !MannequinTools.Enabled)
             {
                 enabled = false;
                 return;
@@ -117,19 +117,19 @@ namespace SurvivalGame.AI
         {
             _kind = KindOf(name);
             _model = transform.Find("Model");
-            GameObject prefab = Resources.Load<GameObject>(HumanoidBody.ModelPath);
+            GameObject prefab = Resources.Load<GameObject>(MannequinTools.ModelPath);
             if (_kind == null || _model == null || prefab == null)
             {
                 return false;
             }
 
-            _arm = HumanoidBody.FindIn(_model, "Arm");
+            _arm = MannequinTools.FindIn(_model, "Arm");
             float height = Height();
 
             _root = Instantiate(prefab, _model, false).transform;
             _root.name = "Creature Body";
             _root.localPosition = Vector3.zero;
-            HumanoidBody.SetLayer(_root, _model.gameObject.layer);
+            MannequinTools.SetLayer(_root, _model.gameObject.layer);
             Transform toeL = Find("ball_l");
             Transform footL = Find("foot_l");
             Transform head = Find("Head");
@@ -419,7 +419,7 @@ namespace SurvivalGame.AI
                 return false;
             }
 
-            Transform claw = HumanoidBody.FindIn(_arm, "Claw");
+            Transform claw = MannequinTools.FindIn(_arm, "Claw");
             Vector3 end = claw != null ? _arm.InverseTransformPoint(claw.position) : _arm.InverseTransformDirection(_model.forward);
             _gripLocal = end * share;
             return _gripLocal.sqrMagnitude > 1e-6f;
@@ -467,7 +467,7 @@ namespace SurvivalGame.AI
 
         private Transform Find(string bone)
         {
-            return HumanoidBody.FindIn(_root, bone);
+            return MannequinTools.FindIn(_root, bone);
         }
 
         // ---------- Motion ----------
@@ -482,14 +482,14 @@ namespace SurvivalGame.AI
 
             animator.applyRootMotion = false;
             animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
-            AnimationClip[] all = Resources.LoadAll<AnimationClip>(HumanoidBody.ModelPath);
-            AnimationClip idle = HumanoidBody.Clip(all, _kind == "satyr" ? "Idle_Loop" : "Sword_Idle") ??
-                                 HumanoidBody.Clip(all, "Idle_Loop");
-            AnimationClip walk = HumanoidBody.Clip(all, "Walk_Loop") ?? idle;
-            AnimationClip jog = HumanoidBody.Clip(all, "Jog_Fwd_Loop") ?? walk;
-            AnimationClip air = HumanoidBody.Clip(all, "Jump_Loop") ?? idle;
+            AnimationClip[] all = Resources.LoadAll<AnimationClip>(MannequinTools.ModelPath);
+            AnimationClip idle = MannequinTools.Clip(all, _kind == "satyr" ? "Idle_Loop" : "Sword_Idle") ??
+                                 MannequinTools.Clip(all, "Idle_Loop");
+            AnimationClip walk = MannequinTools.Clip(all, "Walk_Loop") ?? idle;
+            AnimationClip jog = MannequinTools.Clip(all, "Jog_Fwd_Loop") ?? walk;
+            AnimationClip air = MannequinTools.Clip(all, "Jump_Loop") ?? idle;
             // Wings keep a flying creature up, so only the walkers use the fall.
-            AnimationClip death = _kind == "harpy" ? null : HumanoidBody.Clip(all, "Death01");
+            AnimationClip death = _kind == "harpy" ? null : MannequinTools.Clip(all, "Death01");
             _hasDeathClip = death != null;
             _health = GetComponent<Health>();
             if (idle == null)
@@ -608,7 +608,7 @@ namespace SurvivalGame.AI
                 _carrying = false;
                 Vector3 grip = _arm.TransformPoint(_gripLocal);
                 Vector3 elbow = _upperArmR.position + _model.rotation * new Vector3(0.4f, -0.6f, -0.4f);
-                HumanoidBody.Solve(_upperArmR, _lowerArmR, _handR, grip, elbow);
+                MannequinTools.Solve(_upperArmR, _lowerArmR, _handR, grip, elbow);
             }
 
             if (_wings != null && !(_health != null && _health.IsDead))

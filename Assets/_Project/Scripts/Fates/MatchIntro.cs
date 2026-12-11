@@ -13,7 +13,7 @@ namespace SurvivalGame.Fates
     ///   1. a sweep over the island toward your own spawn while the Fates speak (an extra camera drawn over the
     ///      player camera);
     ///   2. the last <see cref="DescentSeconds"/>: every character comes down onto their spawn on a golden thread from
-    ///      the sky (looks only: the body is lifted with <see cref="PlayerVisuals.IntroLift"/>; the character itself
+    ///      the sky (looks only: the body is lifted with <see cref="SurvivalGame.Characters.CharacterVisuals.IntroLift"/>; the character itself
     ///      already stands there, frozen by the countdown).
     /// Made by <see cref="FatesBootstrap"/>.
     /// </summary>
@@ -33,7 +33,7 @@ namespace SurvivalGame.Fates
         {
             public LineRenderer Thread;
             public bool Landed;
-            public PlayerVisuals Visuals;
+            public SurvivalGame.Characters.CharacterVisuals Visuals;
         }
 
         private readonly Dictionary<PlayerIdentity, Entry> _entries = new Dictionary<PlayerIdentity, Entry>();
@@ -237,7 +237,7 @@ namespace SurvivalGame.Fates
             line.numCapVertices = 2;
             line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             line.receiveShadows = false;
-            entry = new Entry { Thread = line, Visuals = player.GetComponent<PlayerVisuals>() };
+            entry = new Entry { Thread = line, Visuals = player.GetComponent<SurvivalGame.Characters.CharacterVisuals>() };
             _entries[player] = entry;
             return entry;
         }

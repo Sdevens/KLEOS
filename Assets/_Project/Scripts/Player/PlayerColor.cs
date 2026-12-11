@@ -12,7 +12,6 @@ namespace SurvivalGame.Player
         // Stepping through the rainbow by this amount keeps giving new colors.
         private const float GoldenRatio = 0.618034f;
 
-        [SerializeField] private Renderer _bodyRenderer;
         [Tooltip("Colors in join order. Extra players get generated colors.")]
         [SerializeField] private Color[] _palette =
         {
@@ -34,9 +33,14 @@ namespace SurvivalGame.Player
 
         private void ApplyColor(int slot)
         {
-            _bodyRenderer.material.color = slot < _palette.Length
+            Color color = slot < _palette.Length
                 ? _palette[slot]
                 : Color.HSVToRGB(Mathf.Repeat(slot * GoldenRatio, 1f), 0.6f, 0.8f);
+            SurvivalGame.Characters.CharacterVisuals visuals = GetComponent<SurvivalGame.Characters.CharacterVisuals>();
+            if (visuals != null)
+            {
+                visuals.SetColor(color);
+            }
         }
     }
 }

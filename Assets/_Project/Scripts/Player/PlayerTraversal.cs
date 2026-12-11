@@ -14,7 +14,7 @@ namespace SurvivalGame.Player
     /// Run by the owner, like all movement (bots too: they press the same move keys). The move itself is a short set
     /// path with the collider off (<see cref="PlayerController.BeginScriptedMove"/>), checked for room before it
     /// starts, so it never ends inside a wall. What kind of move is playing and how long it lasts are shared, so
-    /// everyone sees the same body pose (<see cref="Locomotion.SetTraversal"/>). No attacking, blocking or casting
+    /// everyone sees the same body pose (<see cref="SurvivalGame.Characters.BeanAnimator.SetTraversal"/>). No attacking, blocking or casting
     /// during a move (<see cref="IActionLock"/>).
     /// </para>
     /// </summary>
@@ -79,7 +79,7 @@ namespace SurvivalGame.Player
         private PlayerController _controller;
         private PlayerControls _controls;
         private PlayerLook _look;
-        private Locomotion _locomotion;
+        private SurvivalGame.Characters.BeanAnimator _locomotion;
         private int _mask;
 
         private bool _moving;
@@ -176,7 +176,7 @@ namespace SurvivalGame.Player
         {
             if (_locomotion == null)
             {
-                _locomotion = GetComponent<Locomotion>();
+                _locomotion = GetComponent<SurvivalGame.Characters.BeanAnimator>();
                 if (_locomotion == null)
                 {
                     return;
