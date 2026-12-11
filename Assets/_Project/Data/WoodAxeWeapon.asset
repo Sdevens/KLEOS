@@ -230,7 +230,7 @@ MonoBehaviour:
   _chargingMoveMultiplier: 0.5
   _lungeSpeed: 6
   _lungeDuration: 0.15
-  _bladeLength: 1.3
+  _bladeLength: 1
   _offBladeLength: 0
   _bladeRadius: 0.18
   _blockReduction: 0.5
@@ -284,24 +284,24 @@ MonoBehaviour:
   _throwReaction: 1
   _switchTime: 0.5
   _holsterPose:
-    HandPosition: {x: -0.16, y: 0.3, z: -0.24}
-    BladeAngles: {x: -100, y: 0, z: 0}
+    HandPosition: {x: -0.2, y: 0.98, z: -0.1}
+    BladeAngles: {x: 118, y: 0, z: 0}
   _restPose:
-    HandPosition: {x: 0.6, y: 1, z: 0.25}
-    BladeAngles: {x: -50, y: 0, z: 0}
+    HandPosition: {x: 0.45, y: 0.95, z: 0.3}
+    BladeAngles: {x: -25, y: 0, z: 0}
   _blockPose:
     HandPosition: {x: 0.5, y: 1.1, z: 0.65}
     BladeAngles: {x: -20, y: -90, z: 0}
   _shape:
   - Shape: 3
-    Position: {x: 0, y: 0, z: 0.45}
+    Position: {x: 0, y: 0, z: 0.38}
     Euler: {x: 0, y: 0, z: 0}
-    Scale: {x: 0.07, y: 0.07, z: 1.1}
+    Scale: {x: 0.05, y: 0.05, z: 0.85}
     Color: {r: 0.5, g: 0.34, b: 0.18, a: 1}
     IsBlade: 0
   - Shape: 3
-    Position: {x: 0, y: 0.08, z: 0.95}
+    Position: {x: 0, y: 0.06, z: 0.76}
     Euler: {x: 0, y: 0, z: 0}
-    Scale: {x: 0.05, y: 0.3, z: 0.28}
+    Scale: {x: 0.04, y: 0.2, z: 0.18}
     Color: {r: 0.45, g: 0.47, b: 0.52, a: 1}
     IsBlade: 1

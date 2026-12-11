@@ -23,6 +23,8 @@ namespace SurvivalGame.AI
         private const int Walk = 1;
         private const int Jog = 2;
         private const int Air = 3;
+        private const int Death = 4;
+        private const float DeathBlend = 0.15f;
         private const float WalkClipSpeed = 1.4f;
         private const float JogClipSpeed = 3.4f;
 
@@ -43,8 +45,14 @@ namespace SurvivalGame.AI
         private Quaternion[] _wingRest;
         private PlayableGraph _graph;
         private AnimationMixerPlayable _mixer;
-        private readonly AnimationClipPlayable[] _clips = new AnimationClipPlayable[4];
-        private readonly float[] _lengths = new float[4];
+        private readonly AnimationClipPlayable[] _clips = new AnimationClipPlayable[5];
+        private readonly float[] _lengths = new float[5];
+        private Health _health;
+        private float _deadTime;
+        private bool _hasDeathClip;
+        private bool _carrying;
+        private Quaternion _armInHand;
+        private Vector3 _armInHandPosition;
         private Vector3 _lastPosition;
         private float _speed;
         private float _scale = 1f;
@@ -70,6 +78,9 @@ namespace SurvivalGame.AI
                 enabled = false;
             }
         }
+
+        /// <summary>True when this creature falls with the library's death animation (so the old tip-over is skipped).</summary>
+        public bool PlaysDeath => _ready && _hasDeathClip;
 
         /// <summary>The creature body's root (null until built, or when it could not be).</summary>
         public Transform Root => _ready ? _root : null;
@@ -477,6 +488,10 @@ namespace SurvivalGame.AI
             AnimationClip walk = HumanoidBody.Clip(all, "Walk_Loop") ?? idle;
             AnimationClip jog = HumanoidBody.Clip(all, "Jog_Fwd_Loop") ?? walk;
             AnimationClip air = HumanoidBody.Clip(all, "Jump_Loop") ?? idle;
+            // Wings keep a flying creature up, so only the walkers use the fall.
+            AnimationClip death = _kind == "harpy" ? null : HumanoidBody.Clip(all, "Death01");
+            _hasDeathClip = death != null;
+            _health = GetComponent<Health>();
             if (idle == null)
             {
                 return false;
@@ -485,8 +500,8 @@ namespace SurvivalGame.AI
             _graph = PlayableGraph.Create("Mob Body " + name);
             _graph.SetTimeUpdateMode(DirectorUpdateMode.GameTime);
             AnimationPlayableOutput output = AnimationPlayableOutput.Create(_graph, "Body", animator);
-            _mixer = AnimationMixerPlayable.Create(_graph, 4);
-            AnimationClip[] clips = { idle, walk, jog, air };
+            _mixer = AnimationMixerPlayable.Create(_graph, 5);
+            AnimationClip[] clips = { idle, walk, jog, air, death ?? idle };
             for (int i = 0; i < clips.Length; i++)
             {
                 _clips[i] = AnimationClipPlayable.Create(_graph, clips[i]);
@@ -538,10 +553,25 @@ namespace SurvivalGame.AI
                 _clips[Jog].SetSpeed(Mathf.Clamp(_speed / jogSpeed, 0.6f, 2f));
             }
 
-            _mixer.SetInputWeight(Idle, idle);
-            _mixer.SetInputWeight(Walk, walk);
-            _mixer.SetInputWeight(Jog, jog);
-            _mixer.SetInputWeight(Air, air);
+            // Dead: the fall plays once and the body stays down.
+            float dying = 0f;
+            if (_hasDeathClip && _health != null && _health.IsDead)
+            {
+                _deadTime += dt;
+                dying = Mathf.Clamp01(_deadTime / DeathBlend);
+                _clips[Death].SetTime(Mathf.Min(_deadTime, _lengths[Death] - 0.02f));
+            }
+            else
+            {
+                _deadTime = 0f;
+            }
+
+            float alive = 1f - dying;
+            _mixer.SetInputWeight(Idle, idle * alive);
+            _mixer.SetInputWeight(Walk, walk * alive);
+            _mixer.SetInputWeight(Jog, jog * alive);
+            _mixer.SetInputWeight(Air, air * alive);
+            _mixer.SetInputWeight(Death, dying);
             for (int i = 0; i < 4; i++)
             {
                 double time = _clips[i].GetTime();
@@ -560,14 +590,28 @@ namespace SurvivalGame.AI
             }
 
             // The right hand rides the mob's swing arm, so every wind-up and swipe reads on the body.
-            if (_arm != null && _gripLocal.sqrMagnitude > 1e-6f)
+            bool dead = _hasDeathClip && _health != null && _health.IsDead;
+            if (dead && _arm != null && _handR != null)
             {
+                // Fallen: the weapon stays in the hand instead of standing in the air where the swing arm was.
+                if (!_carrying)
+                {
+                    _carrying = true;
+                    _armInHand = Quaternion.Inverse(_handR.rotation) * _arm.rotation;
+                    _armInHandPosition = _handR.InverseTransformPoint(_arm.position);
+                }
+
+                _arm.SetPositionAndRotation(_handR.TransformPoint(_armInHandPosition), _handR.rotation * _armInHand);
+            }
+            else if (_arm != null && _gripLocal.sqrMagnitude > 1e-6f)
+            {
+                _carrying = false;
                 Vector3 grip = _arm.TransformPoint(_gripLocal);
                 Vector3 elbow = _upperArmR.position + _model.rotation * new Vector3(0.4f, -0.6f, -0.4f);
                 HumanoidBody.Solve(_upperArmR, _lowerArmR, _handR, grip, elbow);
             }
 
-            if (_wings != null)
+            if (_wings != null && !(_health != null && _health.IsDead))
             {
                 float beat = Mathf.Sin(Time.time * 9f) * 35f;
                 _wings[0].localRotation = _wingRest[0] * Quaternion.AngleAxis(beat, Vector3.forward);

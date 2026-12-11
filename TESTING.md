@@ -19,12 +19,19 @@ things the suite can't reach (real keys and mouse, a second computer, a 720p win
 ### Characters and mobs (new: Step 5)
 - Walk, run, sprint, crouch, climb a ladder, mantle a ledge, swing every weapon, draw the bow: do the skinned arms and legs
   stay with the body and the weapon (no stretched or twisted elbows, no feet through the ground)? Hands hold the grips?
-- In a fight the torso turns and the ready posture shows. Does it read as KLEOS (round head, shirt, robe) or as a
-  mannequin in a costume? The skin and joint colours are stand-ins.
+- In a fight the torso turns and the ready posture shows. The mannequin is now the only body (no round head, no
+  separate blue chest): does it read as a hero in a tunic, skirt and cape? Look from the front, side and back, walking
+  and running. Does the head ever face somewhere the body does not? Is the bigger mannequin head cute or odd?
+- Wood axe: size and hold now look right in the hand and on the belt? Every other weapon: held at the grip, not stiff?
+- Leg armor and boots: fitted to the skinned legs (slimmer now). Helmet sits on the new head and hides the hair tuft.
+- Minimap (top right): shows terrain, roads, buildings and walls around you (90 m), like a slice of the M map. Check at night.
+- Fireflies and pollen are small soft glowing dots, never squares. The mist walls at the map section edges look like
+  drifting mist, with no flat pale rectangle in the sky.
+- Item icons: wood axe, leggings and boots were redrawn. Do all the inventory icons read at 48 px?
+- Mob death: Spartoi, Hoplite, Satyr and the Minotaur fall with an animation and stay down (the Harpy still tips over).
 - Mobs (F1 spawn, or solo Trial 1 and 2): Spartoi, Hoplite, Harpy, the Minotaur and a satyr. Readable at 20 m and at night
   (glowing eyes)? Does the walk speed match the clip (no moonwalking)? The silver stag should still look like a stag.
-- Not done: armor sits on the hidden proxy limbs, so leg armor may float a little off the skinned legs. Death keeps the
-  old tip-over.
+
 
 ### Effects (new: Step 4)
 - Practice yard: swing at a dummy with each weapon. Do the swing arcs follow the blade tip (not the hand or the air

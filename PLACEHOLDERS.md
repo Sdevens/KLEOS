@@ -878,7 +878,7 @@ Impact 5 = seen or heard all the time (replace first) ... 1 = rarely noticed.
 - **Impact:** 5
 - **Used in:** Every player and bot (Combat/CharacterRig, FightStance, TorsoMesh)
 - **Drop the final file at:** `Assets/_Project/Resources/Replace/Models/char_player.fbx`
-- **Stand-in now:** CC0 Quaternius UAL mannequin (Resources/Characters/StandIn), skin-toned, IK'd over the proxy skeleton; KLEOS round head, shirt and robe kept (Combat/HumanoidBody)
+- **Stand-in now:** CC0 Quaternius UAL mannequin (Resources/Characters/StandIn), skin-toned, IK'd over the proxy skeleton; the mannequin is the only body drawn: tunic cut from its chest in the seat colour, its own head with eyes and hair, cloth skirt and cape (Combat/HumanoidBody)
 - **Spec:** Humanoid FBX, 1.8 m tall, Y up, feet at origin, facing +Z, Humanoid rig, under 8k tris, slightly oversized head; tunic, sash, cloak as separate meshes; tint mask for seat colour. Stylized low-poly, chunky readable shapes, flat or softly painted colours (ART_DIRECTION.md palette), no realism or photo textures
 
 ### char_merchant

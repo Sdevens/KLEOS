@@ -164,7 +164,7 @@ namespace SurvivalGame.World
 
         private ParticleSystem MakeFireflies()
         {
-            ParticleSystem system = MakeSystem("Fireflies", ParticleMaterials.Additive(), 45f, 2.5f);
+            ParticleSystem system = MakeSystem("Fireflies", ParticleMaterials.Additive(ParticleMaterials.SoftDot), 45f, 2.5f);
             ParticleSystem.MainModule main = system.main;
             main.startLifetime = new ParticleSystem.MinMaxCurve(5f, 9f);
             main.startSpeed = 0.15f;
@@ -186,7 +186,7 @@ namespace SurvivalGame.World
 
         private ParticleSystem MakePollen()
         {
-            ParticleSystem system = MakeSystem("Pollen and dust", ParticleMaterials.Additive(), 30f, 10f);
+            ParticleSystem system = MakeSystem("Pollen and dust", ParticleMaterials.Additive(ParticleMaterials.SoftDot), 30f, 10f);
             ParticleSystem.MainModule main = system.main;
             main.startLifetime = new ParticleSystem.MinMaxCurve(6f, 10f);
             main.startSpeed = 0.1f;

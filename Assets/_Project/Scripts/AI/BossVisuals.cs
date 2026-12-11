@@ -125,6 +125,14 @@ namespace SurvivalGame.AI
             if (_boss.IsDead)
             {
                 _deadTime += Time.deltaTime;
+                MobLook look = GetComponent<MobLook>();
+                if (look != null && look.PlaysDeath)
+                {
+                    // The creature body plays its own fall (MobLook): the model just stays upright.
+                    _model.localRotation = Quaternion.identity;
+                    return;
+                }
+
                 float t = Mathf.Clamp01(_deadTime / 1.2f);
                 t *= t;
                 _model.localRotation = Quaternion.Euler(-90f * t, 0f, 0f);

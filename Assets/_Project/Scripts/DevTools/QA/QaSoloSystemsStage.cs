@@ -194,6 +194,31 @@ namespace SurvivalGame.DevTools.QA
             SurvivalGame.Combat.HumanoidBody body = player.GetComponent<SurvivalGame.Combat.HumanoidBody>();
             c.Check("Player wears the skinned body", body != null && body.Root != null);
             yield return c.Frames(3);
+            c.Check("Only the mannequin is drawn (old torso and round head hidden, tunic on the body)", body != null && body.ShowsOnlyTheMannequin);
+
+            // The minimap: its camera sits high above the land and its picture has real terrain in it, not one flat colour.
+            SurvivalGame.UI.Minimap minimap = Object.FindAnyObjectByType<SurvivalGame.UI.Minimap>();
+            if (minimap != null && minimap.MapCamera != null && minimap.MapCamera.targetTexture != null)
+            {
+                yield return c.Wait(0.6f);
+                RenderTexture picture = minimap.MapCamera.targetTexture;
+                RenderTexture previous = RenderTexture.active;
+                RenderTexture.active = picture;
+                Texture2D read = new Texture2D(picture.width, picture.height, TextureFormat.RGB24, false);
+                read.ReadPixels(new Rect(0, 0, picture.width, picture.height), 0, 0);
+                RenderTexture.active = previous;
+                System.Collections.Generic.HashSet<int> buckets = new System.Collections.Generic.HashSet<int>();
+                Color32[] pixels = read.GetPixels32();
+                for (int i = 0; i < pixels.Length; i += 7)
+                {
+                    buckets.Add((pixels[i].r >> 4) << 8 | (pixels[i].g >> 4) << 4 | (pixels[i].b >> 4));
+                }
+
+                Object.Destroy(read);
+                c.Check("The minimap camera is high above the player", minimap.MapCamera.transform.position.y > player.transform.position.y + 100f,
+                    $"{minimap.MapCamera.transform.position.y - player.transform.position.y:0} m above");
+                c.Check("The minimap shows terrain (not one flat colour)", buckets.Count >= 12, $"{buckets.Count} colour buckets");
+            }
             SurvivalGame.AI.MobLook look = mob != null ? mob.GetComponent<SurvivalGame.AI.MobLook>() : null;
             c.Check("The Spartoi wears its creature body", look != null && look.Root != null);
 
@@ -228,6 +253,13 @@ namespace SurvivalGame.DevTools.QA
             QaWalker.Stop();
             c.Check("The attack button swings the weapon", swung);
             c.Check("Your attacks kill the Spartoi", mobHealth == null || mobHealth.IsDead, mobHealth != null ? $"{mobHealth.Current:0} HP left" : string.Empty);
+            if (look != null && mobHealth != null)
+            {
+                yield return c.Wait(1.2f);
+                Transform deadModel = mob != null ? mob.transform.Find("Model") : null;
+                c.Check("The dead Spartoi plays its fall (not the tip-over)", look.PlaysDeath && (deadModel == null || Quaternion.Angle(deadModel.localRotation, Quaternion.identity) < 1f));
+            }
+
             yield return c.Wait(0.5f);
             c.Check("A mob kill pays 15 credits", player.GetComponent<PlayerCredits>().Credits - credits == 15,
                 $"{credits} -> {player.GetComponent<PlayerCredits>().Credits}");

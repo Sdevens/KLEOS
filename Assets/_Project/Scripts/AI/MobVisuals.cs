@@ -31,6 +31,7 @@ namespace SurvivalGame.AI
         [SerializeField, Min(0.1f)] private float _blendSpeed = 12f;
 
         private MobBrain _brain;
+        private MobLook _look;
         private MobMelee _melee;
         private CapsuleCollider _collider;
 
@@ -40,9 +41,10 @@ namespace SurvivalGame.AI
             _melee = GetComponent<MobMelee>();
             _collider = GetComponent<CapsuleCollider>();
             // The creature body over the gray box (looks only).
-            if (GetComponent<MobLook>() == null)
+            _look = GetComponent<MobLook>();
+            if (_look == null)
             {
-                gameObject.AddComponent<MobLook>();
+                _look = gameObject.AddComponent<MobLook>();
             }
         }
 
@@ -59,7 +61,13 @@ namespace SurvivalGame.AI
                     Blend(Vector3.zero, Quaternion.Euler(-_staggerLean, 0f, wobble), _armRest);
                     break;
                 case MobState.Dead:
-                    // Tip over backward, speeding up like a falling tree.
+                    // A creature body plays its own fall (MobLook); the gray box tips over like a falling tree.
+                    if (_look != null && _look.PlaysDeath)
+                    {
+                        _model.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+                        break;
+                    }
+
                     float fall = Mathf.Clamp01(time / _fallTime);
                     fall *= fall;
                     _model.SetLocalPositionAndRotation(Vector3.up * (_collider.radius * fall),

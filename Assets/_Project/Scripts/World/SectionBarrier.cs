@@ -108,17 +108,7 @@ namespace SurvivalGame.World
 
         private static void AddMist(Transform piece)
         {
-            // A faint curtain, so the line reads even where the mist is thin.
-            GameObject curtain = Primitives.Create(PrimitiveType.Cube);
-            Destroy(curtain.GetComponent<Collider>());
-            curtain.transform.SetParent(piece, false);
-            curtain.transform.localPosition = new Vector3(0f, -BoxCenterY + 30f, 0f);
-            curtain.transform.localScale = new Vector3(0.4f, 110f, PieceLength);
-            Renderer curtainRenderer = curtain.GetComponent<Renderer>();
-            curtainRenderer.sharedMaterial = LineMaterial(new Color(0.62f, 0.68f, 0.95f, 0.07f));
-            curtainRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            curtainRenderer.receiveShadows = false;
-
+            // Only soft drifting mist: a solid curtain box showed up as a flat pale rectangle in the sky.
             GameObject mist = new GameObject("Mist");
             mist.transform.SetParent(piece, false);
             mist.transform.localPosition = new Vector3(0f, -BoxCenterY + 25f, 0f);
@@ -133,12 +123,12 @@ namespace SurvivalGame.World
             main.startSpeed = new ParticleSystem.MinMaxCurve(0.3f, 1.4f);
             main.startSize = new ParticleSystem.MinMaxCurve(16f, 30f);
             main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.78f, 0.82f, 1f, 0.16f), new Color(0.58f, 0.52f, 0.85f, 0.13f));
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.78f, 0.82f, 1f, 0.12f), new Color(0.58f, 0.52f, 0.85f, 0.1f));
             main.simulationSpace = ParticleSystemSimulationSpace.Local;
-            main.maxParticles = 140;
+            main.maxParticles = 220;
 
             ParticleSystem.EmissionModule emission = system.emission;
-            emission.rateOverTime = 16f;
+            emission.rateOverTime = 26f;
 
             ParticleSystem.ShapeModule shape = system.shape;
             shape.shapeType = ParticleSystemShapeType.Box;

@@ -71,7 +71,7 @@ namespace SurvivalGame.World
 
         private void Awake()
         {
-            _flameMaterial = ParticleMaterials.Additive();
+            _flameMaterial = ParticleMaterials.Additive(ParticleMaterials.SoftDot);
             for (int i = 0; i < _maxLights; i++)
             {
                 GameObject go = new GameObject("Fire Light");

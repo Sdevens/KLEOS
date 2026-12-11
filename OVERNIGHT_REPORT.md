@@ -239,3 +239,16 @@ Build (development, RTX 5070, 1920x1080, Ultra; 4.2 ms is the 240 Hz display cap
    read as magic, and does the screen stay clear in a fight?
 10. **Online with a friend (join code):** check that both of you see each other's skinned bodies, mob bodies and
     effects. These are looks-only and run on every computer. Watch for anything that shows on one screen only.
+
+## Video playtest fixes (2026-12-11)
+Full QA: 254 passed, 0 failed, 0 console errors (new checks: only the mannequin is drawn, minimap high and varied, dead mob plays its fall).
+1. Double body: the old torso, visor, round head and face are hidden; the mannequin has a tunic cut from its own chest (seat colour), its own head (eyes, hair tuft), a cloth skirt and a curved cape.
+2. Head facing: the head is now the mannequin head bound to the neck, so it follows the torso. Not reproduced in my shots; please check by eye while running, strafing and fighting.
+3. Wood axe: 0.85 m haft, small head, reach 1.3 to 1.0, calmer rest pose, holster moved from knee to belt. Swords, daggers, spear, staff and bow were checked in a contact sheet and left unchanged (swords read big but match their reach). Dagger, spear and staff could not be shown (loadout slots full); not checked.
+4. Fireflies, pollen and night fires were additive quads with no texture: now soft dots.
+5. Minimap camera sat 60 m over the player, inside hills: now 400 m up, 90 m radius, same even light as the M map. It shows terrain, roads, buildings and walls but not the M map's name labels.
+6. Mist walls: the solid curtain box (the pale rectangle) is removed; only drifting mist remains. Not seen in a shot; check by eye.
+7. Icons: axe, leggings, boots redrawn from models. The chestplate icon still reads a bit like a bucket.
+8. Leg armor slimmed to the skinned legs (0.62 x); helmet resized to the new head and hides the hair tuft. Only checked in shots before the final fit tweak.
+9. Mob death: walkers play Death01 and keep their weapon; the Harpy still tips over.
+Not done: night close-ups of the player (the practice yard has no night; one solo night shot only), the mannequin head is a long egg and may want art.
