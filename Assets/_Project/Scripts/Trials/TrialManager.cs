@@ -1469,8 +1469,17 @@ namespace SurvivalGame.Trials
             }
 
             Color color = new Color(1f, 0.45f, 0.1f, 1f);
+            // The strike: a blinding flash, a ring of fire on the ground and a spray of sparks.
+            SurvivalGame.Effects.Fx.Flash(position + Vector3.up, new Color(1f, 0.8f, 0.4f) * 1.6f, 7f);
+            SurvivalGame.Effects.Fx.Ring(position + Vector3.up * 0.5f, color, 6f, 0.5f);
+            SurvivalGame.Effects.Fx.Sparks(position + Vector3.up, Vector3.up, 30, color, 9f, 0.08f);
             for (float t = 0f; t < 1.5f; t += Time.deltaTime)
             {
+                if (UnityEngine.Random.value < 0.6f)
+                {
+                    SurvivalGame.Effects.Fx.Motes(position, 2, color, 1.2f, 3f, 1.2f);
+                }
+
                 float k = t / 1.5f;
                 float width = Mathf.Lerp(2.5f, 0.2f, k);
                 column.transform.position = position + Vector3.up * 15f;
@@ -1479,6 +1488,7 @@ namespace SurvivalGame.Trials
                 yield return null;
             }
 
+            SurvivalGame.Effects.Fx.Puff(position + Vector3.up * 0.3f, 8, new Color(0.22f, 0.2f, 0.2f, 0.55f), 1.2f, 1.2f, 1.2f);
             Destroy(column);
         }
     }

@@ -151,6 +151,8 @@ namespace SurvivalGame.Magic
                 Rise = emitter.Rise * Random.Range(0.8f, 1.2f), Size = emitter.Size,
                 Drift = new Vector3(Random.Range(-0.6f, 0.6f), 0f, Random.Range(-0.6f, 0.6f)) + new Vector3(0.8f, 0f, 0.3f),
             });
+            // Glowing motes in the signal's colour make it read as divine, not as an ordinary fire or spring.
+            SurvivalGame.Effects.Fx.Motes(emitter.Point, 2, emitter.Color, emitter.Spread + 0.4f, emitter.Rise * 0.5f, 1.6f);
         }
     }
 }

@@ -83,6 +83,8 @@ namespace SurvivalGame.AI
 
         private void PlayImpact(HitOutcome outcome, Vector3 position)
         {
+            SurvivalGame.Effects.Fx.Impact(outcome, position, transform.position + Vector3.up, _kind == "minotaur" || _kind == "hoplite");
+
             string id = outcome switch
             {
                 HitOutcome.Blocked => "sfx_block",

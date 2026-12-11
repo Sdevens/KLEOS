@@ -1,3 +1,4 @@
+using SurvivalGame.Effects;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -40,6 +41,7 @@ namespace SurvivalGame.Magic
             public Func<Effect, bool> Tick;
             public Vector3 Velocity;
             public float Size;
+            public Color Color;
             public int Key;
             public Transform Follow;
             public LineRenderer Line;
@@ -181,6 +183,30 @@ namespace SurvivalGame.Magic
                 beam.Line.endWidth = Mathf.Min(3.2f, (to - from).magnitude * 0.35f) * flicker;
             }
 
+            // Particles on top of the shape (Effects/Fx): what each god's beam throws off.
+            if (lightning)
+            {
+                if (UnityEngine.Random.value < 0.5f)
+                {
+                    Fx.Sparks(to, Vector3.zero, 3, spell.Color, 5f, 0.04f);
+                    Fx.Flash(to, spell.Color * 1.3f, 0.7f);
+                }
+            }
+            else if (drain)
+            {
+                // Dark motes pulled from the target toward the caster.
+                Fx.Motes(Vector3.Lerp(to, from, UnityEngine.Random.value * 0.4f) + Vector3.down * 0.2f, 1, spell.Color, 0.25f, 0.4f, 0.5f);
+            }
+            else
+            {
+                // Forge fire: embers and heat flicker at the far end of the cone.
+                Fx.Sparks(to + UnityEngine.Random.insideUnitSphere * 0.6f, to - from, 2, spell.Color, 3.5f, 0.06f);
+                if (UnityEngine.Random.value < 0.35f)
+                {
+                    Fx.Puff(to, 1, new Color(0.35f, 0.3f, 0.28f, 0.35f), 0.6f, 0.5f, 1f);
+                }
+            }
+
             beam.Arc.enabled = hasArc;
             if (hasArc)
             {
@@ -219,9 +245,12 @@ namespace SurvivalGame.Magic
                 e.Object.transform.position += e.Velocity * Time.deltaTime;
                 float pulse = 0.4f + 0.12f * Mathf.Sin(Time.time * 30f);
                 e.Object.transform.localScale = Vector3.one * pulse;
+                // A short glittering tail, so a bolt can be read in flight.
+                Fx.Motes(e.Object.transform.position, 1, e.Color, 0.08f, 0.1f, 0.35f);
                 return Time.time < e.Until;
             });
             bolt.Velocity = velocity;
+            bolt.Color = color;
             BoltsById[id] = bolt;
         }
 
@@ -248,6 +277,9 @@ namespace SurvivalGame.Magic
                 return t < 1f;
             });
             burst.Size = size;
+            Fx.Sparks(point, Vector3.zero, Mathf.RoundToInt(6 + size * 6f), color, 3f + size * 2.5f, 0.06f);
+            Fx.Flash(point, color * 1.4f, size * 1.1f);
+            Fx.Ring(point, color, size * 2f, 0.3f);
         }
 
         // ---------- Vines ----------
@@ -277,6 +309,8 @@ namespace SurvivalGame.Magic
                 return Time.time < e.Until;
             });
             VinesById[id] = effect;
+            Fx.Puff(point + Vector3.up * 0.1f, 6, new Color(0.55f, 0.47f, 0.34f, 0.55f), 0.6f, radius * 0.6f, 0.5f);
+            Fx.Motes(point, 10, new Color(0.5f, 0.95f, 0.4f), radius * 0.7f, 1f, 1.2f);
         }
 
         public static void BurnVines(int id, Vector3 point, bool burning)
@@ -295,6 +329,8 @@ namespace SurvivalGame.Magic
             if (burning)
             {
                 Burst(point + Vector3.up, SpellBook.Get(God.Hephaestus).Color, 3f);
+                Fx.Motes(point, 30, new Color(1f, 0.55f, 0.2f), 1.5f, 2.2f, 1.6f);
+                Fx.Puff(point + Vector3.up, 6, new Color(0.25f, 0.22f, 0.2f, 0.5f), 1.2f, 1f, 1.4f);
             }
         }
 
@@ -397,6 +433,7 @@ namespace SurvivalGame.Magic
         public static void AegisBlock(Vector3 point, Color color)
         {
             Burst(point, color, 0.9f);
+            Fx.Sparks(point, Vector3.zero, 10, color, 5f);
         }
 
         // ---------- Ares: the war cry aura ----------
@@ -419,6 +456,8 @@ namespace SurvivalGame.Magic
                 return t < 1f;
             });
             shout.Size = shoutRadius;
+            Fx.Ring(holder.position + Vector3.up, color, shoutRadius * 1.2f, 0.4f);
+            Fx.Puff(holder.position + Vector3.up * 0.1f, 8, new Color(0.86f, 0.78f, 0.64f, 0.5f), 0.7f, 1f, 0.4f);
 
             // The fury: a flickering red glow round the body while it lasts.
             GameObject glow = GlassShape(PrimitiveType.Sphere, new Color(color.r, color.g, color.b, 0.22f), holder.position,
@@ -432,6 +471,11 @@ namespace SurvivalGame.Magic
 
                 e.Object.transform.position = e.Follow.position + Vector3.up * 0.95f;
                 float pulse = 1f + 0.06f * Mathf.Sin(Time.time * 18f);
+                if (UnityEngine.Random.value < 0.4f)
+                {
+                    Fx.Motes(e.Follow.position, 1, new Color(1f, 0.35f, 0.2f), 0.5f, 1.4f, 0.7f);
+                }
+
                 e.Object.transform.localScale = new Vector3(1.3f, 2.1f, 1.3f) * pulse;
                 return Time.time < e.Until;
             });
@@ -467,6 +511,11 @@ namespace SurvivalGame.Magic
                 {
                     crest.localPosition = crest.localRotation * Vector3.forward * distance + Vector3.up * (height * 0.5f);
                     crest.localScale = new Vector3(distance * 0.32f, height, 0.5f);
+                    if (UnityEngine.Random.value < 0.25f)
+                    {
+                        // Spray off the crest.
+                        Fx.Puff(crest.position + Vector3.up * (height * 0.5f), 1, new Color(0.9f, 0.97f, 1f, 0.6f), 0.5f, 0.3f, 1.2f);
+                    }
                 }
 
                 return t < 1f;
@@ -491,6 +540,11 @@ namespace SurvivalGame.Magic
                 }
 
                 e.Object.transform.position = e.Follow.position + Vector3.up * 0.95f;
+                if (UnityEngine.Random.value < 0.3f)
+                {
+                    Fx.Sparks(e.Follow.position + Vector3.up * 1.4f, Vector3.down, 1, new Color(0.5f, 0.75f, 1f), 1f, 0.04f);
+                }
+
                 return Time.time < e.Until;
             });
             effect.Follow = target;
@@ -512,9 +566,17 @@ namespace SurvivalGame.Magic
                 float fade = Mathf.Clamp01((e.Until - Time.time) / 2f);
                 float width = e.Size * (1f + 0.08f * Mathf.Sin(Time.time * 5f)) * Mathf.Min(grow, fade);
                 e.Object.transform.localScale = new Vector3(width, e.Object.transform.localScale.y, width);
+                if (UnityEngine.Random.value < 0.5f)
+                {
+                    // Light motes climbing the shaft.
+                    Fx.Motes(e.Velocity, 1, e.Color, e.Size * 0.4f, 3f, 2.2f);
+                }
+
                 return Time.time < e.Until;
             });
             effect.Size = width;
+            effect.Velocity = point;
+            effect.Color = color;
         }
 
         /// <summary>A beam of light between two points (Apollo's mirrors), refreshed while it lasts.</summary>
@@ -562,6 +624,8 @@ namespace SurvivalGame.Magic
             });
             effect.Velocity = point;
             effect.Size = seconds;
+            Fx.Motes(point, 40, color, 1f, 1.6f, 2.4f);
+            Fx.Ring(point + Vector3.up * 0.3f, color, 4f, 0.6f);
             for (int i = 0; i < 3; i++)
             {
                 Burst(point + Vector3.up * (0.4f * i), color, 1.2f + i * 0.4f);
@@ -602,7 +666,13 @@ namespace SurvivalGame.Magic
 
                 // The bolt of lightning under the cloud flashes.
                 Transform flash = e.Object.transform.GetChild(e.Object.transform.childCount - 1);
-                flash.gameObject.SetActive(Mathf.Repeat(Time.time * 5f, 1f) < 0.35f);
+                bool lit = Mathf.Repeat(Time.time * 5f, 1f) < 0.35f;
+                if (lit && !flash.gameObject.activeSelf)
+                {
+                    Fx.Flash(flash.position + Vector3.up * 6f, SpellBook.Get(God.Zeus).Color * 1.5f, 6f);
+                }
+
+                flash.gameObject.SetActive(lit);
                 return Time.time < e.Until;
             });
             effect.Follow = holder;

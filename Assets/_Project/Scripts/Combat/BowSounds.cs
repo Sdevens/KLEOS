@@ -43,6 +43,17 @@ namespace SurvivalGame.Combat
 
         private void PlayImpact(HitOutcome outcome, Vector3 position, bool isHeadshot)
         {
+            if (outcome == HitOutcome.Ignored)
+            {
+                // Arrow into stone or wood: a little dust.
+                SurvivalGame.Effects.Fx.Puff(position, 2, new Color(0.8f, 0.74f, 0.64f, 0.6f), 0.25f, 0.08f, 0.3f);
+            }
+            else
+            {
+                SurvivalGame.Effects.Fx.Impact(outcome, position, transform.position + Vector3.up, isHeadshot);
+            }
+
+
             string id = outcome switch
             {
                 HitOutcome.Blocked => "sfx_block",

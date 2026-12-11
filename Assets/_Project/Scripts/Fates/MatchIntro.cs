@@ -32,6 +32,7 @@ namespace SurvivalGame.Fates
         private class Entry
         {
             public LineRenderer Thread;
+            public bool Landed;
             public PlayerVisuals Visuals;
         }
 
@@ -190,6 +191,26 @@ namespace SurvivalGame.Fates
                     Color c = new Color(ThreadColor.r, ThreadColor.g, ThreadColor.b, ThreadColor.a * threadAlpha);
                     thread.startColor = c;
                     thread.endColor = new Color(c.r, c.g, c.b, 0f);
+                }
+
+                // Glitter along the thread while lowering, and a soft gold ring and dust where the feet touch down.
+                if (show && afterLanding <= 0f && Random.value < 0.35f)
+                {
+                    SurvivalGame.Effects.Fx.Motes(player.transform.position + Vector3.up * (lift + 2f + Random.value * 8f), 1,
+                        ThreadColor, 0.05f, -0.3f, 0.6f);
+                }
+
+                if (afterLanding <= 0f)
+                {
+                    entry.Landed = false;
+                }
+                else if (!entry.Landed && !dead)
+                {
+                    entry.Landed = true;
+                    Vector3 feet = player.transform.position + Vector3.up * 0.1f;
+                    SurvivalGame.Effects.Fx.Ring(feet + Vector3.up * 0.4f, ThreadColor, 2.2f, 0.45f);
+                    SurvivalGame.Effects.Fx.Puff(feet, 5, new Color(0.86f, 0.78f, 0.64f, 0.5f), 0.55f, 0.5f, 0.3f);
+                    SurvivalGame.Effects.Fx.Motes(feet, 8, ThreadColor, 0.5f, 1.2f, 1f);
                 }
             }
         }

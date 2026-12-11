@@ -16,6 +16,15 @@ things the suite can't reach (real keys and mouse, a second computer, a 720p win
 - **F1 > TRIALS**: "Solo at Trial 1 / 2 / 3", "End this step now", timer length 0.25x. **F1 > SKY AND CHALLENGES**: time of
   day, storm, open / go to / win any challenge. **VIEW AND PLAYER**: game speed 0.25x to 4x, god mode.
 
+### Effects (new: Step 4)
+- Practice yard: swing at a dummy with each weapon. Do the swing arcs follow the blade tip (not the hand or the air
+  beside it)? Hit (white pop), block (blue), parry (big gold), guard break (orange): can you tell them apart at a glance?
+- Cast every spell (F1 > magic): fire embers, lightning sparks, bolt tails, vines, wave spray, war cry, aegis. Readable,
+  not noisy? Do the effects hide the opponent in a 1v1?
+- The Fates' intro: glitter on the golden threads and a gold ring when you land. Divine fire on someone outside the
+  ring: flash, ring of fire, embers. Storm (F1 > SKY): rain splashes and a glow in the clouds with each flash.
+- In daylight the white hit sparks are the faintest effect (they add light); say if hits need to read more.
+
 ### UI art (new: Step 3)
 - Title, Settings, Pause, Journal, Map, inventory (Tab) and the merchant, at noon and at night: do the gold frames,
   meander bands and Cinzel titles feel Greek and cohesive? Is any text harder to read than before (Lato body)?

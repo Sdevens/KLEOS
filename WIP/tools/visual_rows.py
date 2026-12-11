@@ -59,6 +59,8 @@ rows = [
  # vfx
  ("vfx_soft_dot","VFX texture",2,"Particles: rain, dust, pollen, fireflies, sparks (World/ParticleMaterials)",".png","Code-made soft dot","128 px white soft round dot with alpha.",""),
  ("vfx_spell_sheets","VFX texture",3,"Spell effects: flame, lightning, sun bolt, vines, wave, soul drain (Magic/MagicVisuals)",".png","Lines and primitive shapes","Flipbook sheets 4x4 at 512 px for fire, lightning arc, water splash, leaf burst, smoke; painterly, bright, readable.",""),
+ ("vfx_impacts","VFX texture",3,"Hit sparks, block and parry flashes, guard breaks, dust, embers, motes, rain splashes (Effects/Fx)",".png","Code-made soft dot, stretched sparks and a ring","Flipbook sheets 4x4 at 256 px: star flash, impact puff, spark streak, shock ring; chunky and bright, readable at 20 m.",""),
+ ("vfx_weapon_trail","VFX texture",2,"Swing arcs on blades (Combat/WeaponTrail)",".png","Plain additive ribbon fading to the tail","256x64 trail texture: soft-edged arc with a bright leading edge, white (tinted in code).",""),
  ("vfx_clouds","VFX texture",2,"Sky clouds (KLEOS/Sky)",".png","Procedural noise in the shader","Seamless painted cloud cover map 1024 px, R = cloud density.",""),
  # ui
  ("icon_items","Icon",4,"Every item square (ItemDefinition icon, hotbar, pouch, merchant)",".png","Renders of the item models, two-tone with a heavy outline (Editor/IconStyler; sigils: drawn runes)","128 px icon per item (weapons, armor, materials, heals, sigils, arrows), transparent background, bold outline, consistent light from top left; file per item named by item asset in a folder.",""),

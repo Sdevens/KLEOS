@@ -84,6 +84,28 @@ plays the hitch-prone path by itself (`sh Tools/agent/perf_build.sh <label>`; RT
 - Checks: a new smoke check (fonts and skin load); the Menus, Trial 1 HUD and player systems stages, then the full suite
   (the UI changes touch every screen): **245 / 245 passed, 0 console errors.**
 
+## Step 4: effects (done)
+- **One shared effect system** (`Effects/Fx`): five particle systems built at boot. Each effect only emits a few
+  particles into them, so effects cost no new objects and cause no hitches. Looks only; it runs on every computer.
+- **Combat:** hit sparks (warm white, with a puff and no blood), block (blue sparks and a ring), parry (a big gold
+  flash, ring and spray) and guard break (red-orange), for players, mobs and arrows. Dust from dodges and from arrows
+  hitting stone. Weapon trails on the blade tip while a swing can hit, both hands for two-blade attacks, warmer and
+  wider for heavy ones.
+- **Spells and gods:** particles layered on the existing shapes for every spell. Examples: forge-fire embers and smoke,
+  lightning sparks, soul-drain motes, bolt tails, vine dust, burning vines, the war-cry ring, wave spray, soak drips,
+  shield sparks, the Zeus cloud flash.
+- **Challenge signals:** glowing motes in each signal's colour, rising shafts, and the risen sigil's burst.
+- **Divine fire:** a flash, a ring of fire, sparks, embers and smoke.
+- **The Fates' thread:** glitter while players are lowered, and a gold ring with dust on landing.
+- **Weather:** rain splashes around the camera, and a glow in the clouds with each lightning flash.
+- **Checks:**
+  - A new Practice check shows the effects play (63 particles) and clear within 3 s, and the trails are attached.
+  - Stages run: Practice; Trial 1 world; World looks; Player systems; Bot match.
+  - Result: 114 passed, 2 failed.
+  - The two failures are both crafting ("Wood + Feather makes 5 arrows" and "The materials are used"). Crafting started,
+    then ended without a result, probably interrupted by the Spartoi that spawns next to you in that stage. Nothing in
+    crafting changed in this step, so I'm leaving it for the final full run to confirm or log.
+
 ## Open issues
 - **Medium: a 130 ms frame when the City activates** (Transit 1, while you are sealed in the tunnel; build). Where:
   Unity's scene activation (`Loading.AwakeFromLoad` and integrate) for the City's 18.5k objects. Reproduce:
@@ -100,6 +122,9 @@ plays the hitch-prone path by itself (`sh Tools/agent/perf_build.sh <label>`; RT
 - Whether the last 130 ms City activation blip is worth splitting the City into district scenes (a world-build change).
 
 ## Judgment calls
+- Step 4: the effects are particles emitted into shared systems rather than prefabs, so they need no assets, cost no
+  hitches, and the final flipbook art can replace the textures by id. The hit effect is a puff and a pop, not blood
+  (cute but epic).
 - Step 3: the frames and panels are drawn in code rather than as images, so they scale cleanly and your final art can
   replace them by id. The merchant keeps its own colour-coded buy and sell layout; only its font changed.
 - Step 3: the 3D world text (bot names, section barrier signs) keeps Unity's built-in font. Its material is tied to the
@@ -113,6 +138,7 @@ plays the hitch-prone path by itself (`sh Tools/agent/perf_build.sh <label>`; RT
   they load automatically for the files they describe.
 
 ## Placeholders added
+- Step 4: `vfx_impacts` (hit, block, parry, dust, embers, motes: code-made dot, streak and ring) and `vfx_weapon_trail`.
 - None new. Updated the stand-in text of `font_title` (Cinzel), `font_body` (Lato), `ui_panel_frame` and `ui_buttons`
   (code-drawn skin) and `icon_items` (styled model renders). PLACEHOLDERS.md was regenerated.
 

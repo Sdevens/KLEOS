@@ -122,6 +122,8 @@ namespace SurvivalGame.Combat
             _combat = GetComponent<PlayerCombat>();
             _controller = GetComponent<PlayerController>();
             _motion = GetComponent<WeaponMotion>();
+            // Swing arcs (looks only, every computer).
+            gameObject.AddComponent<WeaponTrail>().Init(_sword.transform, _offHand, _combat);
         }
 
         private void OnEnable()

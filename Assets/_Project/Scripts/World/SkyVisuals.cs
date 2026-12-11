@@ -272,6 +272,16 @@ namespace SurvivalGame.World
             {
                 _flash = Random.Range(0.6f, 1f);
                 _nextFlash = Time.time + Random.Range(4f, 11f);
+                Camera sky = Camera.main;
+                if (sky != null)
+                {
+                    // A glow in the clouds where the bolt struck, ahead of the view so it is seen.
+                    Vector3 ahead = sky.transform.forward;
+                    ahead.y = 0f;
+                    Vector3 at = sky.transform.position + Quaternion.Euler(0f, Random.Range(-50f, 50f), 0f) * ahead.normalized * 160f;
+                    at.y = sky.transform.position.y + 90f;
+                    SurvivalGame.Effects.Fx.Flash(at, new Color(0.75f, 0.85f, 1f) * 1.4f, 90f);
+                }
                 _thunderAt = Time.time + Random.Range(0.4f, 2.2f);
             }
 
@@ -307,6 +317,17 @@ namespace SurvivalGame.World
             }
 
             _rain.transform.position = view.transform.position + Vector3.up * 14f;
+            // Splashes on the ground round the camera (a few raycasts a frame; looks only).
+            int splashes = Mathf.RoundToInt(4f * storm);
+            for (int i = 0; i < splashes; i++)
+            {
+                Vector2 disc = Random.insideUnitCircle * 14f;
+                Vector3 top = view.transform.position + new Vector3(disc.x, 20f, disc.y);
+                if (Physics.Raycast(top, Vector3.down, out RaycastHit ground, 60f, ~0, QueryTriggerInteraction.Ignore))
+                {
+                    SurvivalGame.Effects.Fx.Sparks(ground.point + Vector3.up * 0.02f, Vector3.up, 2, new Color(0.75f, 0.82f, 0.95f), 1.6f, 0.025f);
+                }
+            }
             ParticleSystem.EmissionModule emission = _rain.emission;
             emission.rateOverTime = 1400f * storm;
             if (!_rain.isEmitting)

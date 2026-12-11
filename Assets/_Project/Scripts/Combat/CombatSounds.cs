@@ -39,6 +39,7 @@ namespace SurvivalGame.Combat
             if (_combat.Action == CombatAction.Dodging)
             {
                 SurvivalGame.Audio.Sfx.Play("sfx_dodge", transform.position + Vector3.up);
+                SurvivalGame.Effects.Fx.Puff(transform.position + Vector3.up * 0.1f, 4, new Color(0.86f, 0.78f, 0.64f, 0.5f), 0.5f, 0.35f, 0.3f);
                 return;
             }
 
@@ -56,6 +57,11 @@ namespace SurvivalGame.Combat
 
         private void PlayImpact(HitOutcome outcome, Vector3 position)
         {
+            // The look of the blow plays next to its sound (Effects/Fx, every computer).
+            AttackDefinition blow = _combat.CurrentAttack;
+            SurvivalGame.Effects.Fx.Impact(outcome, position, transform.position + Vector3.up,
+                blow != null && (blow.BreaksBlock || blow.Reaction >= HitReaction.Stagger));
+
             AttackDefinition attack = _combat.CurrentAttack;
             bool kick = attack != null && attack.Name.Contains("Kick");
             bool heavy = attack != null && (attack.BreaksBlock || attack.Reaction >= HitReaction.Stagger);
