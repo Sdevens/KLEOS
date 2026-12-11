@@ -664,3 +664,8 @@ auto-equip read back from the inventory, and the camera tested in a tunnel corne
 - [ ] Host with Relay and join from another editor or another computer. Movement, combat, loot, inventory, trials, merchants and magic all behave the same on both.
 - [ ] A client leaving mid-match, the host leaving (clients should land on the title screen with "You were disconnected.").
 - [ ] More than two players. [not checked]
+
+### Bean tweak, map zoom, orchard clue (look and feel)
+- Bean: rounder head, wider shoulders, shorter body, longer legs; full helm covers the face. Does it still read well, and does the shorter capsule (1.66 m) feel right for aiming and doors?
+- Map (M): opens zoomed to the game's area; scroll zooms toward the pointer; drag pans. Labels readable at every zoom?
+- Orchard: can you spot a dying tree by its falling leaves, and does the map show them while you carry water?

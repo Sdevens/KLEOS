@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using SurvivalGame.Player;
+using SurvivalGame.UI;
 using SurvivalGame.World;
+using Unity.Netcode;
 using UnityEngine;
 
 namespace SurvivalGame.Magic
@@ -21,6 +23,7 @@ namespace SurvivalGame.Magic
 
         private readonly ChallengeProp[] _trees = new ChallengeProp[TreeCount];
         private readonly GameObject[] _crowns = new GameObject[TreeCount];
+        private readonly WitherCue[] _cues = new WitherCue[TreeCount];
         private ChallengeProp _well;
         private Transform _holder;
         private readonly List<Vector3> _orchardCrowns = new List<Vector3>();
@@ -91,6 +94,9 @@ namespace SurvivalGame.Magic
                     ground + Vector3.up * 1.4f, new Vector3(0.55f, 1.4f, 0.55f));
                 _crowns[i] = ChallengeKit.Shape(_trees[i].transform, PrimitiveType.Sphere, Withered, ground + Vector3.up * 3.3f,
                     new Vector3(4.4f, 3.2f, 4.4f));
+                WitherCue cue = _trees[i].gameObject.AddComponent<WitherCue>();
+                cue.Init(ground + Vector3.up * 3.3f);
+                _cues[i] = cue;
             }
         }
 
@@ -100,10 +106,32 @@ namespace SurvivalGame.Magic
             {
                 bool alive = s.Has(i) || s.State == ChallengeStatus.Won;
                 Color want = alive ? Revived : Withered;
+                if (_cues[i] != null)
+                {
+                    _cues[i].Withered = !alive;
+                }
+
                 Renderer renderer = _crowns[i].GetComponent<Renderer>();
                 if (renderer.sharedMaterial.color != want)
                 {
                     ChallengeKit.Recolor(_crowns[i], want);
+                }
+            }
+
+            // While you carry the water, the trees still dying show faintly on the map and compass.
+            NetworkManager network = NetworkManager.Singleton;
+            NetworkObject mine = network != null && network.LocalClient != null ? network.LocalClient.PlayerObject : null;
+            bool carrying = mine != null && s.Holder != 0 && s.Holder == mine.NetworkObjectId && s.State != ChallengeStatus.Won;
+            for (int i = 0; i < TreeCount; i++)
+            {
+                string key = "orchard:" + i;
+                if (carrying && !s.Has(i) && _trees[i] != null)
+                {
+                    MapMarkers.Set(key, _trees[i].transform.position, "Dying tree", new Color(0.85f, 0.65f, 0.3f));
+                }
+                else
+                {
+                    MapMarkers.Remove(key);
                 }
             }
 

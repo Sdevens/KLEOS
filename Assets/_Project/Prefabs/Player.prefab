@@ -1583,8 +1583,8 @@ MonoBehaviour:
   _jumpHeight: 1.2
   _gravity: -20
   _coyoteTime: 0.1
-  _standingHeight: 1.8
-  _crouchingHeight: 1.25
+  _standingHeight: 1.66
+  _crouchingHeight: 1.15
   _crouchTransitionSpeed: 8
   _cameraHeightFraction: 0.8
   _ceilingMask:

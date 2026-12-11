@@ -469,7 +469,7 @@ namespace SurvivalGame.Characters
             float moving = c.Moving;
 
             // Crouch: legs and body fold; 0 standing, 1 fully crouched.
-            float crouchRange = 1f - 1.25f / PlayerController_StandingHeight;
+            float crouchRange = 1f - 1.15f / PlayerController_StandingHeight;
             c.Crouch01 = Mathf.Clamp01((1f - c.Frac) / crouchRange);
             c.LegScale = Mathf.Lerp(1f, 0.7f, c.Crouch01);
             c.Spread = BeanRig.HipSpread;
@@ -773,7 +773,7 @@ namespace SurvivalGame.Characters
 
         // ---------- Writing the pose ----------
 
-        private const float PlayerController_StandingHeight = 1.8f;
+        private const float PlayerController_StandingHeight = 1.66f;
 
         // Falls, knockdowns, flips and hops tip the whole Model (the weapons ride along). The rest is the rig.
         private void ApplyModel(ref PoseContext c)

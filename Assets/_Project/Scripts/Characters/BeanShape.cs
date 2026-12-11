@@ -13,7 +13,7 @@ namespace SurvivalGame.Characters
     public static class BeanShape
     {
         /// <summary>Bottom of the bean to the top of the head, in meters (standing, not squashed).</summary>
-        public const float Height = 1.46f;
+        public const float Height = 1.24f;
 
         /// <summary>Half the width at the widest point, in meters.</summary>
         public const float WidthRadius = 0.30f;
@@ -22,13 +22,16 @@ namespace SurvivalGame.Characters
         public const float DepthRadius = 0.26f;
 
         /// <summary>Hip joint to sole, in meters, standing.</summary>
-        public const float LegLength = 0.34f;
+        public const float LegLength = 0.42f;
 
         /// <summary>Leg length plus bean: the collider's standing height (<c>PlayerController</c>) is 1.8 m.</summary>
+        /// <summary>How much shorter the body is than the first design (1.46 m); used to place armor bands.</summary>
+        public const float HeightScale = Height / 1.46f;
+
         public const float StandingHeight = LegLength + Height;
 
         private const float BottomRoundness = 3.2f;
-        private const float TopRoundness = 2.2f;
+        private const float TopRoundness = 2.9f;
 
         /// <summary>Width of the bean (0 to 1 of the widest) at a share of its height (0 bottom, 1 top).</summary>
         public static float Profile(float t)
@@ -38,7 +41,7 @@ namespace SurvivalGame.Characters
             float n = s < 0f ? BottomRoundness : TopRoundness;
             float round = Mathf.Pow(Mathf.Max(0f, 1f - Mathf.Pow(Mathf.Abs(s), n)), 1f / n);
             // Wider at the bottom than the top, like a pear or a jelly bean.
-            return round * (1f - 0.09f * s);
+            return round * (1f - 0.05f * s);
         }
 
         /// <summary>Half width and half depth of the bean at a body height, plus a push outward.</summary>

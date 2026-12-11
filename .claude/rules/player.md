@@ -57,8 +57,8 @@ players, procedural locomotion, fight stance, arm reaching and the old attire co
 (controller, capsule, hit zones, combat timing, networking, inventory, bots, AI) was not touched. Mobs still wear the
 UAL mannequin (`AI/MobLook`, helpers in `AI/MannequinTools`).
 - **Look:** a slim, squishy bean in the spirit of Fall Guys (original design). One smooth lathe mesh from hips to head,
-  1.46 m tall, 0.6 m wide at the widest, a little wider at the bottom (`BeanShape`); stubby 0.34 m legs with round feet,
-  rubber arms, two big eyes and a small mouth, a hair tuft (front and back read from afar). 1.8 m standing, 1.25 m crouched,
+  1.24 m tall, 0.6 m wide at the widest, a little wider at the bottom, round dome on top (`BeanShape`); legs 0.42 m with round feet,
+  rubber arms with a rounded shoulder blob where they join the body, two big eyes and a small mouth, a hair tuft (front and back read from afar). 1.66 m standing, 1.15 m crouched (`PlayerController._standingHeight` / `_crouchingHeight` match; speeds and jump unchanged),
   so the capsule (radius 0.38) and the arrow head zone (`PlayerController._headSize`, `HeadCenterHeight`) still fit.
 - **One tree, one writer** (`BeanRig`): `Model > Bean > Hips` (the one joint everything hangs from: bounce, lean, waddle,
   turn; never scaled) with `Body` (squash and stretch; face, clothes, armor and cape are its children), `Leg L/R` (hip
@@ -83,7 +83,7 @@ UAL mannequin (`AI/MobLook`, helpers in `AI/MannequinTools`).
   0 cast, 1 beam on, 2 beam off); crafting bows over the work (`CharacterVisuals.PlayWork`).
 - **Clothing and armor, in layers cut from the body profile** (`BeanOutfit`, `BeanShape.BuildShell`): body 0 cm, clothing
   1 to 2 cm (cream tunic with a flared hem and a trim in the seat colour, belt with gold buckle, pouch), armor 3 cm (helmet
-  cap with brim and plume above the eyes, chest plate from above the belt to below the mouth with shoulder pads, leggings,
+  full helm covering the face (dark eye slit and nose ridge, small plume), chest plate from above the belt to below the mouth with shoulder pads, leggings,
   boots with cuffs), cape 5 cm off the back. Each piece sits in its own height band, so nothing clips. Equipping replaces
   the slot at once (no put-on animation). Armor colour comes from the item's worn-shape colours. Weapons stowed on the body
   are `WeaponBelt` (unchanged, drawn on the Model).

@@ -38,6 +38,7 @@ namespace SurvivalGame.Characters
         public readonly Transform[] Ankles = new Transform[2];
         public readonly Transform[] Arms = new Transform[2];
         public readonly Transform[] ArmMeshes = new Transform[2];
+        public readonly Transform[] ShoulderBlobs = new Transform[2];
         public readonly Transform[] Hands = new Transform[2];
         public readonly Transform[] Eyes = new Transform[2];
         public readonly Transform[] Pupils = new Transform[2];
@@ -58,7 +59,7 @@ namespace SurvivalGame.Characters
         public const float FootLength = 0.15f;
 
         /// <summary>Shoulder height on the body (body space) and how far out from the middle (a share of the width there).</summary>
-        public const float ShoulderHeight = 1.0f;
+        public const float ShoulderHeight = 0.86f;
 
         public static Vector3 ShoulderOffset(int side)
         {
@@ -183,6 +184,8 @@ namespace SurvivalGame.Characters
             arm.SetParent(Hips, false);
             Arms[side] = arm;
             Transform mesh = Part(PrimitiveType.Capsule, arm, Vector3.zero, Quaternion.Euler(90f, 0f, 0f), Vector3.one, Limb, true);
+            // A rounded shoulder blob makes the arm wider where it joins the body.
+            ShoulderBlobs[side] = Part(PrimitiveType.Sphere, arm, Vector3.zero, Quaternion.identity, Vector3.one * (ArmThickness * 1.75f), Limb, true);
             ArmMeshes[side] = mesh;
             SkinRenderers.Add(mesh.GetComponent<Renderer>());
             Transform hand = Part(PrimitiveType.Sphere, arm, Vector3.zero, Quaternion.identity, Vector3.one * (ArmThickness * 1.45f), Hand, true);
@@ -206,6 +209,7 @@ namespace SurvivalGame.Characters
             float thick = ArmThickness * Mathf.Clamp(Mathf.Sqrt(0.34f / length), 0.72f, 1.18f);
             ArmMeshes[side].localPosition = new Vector3(0f, 0f, length * 0.5f);
             ArmMeshes[side].localScale = new Vector3(thick, length * 0.5f, thick);
+            ShoulderBlobs[side].localScale = Vector3.one * (ArmThickness * 1.75f * Mathf.Clamp(thick / ArmThickness, 0.85f, 1.05f));
             Hands[side].localPosition = new Vector3(0f, 0f, length);
             Hands[side].localScale = Vector3.one * (ArmThickness * 1.45f * Mathf.Clamp(thick / ArmThickness, 0.9f, 1.1f));
         }

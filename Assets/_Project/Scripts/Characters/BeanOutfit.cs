@@ -152,13 +152,13 @@ namespace SurvivalGame.Characters
         // A short cape from the shoulders, 5 cm off the back (outside the armor), flaring at the hem.
         private void BuildCape()
         {
-            const float top = 1.17f;
+            float top = 1.17f * BeanShape.HeightScale;
             Vector3 pivot = BeanShape.SurfacePoint(180f, top, 0.05f);
             _cape = new GameObject("Cape").transform;
             _cape.SetParent(_clothes, false);
             _cape.localPosition = pivot;
-            Mesh mesh = BeanShape.BuildPatch("Cape", 152f, 208f, 0.6f, top,
-                y => 0.045f + 0.03f * Mathf.Pow(1f - Mathf.Clamp01((y - 0.6f) / (top - 0.6f)), 1.6f), pivot, 0.16f);
+            Mesh mesh = BeanShape.BuildPatch("Cape", 152f, 208f, 0.55f, top,
+                y => 0.045f + 0.03f * Mathf.Pow(1f - Mathf.Clamp01((y - 0.55f) / (top - 0.55f)), 1.6f), pivot, 0.16f);
             GameObject sheet = new GameObject("Cape Sheet");
             sheet.transform.SetParent(_cape, false);
             sheet.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -173,17 +173,28 @@ namespace SurvivalGame.Characters
 
         // ---------- Armor (3 cm off the body) ----------
 
+        // A full helm: it covers the head down to the chin with only a dark eye slit and a nose ridge, a crest on top.
         private void BuildHelmet(Transform root, Color color)
         {
-            Material main = Make(color, "Helmet", false);
-            Material dark = Make(color * 0.7f, "Helmet Trim", false);
+            Material main = Make(color * 1.12f, "Helmet", false);
+            Material dark = Make(color * 0.55f, "Helmet Trim", false);
             Material plume = Make(Crimson, "Plume", false);
-            const float edge = 1.26f;
-            Shell(root, "Cap", edge, BeanShape.Height, y => 0.024f, main, 0.5f, true, false);
-            Shell(root, "Brim", edge, edge + 0.04f, y => 0.03f, dark, 1f, false, false);
-            BeanRig.Part(PrimitiveType.Sphere, root, new Vector3(0f, BeanShape.Height + 0.005f, 0f), Quaternion.identity,
+            float h = BeanShape.Height;
+            Shell(root, "Helm", h * 0.62f, h, y => 0.026f, main, 0.5f, true, false);
+            Shell(root, "Helm Rim", h * 0.62f, h * 0.62f + 0.035f, y => 0.032f, dark, 1f, false, false);
+            float eyeY = h * 0.745f;
+            for (int i = -1; i <= 1; i += 2)
+            {
+                float angle = i * 17f;
+                Vector3 point = BeanShape.SurfacePoint(angle, eyeY, 0.03f);
+                BeanRig.Part(PrimitiveType.Cube, root, point, Quaternion.LookRotation(BeanShape.SurfaceNormal(angle, eyeY)),
+                    new Vector3(0.17f, 0.05f, 0.03f), dark, false);
+            }
+            Vector3 nose = BeanShape.SurfacePoint(0f, h * 0.7f, 0.034f);
+            BeanRig.Part(PrimitiveType.Cube, root, nose, Quaternion.identity, new Vector3(0.05f, h * 0.17f, 0.03f), dark, true);
+            BeanRig.Part(PrimitiveType.Sphere, root, new Vector3(0f, h + 0.005f, 0f), Quaternion.identity,
                 new Vector3(0.07f, 0.04f, 0.07f), dark, true);
-            BeanRig.Part(PrimitiveType.Capsule, root, new Vector3(0f, BeanShape.Height + 0.05f, -0.01f),
+            BeanRig.Part(PrimitiveType.Capsule, root, new Vector3(0f, h + 0.05f, -0.01f),
                 Quaternion.Euler(90f, 0f, 0f), new Vector3(0.035f, 0.09f, 0.12f), plume, true);
         }
 
@@ -191,8 +202,8 @@ namespace SurvivalGame.Characters
         {
             Material main = Make(color, "Chestplate", false);
             Material dark = Make(color * 0.7f, "Chestplate Trim", false);
-            Shell(root, "Plate", 0.52f, 0.9f, y => 0.024f, main, 0.45f, true, true);
-            Shell(root, "Plate Edge", 0.52f, 0.58f, y => 0.028f, dark, 1f, false, false);
+            Shell(root, "Plate", 0.5f, BeanShape.Height * 0.62f - 0.005f, y => 0.024f, main, 0.45f, true, true);
+            Shell(root, "Plate Edge", 0.5f, 0.56f, y => 0.028f, dark, 1f, false, false);
             for (int side = 0; side < 2; side++)
             {
                 Vector3 shoulder = BeanRig.ShoulderOffset(side);
