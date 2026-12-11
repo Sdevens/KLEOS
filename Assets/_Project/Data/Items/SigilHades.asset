@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: SigilHades
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Inventory.ItemDefinition
   _displayName: Sigil of Hades
+  _shortName: Hades
   _description: 'A carved stone sigil of Hades. Hold F: a beam that drains life from the target and heals you for half of it.
 
 

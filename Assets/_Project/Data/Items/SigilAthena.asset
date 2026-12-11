@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: SigilAthena
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Inventory.ItemDefinition
   _displayName: Sigil of Athena
+  _shortName: Athena
   _description: 'A carved stone sigil of Athena. Tap F: for 3 s a shield in front of you stops arrows and spells and halves melee blows.
 
 

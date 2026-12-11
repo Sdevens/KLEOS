@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: SigilApollo
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Inventory.ItemDefinition
   _displayName: Sigil of Apollo
+  _shortName: Apollo
   _description: 'A carved stone sigil of Apollo. Tap F: a fast bolt of sunlight.
 
 

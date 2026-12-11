@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: SigilHecate
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Inventory.ItemDefinition
   _displayName: Sigil of Hecate
+  _shortName: Hecate
   _description: 'A carved stone sigil of Hecate. Passive, while equipped: 40 more ichor and it refills 40% faster.
 
 

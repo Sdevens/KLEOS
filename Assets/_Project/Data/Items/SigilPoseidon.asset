@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: SigilPoseidon
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Inventory.ItemDefinition
   _displayName: Sigil of Poseidon
+  _shortName: Poseidon
   _description: 'A carved stone sigil of Poseidon. Tap F: a wave crashes ahead, knocking everyone down and back. Soaked targets take double from lightning; it puts out fire.
 
 

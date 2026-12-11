@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: SigilDemeter
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Inventory.ItemDefinition
   _displayName: Sigil of Demeter
+  _shortName: Demeter
   _description: 'A carved stone sigil of Demeter. Tap F: vines root an enemy where they stand. Fire burns them away and hurts whoever they held.
 
 

@@ -117,7 +117,14 @@ Up to 8 per room for v1 (friends via join code). Do not hard-code limits that bl
 - The **quick loadout** is filled only by the player dragging from the pouch: slots 1-2 melee weapons, slot 3 one long-range weapon, slots 4-5 heals. `ItemDefinition.FitsLoadoutSlot` and `LoadoutSlots` decide what fits where. Drag a loadout item onto the pouch to put it away, out of the window to drop it. Right-click splits a stack.
 - The pickup "swoosh" effect is `PouchSwoosh`.
 - Item squares (hotbar, pouch) show `ItemDefinition.ShortName` (`_shortName`, else the full name): give a long name a
-  short one ("Herb Bundle", sharpened weapons "Dagger+") so it fits the hotbar's one-line label.
+  short one ("Herb Bundle", sharpened weapons "Dagger+", sigils by their god ("Hephaestus"; `MagicBuilder` sets it),
+  "Blessing", leather armor "Helmet", "Chestplate", "Leggings", "Boots") so it fits the hotbar's one-line label. The QA
+  suite checks every item's short name fits.
+- **Hotbar size:** the scene draws the squares smaller; `HudLayout.ArrangeSceneHud` (`SizeHotbarSlot`) grows them to
+  `HudLayout.HotbarSlot` (108 px at 1080p, centres `HotbarStep` 116 apart, axe at `HotbarAxeX`) and keeps the name
+  between `HotbarNameMin` 13.5 and `HotbarNameMax` 18 px. Move or resize the hotbar there, not in the scene.
+- **Ground item labels** (`PickupVisuals`): the name's letters stay between `_labelMinPixels` 16 and `_labelMaxPixels`
+  26 px tall on screen (1080p) whatever the distance, x1.15 when E would take it, so they never fill the screen up close.
 - Bots can't drag, so `BotBrain.EquipFromPouch` fills their empty slots.
 - All inventory changes are host-run (`PlayerInventory` RPCs check the item is still where the owner thought).
 - **Inventory screen** (`UI/InventoryPanel`) is built in code at startup (no scene wiring); it is drawn at 72% size, see-through, with no backdrop, on the right so you can walk and craft. Crafting squares: drag a pouch item anywhere over the crafting squares (a new item brings the amount its first recipe needs, an item already there adds one), click a square for +1, right-click for -1, drag a square out (anywhere) or Shift+click to empty it, drag between the two squares to swap. Layout: armor squares (helmet, chest, legs, boots) and total armor % on the left, loadout row and scrolling pouch grid in the middle, details on the right. **Shift+click** a pouch item equips it (armor is worn; weapons and heals go in the best fitting loadout square, `FindLoadoutTarget`); Shift+click an equipped item takes it off. Squares are made by `InventorySlotView.Create`.

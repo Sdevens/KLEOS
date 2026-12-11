@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: SigilHephaestus
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Inventory.ItemDefinition
   _displayName: Sigil of Hephaestus
+  _shortName: Hephaestus
   _description: 'A carved stone sigil of Hephaestus. Hold F: a short-range flamethrower cone. Damage builds while it stays on target. Sets Demeter''s vines on fire.
 
 

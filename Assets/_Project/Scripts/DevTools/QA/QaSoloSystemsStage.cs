@@ -10,6 +10,7 @@ using SurvivalGame.Menus;
 using SurvivalGame.Player;
 using SurvivalGame.UI;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace SurvivalGame.DevTools.QA
 {
@@ -32,6 +33,7 @@ namespace SurvivalGame.DevTools.QA
             QaWalker.Drive(true);
             Dev.GodMode = true;
             yield return AutoEquip(c, player.Inventory);
+            yield return Readability(c, player.Inventory);
             yield return Crafting(c, player);
             yield return Fight(c, player);
             yield return Spell(c, player);
@@ -60,6 +62,93 @@ namespace SurvivalGame.DevTools.QA
             c.Check("Helmet is worn", inventory.Helmet == helmet, Name(inventory.Helmet));
             c.Check("Second helmet stays in the pouch", inventory.GetCount(helmet) == 1, $"{inventory.GetCount(helmet)} in the pouch");
             c.CheckRange("Armor from the helmet", inventory.ArmorReduction * 100f, 9.9f, 10.1f, "%");
+        }
+
+        /// <summary>
+        /// Text sizes: hotbar squares are big enough, every item's square name fits on one line without shrinking
+        /// below the hotbar's minimum, and ground labels stay between their pixel limits from up close to far away.
+        /// </summary>
+        private static IEnumerator Readability(QaContext c, PlayerInventory inventory)
+        {
+            yield return c.WaitReal(0.2f);
+            float toReference = 1080f / Screen.height;
+            HotbarHud hotbar = Object.FindAnyObjectByType<HotbarHud>(FindObjectsInactive.Include);
+            InventorySlotView slot = null;
+            if (hotbar != null)
+            {
+                foreach (InventorySlotView view in hotbar.GetComponentsInChildren<InventorySlotView>(true))
+                {
+                    if (view.name == "Slot 1")
+                    {
+                        slot = view;
+                    }
+                }
+            }
+
+            if (c.Check("Hotbar slot 1 found", slot != null))
+            {
+                RectTransform rect = (RectTransform)slot.transform;
+                Vector3[] corners = new Vector3[4];
+                rect.GetWorldCorners(corners);
+                Canvas canvas = slot.GetComponentInParent<Canvas>().rootCanvas;
+                // A screen-space overlay canvas: world corners are screen pixels.
+                c.CheckRange("Hotbar square size (1080p px)", (corners[2].x - corners[0].x) * toReference, HudLayout.HotbarSlot - 2f,
+                    HudLayout.HotbarSlot + 2f, " px");
+
+                Text name = null;
+                foreach (Text text in slot.GetComponentsInChildren<Text>(true))
+                {
+                    if (text.name == "Name")
+                    {
+                        name = text;
+                    }
+                }
+
+                if (c.Check("Hotbar name text found", name != null))
+                {
+                    float min = name.resizeTextMinSize * canvas.scaleFactor * toReference;
+                    c.CheckRange("Hotbar name never shrinks below (1080p px)", min, HudLayout.HotbarNameMin - 0.8f, 40f, " px");
+
+                    // A copy of the name text tries every item's square name.
+                    Text probe = Object.Instantiate(name, name.transform.parent);
+                    probe.color = Color.clear;
+                    probe.horizontalOverflow = HorizontalWrapMode.Wrap;
+                    string tooLong = string.Empty;
+                    foreach (ItemDefinition item in inventory.Database.Items)
+                    {
+                        if (item == null)
+                        {
+                            continue;
+                        }
+
+                        probe.text = item.ShortName;
+                        Canvas.ForceUpdateCanvases();
+                        TextGenerator generator = probe.cachedTextGenerator;
+                        if (generator.lineCount > 1 || generator.characterCountVisible < item.ShortName.Replace(" ", string.Empty).Length)
+                        {
+                            tooLong += (tooLong.Length > 0 ? ", " : string.Empty) + item.ShortName;
+                        }
+                    }
+
+                    Object.Destroy(probe.gameObject);
+                    c.Check("Every item's square name fits the hotbar on one line", tooLong.Length == 0, tooLong);
+                }
+            }
+
+            PickupVisuals pickup = Object.FindAnyObjectByType<PickupVisuals>();
+            if (pickup == null)
+            {
+                c.Skip("Ground label size limits", "no pickup in the scene");
+                yield break;
+            }
+
+            Vector2 limits = pickup.LabelPixelLimits;
+            float near = pickup.LabelPixelsAt(0.4f, true);
+            float mid = pickup.LabelPixelsAt(3f);
+            float far = pickup.LabelPixelsAt(18f);
+            c.CheckRange("Ground label up close, highlighted (px)", near, limits.x, limits.y + 0.5f, " px");
+            c.CheckRange("Ground label at 3 m (px)", mid, limits.x, limits.y + 0.5f, " px");
+            c.CheckRange("Ground label at 18 m (px)", far, limits.x - 0.5f, limits.y, " px");
         }
 
         private static IEnumerator Crafting(QaContext c, LocalPlayer player)

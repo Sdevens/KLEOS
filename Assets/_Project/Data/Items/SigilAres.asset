@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: SigilAres
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Inventory.ItemDefinition
   _displayName: Sigil of Ares
+  _shortName: Ares
   _description: 'A carved stone sigil of Ares. Tap F: for 6 s your weapons hit 30% harder and nothing staggers you. Enemies close by flinch.
 
 

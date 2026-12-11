@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: SigilArtemis
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Inventory.ItemDefinition
   _displayName: Sigil of Artemis
+  _shortName: Artemis
   _description: 'A carved stone sigil of Artemis. Tap F: a silver arrow of moonlight. Whoever it hits shows through walls to you for 6 s.
 
 

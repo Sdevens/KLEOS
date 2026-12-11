@@ -53,14 +53,16 @@ namespace SurvivalGame.UI
             _arrowChip = _arrowValue.transform.parent.gameObject;
             _arrowChip.SetActive(false);
 
-            // Under hotbar slots 1 and 2 (centres at -216 and -108 in the HUD frame, 99 wide).
+            // Under hotbar slots 1 and 2 (their centres and size come from the HUD layout).
+            float markX = -1.5f * HudLayout.HotbarStep;
+            float markWidth = HudLayout.HotbarStep + HudLayout.HotbarSlot;
             RectTransform mark = new GameObject("Dual Wield Mark", typeof(RectTransform)).GetComponent<RectTransform>();
             mark.SetParent(canvas.transform, false);
-            HudLayout.Place(mark, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(-162f, 60f), new Vector2(206f, 18f));
+            HudLayout.Place(mark, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(markX, HudLayout.DualMarkY), new Vector2(markWidth, 18f));
             Image line = HudLayout.Box(mark, "Line", HudLayout.Gold);
-            HudLayout.Place(line.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(206f, 3f));
+            HudLayout.Place(line.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(markWidth, 3f));
             Text label = HudLayout.Text(mark, "Label", 12, HudLayout.Gold, TextAnchor.LowerCenter);
-            HudLayout.Place(label.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(206f, 15f));
+            HudLayout.Place(label.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(markWidth, 15f));
             label.text = "DUAL WIELD";
             _dualMark = mark.gameObject;
             _dualMark.SetActive(false);

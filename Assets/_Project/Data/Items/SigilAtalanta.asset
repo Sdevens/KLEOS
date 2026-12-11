@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: SigilAtalanta
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Inventory.ItemDefinition
   _displayName: Sigil of Atalanta
+  _shortName: Atalanta
   _description: 'A carved stone sigil of Atalanta. Passive, while equipped: you move 12% faster.
 
 

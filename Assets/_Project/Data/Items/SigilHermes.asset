@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: SigilHermes
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Inventory.ItemDefinition
   _displayName: Sigil of Hermes
+  _shortName: Hermes
   _description: 'A carved stone sigil of Hermes. Tap F: blink a short way in the direction you are moving.
 
 

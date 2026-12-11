@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: SigilHeracles
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Inventory.ItemDefinition
   _displayName: Sigil of Heracles
+  _shortName: Heracles
   _description: 'A carved stone sigil of Heracles. Passive, while equipped: your weapons and arrows deal 15% more damage.
 
 

@@ -62,12 +62,13 @@ namespace SurvivalGame.EditorTools
                 string rarity = sigil.Class == SigilClass.Unique ? "Unique: only one exists in a match, and everyone sees who holds it." :
                     sigil.Class == SigilClass.Rare ? "Rare." : "Common.";
                 string text = $"A carved stone sigil of {sigil.God}. {spell.Text}\n\n{kind}\n{rarity}";
-                created.Add(MakeItem(sigil.Asset, sigil.Name, text, spell.Color, ItemType.Sigil, sigil.God, sigil.Class));
+                created.Add(MakeItem(sigil.Asset, sigil.Name, text, spell.Color, ItemType.Sigil, sigil.God, sigil.Class,
+                    sigil.God.ToString()));
             }
 
             created.Add(MakeItem("BlessingOfFavor", "Blessing of Favor",
                 "A prayer bought from the black market. Raises your Favor by one (up to 5): stronger spells, a bigger ichor pool, faster refill. Used at once.",
-                new Color(1f, 0.85f, 0.4f), ItemType.Blessing, God.None, SigilClass.Common));
+                new Color(1f, 0.85f, 0.4f), ItemType.Blessing, God.None, SigilClass.Common, "Blessing"));
 
             if (database != null)
             {
@@ -104,7 +105,7 @@ namespace SurvivalGame.EditorTools
         }
 
         private static ItemDefinition MakeItem(string asset, string title, string description, Color color, ItemType type,
-            God god, SigilClass sigilClass)
+            God god, SigilClass sigilClass, string shortName)
         {
             string path = $"{ItemFolder}/{asset}.asset";
             ItemDefinition item = AssetDatabase.LoadAssetAtPath<ItemDefinition>(path);
@@ -119,6 +120,7 @@ namespace SurvivalGame.EditorTools
 
             SerializedObject so = new SerializedObject(item);
             so.FindProperty("_displayName").stringValue = title;
+            so.FindProperty("_shortName").stringValue = shortName;
             so.FindProperty("_description").stringValue = description;
             so.FindProperty("_color").colorValue = color;
             so.FindProperty("_icon").objectReferenceValue = icon;

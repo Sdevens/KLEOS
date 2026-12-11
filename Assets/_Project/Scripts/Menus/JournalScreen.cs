@@ -14,6 +14,7 @@ namespace SurvivalGame.Menus
     public class JournalScreen : MenuScreen
     {
         private const int LogShown = 60;
+        private const float StampWidth = 64f;
 
         private RectTransform _goals;
         private RectTransform _log;
@@ -24,27 +25,29 @@ namespace SurvivalGame.Menus
         protected override void Build(RectTransform root)
         {
             Backdrop(root, 0.45f);
-            RectTransform content = UiKit.Window(root, "Journal", new Vector2(1240f, 860f), out Image _);
+            RectTransform content = UiKit.Window(root, "Journal", new Vector2(1240f, 850f), out Image _);
             _toggle = GameSettings.Actions != null ? GameSettings.Actions.FindAction("Player/Journal") : null;
 
-            RectTransform columns = UiKit.Row(content, "Columns", 24f, 640f, TextAnchor.UpperCenter);
+            RectTransform columns = UiKit.Row(content, "Columns", 28f, 590f, TextAnchor.UpperCenter);
             _goals = Column(columns, "Goals", "OPEN GOALS", UiKit.Gold);
             _log = Column(columns, "Log", "RECENT MESSAGES (newest first)", UiKit.Muted);
 
             Text hint = UiKit.Label(content, string.Empty, 20, FontStyle.Italic, UiKit.Muted, TextAnchor.MiddleCenter);
             UiKit.SetSize(hint, -1f, 30f);
             hint.text = "Goals stay here (and at the top left of the screen) until they are done.";
-            Button close = UiKit.MakeButton(content, Loc.T("set.back"), () => MenuManager.Instance.Pop(), 260f, 56f, 26);
+            // In a row, so the button keeps its own width instead of stretching across the window.
+            RectTransform buttons = UiKit.Row(content, "Buttons", 0f, 56f);
+            Button close = UiKit.MakeButton(buttons, Loc.T("set.back"), () => MenuManager.Instance.Pop(), 260f, 56f, 26);
             First = close;
         }
 
         private static RectTransform Column(Transform parent, string name, string caption, Color color)
         {
             RectTransform column = UiKit.Column(parent, name, 8f);
-            UiKit.SetSize(column, 570f, 640f);
+            UiKit.SetSize(column, 566f, 590f);
             Text heading = UiKit.Label(column, caption, 22, FontStyle.Bold, color, TextAnchor.MiddleLeft);
             UiKit.SetSize(heading, -1f, 30f);
-            ScrollList list = ScrollList.Create(column, 600f, 12f);
+            ScrollList list = ScrollList.Create(column, 552f, 10f);
             return list.Content;
         }
 
@@ -102,7 +105,7 @@ namespace SurvivalGame.Menus
                     Line(_goals, goal.Note, 18, FontStyle.Italic, HudLayout.Calm);
                 }
 
-                UiKit.Spacer(_goals, 6f);
+                UiKit.Spacer(_goals, 14f);
             }
 
             IReadOnlyList<HudJournal.Entry> log = HudJournal.Log;
@@ -116,7 +119,7 @@ namespace SurvivalGame.Menus
                 HudJournal.Entry entry = log[i];
                 Color tone = HudMessages.ColorOf(entry.Tone);
                 string hex = ColorUtility.ToHtmlStringRGB(tone);
-                Line(_log, $"<color=#{hex}>{HudJournal.Stamp(entry)}</color>  {entry.Text}", 19, FontStyle.Normal, HudLayout.Parchment);
+                LogLine(_log, HudJournal.Stamp(entry), tone, entry.Text);
             }
         }
 
@@ -124,6 +127,28 @@ namespace SurvivalGame.Menus
         {
             Text label = UiKit.Label(parent, text, size, style, color, TextAnchor.UpperLeft);
             label.supportRichText = true;
+        }
+
+        /// <summary>
+        /// One log entry: the time in its own column and the message beside it, so a message that wraps onto a second
+        /// line lines up under its first word instead of running back under the time.
+        /// </summary>
+        private static void LogLine(Transform parent, string stamp, Color tone, string text)
+        {
+            RectTransform row = UiKit.Rect(parent, "Entry");
+            HorizontalLayoutGroup group = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+            group.spacing = 8f;
+            group.childAlignment = TextAnchor.UpperLeft;
+            group.childControlWidth = true;
+            group.childControlHeight = true;
+            group.childForceExpandWidth = false;
+            group.childForceExpandHeight = false;
+
+            Text time = UiKit.Label(row, stamp, 19, FontStyle.Normal, tone, TextAnchor.UpperRight);
+            UiKit.SetSize(time, StampWidth, -1f).minWidth = StampWidth;
+            Text message = UiKit.Label(row, text, 19, FontStyle.Normal, HudLayout.Parchment, TextAnchor.UpperLeft);
+            // No width of its own: it takes whatever the time column leaves, and wraps inside it.
+            UiKit.SetSize(message, 0f, -1f, 1f);
         }
 
         private static void Clear(Transform parent)

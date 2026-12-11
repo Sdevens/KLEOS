@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: BlessingOfFavor
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Inventory.ItemDefinition
   _displayName: Blessing of Favor
+  _shortName: Blessing
   _description: 'A prayer bought from the black market. Raises your Favor by one (up to 5): stronger spells, a bigger ichor pool, faster refill. Used at once.'
   _color: {r: 1, g: 0.85, b: 0.4, a: 1}
   _icon: {fileID: 3684257950784854040, guid: e27fc10196b5f804095246e8bf5860b4, type: 3}

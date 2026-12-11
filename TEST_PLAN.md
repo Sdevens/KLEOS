@@ -116,7 +116,11 @@ and layout.
 | Text readable | no cut-off (also text shrunk to fit that still does not fit), off-screen, tiny or overlapping text, or words hidden under a button, on every screenshot; text on an opaque panel drawn on top (a "more below" strip) counts as covering | Auto |
 | HUD zones | the banner clears the toast column and the minimap column (from `HudLayout` numbers) | Auto |
 | Compass markers | distance labels never print over each other or off the strip's edge | Claude (screenshots) |
-| Long item names | squares use the item's short name ("Herb Bundle", "Dagger+") so it fits | Auto (text audit) |
+| Long item names | squares use the item's short name ("Herb Bundle", "Dagger+", sigils by god, "Helmet") so it fits; every item's short name fits a hotbar square on one line | Auto (text audit + solo systems) |
+| Hotbar size | squares 108 px at 1080p; the name never shrinks below 13.5 px | Auto (solo systems) |
+| Ground item labels | letters 16 to 26 px on screen (x1.15 when E would take it) from up close to the 18 m range | Auto (solo systems) + Human (look) |
+| Death card | sized to its contents, clear of the Fates' subtitle band | Auto (bot match) + Claude (screenshot) |
+| Journal | log lines wrap under their own first word, not under the time; Back keeps its width | Claude (screenshot) |
 | HUD layout, toasts, banners, compass, goals | zones do not overlap | Auto (text) + Claude (screenshots) + Human (720p, ultrawide) |
 | The Fates narration | lines in the journal | Auto (journal has entries) + Human (voices, subtitles feel) |
 

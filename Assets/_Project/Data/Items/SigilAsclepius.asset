@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: SigilAsclepius
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.Inventory.ItemDefinition
   _displayName: Sigil of Asclepius
+  _shortName: Asclepius
   _description: 'A carved stone sigil of Asclepius. Passive, while equipped: you heal 1.5 health a second.
 
 

@@ -85,7 +85,17 @@ namespace SurvivalGame.UI
 
         // Bottom centre, anchored to the bottom edge.
         public const float HotbarY = 120f;
-        public const float HotbarRight = 266f;
+        /// <summary>A hotbar square's side, and the distance between square centres (an 8 px gap).</summary>
+        public const float HotbarSlot = 108f;
+        public const float HotbarStep = 116f;
+        /// <summary>The wood axe square sits left of slot 1, a little further off than the others.</summary>
+        public const float HotbarAxeX = -2f * HotbarStep - 140f;
+        public const float HotbarRight = 2f * HotbarStep + HotbarSlot * 0.5f;
+        /// <summary>The gold DUAL WIELD mark under slots 1 and 2.</summary>
+        public const float DualMarkY = 56f;
+        /// <summary>Smallest and largest name size on a hotbar square, in 1080p pixels (shrinks to fit, never below).</summary>
+        public const float HotbarNameMin = 13.5f;
+        public const float HotbarNameMax = 18f;
         public const float StaminaY = 42f;
         public const float HintY = 196f;
         public const float HintWidth = 520f;
@@ -310,6 +320,14 @@ namespace SurvivalGame.UI
                 Outline(map, k);
             }
 
+            // Hotbar squares: bigger than the scene draws them, so item names stay readable.
+            for (int i = 1; i <= 5; i++)
+            {
+                SizeHotbarSlot(Find(root, $"Hotbar HUD/Panel/Slot {i}"), new Vector2((i - 3) * HotbarStep, HotbarY), k);
+            }
+
+            SizeHotbarSlot(Find(root, "Hotbar HUD/Panel/Axe Slot"), new Vector2(HotbarAxeX, HotbarY), k);
+
             // Stamina under the hotbar.
             RectTransform stamina = Find(root, "Stamina Bar/Bar");
             if (stamina != null)
@@ -342,6 +360,57 @@ namespace SurvivalGame.UI
                 foreach (Transform child in matchHud)
                 {
                     child.gameObject.SetActive(false);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Moves a scene-made hotbar square to its place and grows it (and everything in it) to <see cref="HotbarSlot"/>.
+        /// Safe to run twice: it scales from the square's current size.
+        /// </summary>
+        private static void SizeHotbarSlot(RectTransform slot, Vector2 position, float k)
+        {
+            if (slot == null)
+            {
+                return;
+            }
+
+            float size = HotbarSlot * k;
+            float scale = slot.sizeDelta.x > 0f ? size / slot.sizeDelta.x : 1f;
+            Place(slot, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), position * k, new Vector2(size, size));
+            if (Mathf.Approximately(scale, 1f))
+            {
+                return;
+            }
+
+            foreach (Transform child in slot)
+            {
+                RectTransform rect = child as RectTransform;
+                if (rect == null)
+                {
+                    continue;
+                }
+
+                rect.anchoredPosition *= scale;
+                rect.sizeDelta *= scale;
+                Text text = child.GetComponent<Text>();
+                if (text == null)
+                {
+                    continue;
+                }
+
+                if (text.resizeTextForBestFit)
+                {
+                    // The item name: shrinks to fit a long name, but never below a comfortable size.
+                    text.resizeTextMinSize = Mathf.RoundToInt(HotbarNameMin * k);
+                    text.resizeTextMaxSize = Mathf.RoundToInt(HotbarNameMax * k);
+                    text.fontSize = text.resizeTextMaxSize;
+                    text.horizontalOverflow = HorizontalWrapMode.Wrap;
+                    rect.sizeDelta = new Vector2(rect.sizeDelta.x, Mathf.Max(rect.sizeDelta.y, (HotbarNameMax + 3f) * k));
+                }
+                else
+                {
+                    text.fontSize = Mathf.RoundToInt(text.fontSize * scale);
                 }
             }
         }

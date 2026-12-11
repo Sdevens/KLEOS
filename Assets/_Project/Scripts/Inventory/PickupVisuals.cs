@@ -39,11 +39,19 @@ namespace SurvivalGame.Inventory
 
         [Tooltip("The name is hidden beyond this distance from the camera, in meters.")]
         [SerializeField, Min(1f)] private float _labelRange = 14f;
+        [Tooltip("The name's on-screen letter height never grows past this up close, in pixels at 1080p.")]
+        [SerializeField, Min(1f)] private float _labelMaxPixels = 26f;
+        [Tooltip("The name's on-screen letter height never shrinks below this far away, in pixels at 1080p.")]
+        [SerializeField, Min(1f)] private float _labelMinPixels = 16f;
+        [Tooltip("The name of the item E would take is drawn this much larger.")]
+        [SerializeField, Min(1f)] private float _labelHighlightScale = 1.15f;
 
         private ItemPickup _pickup;
         private ItemDefinition _shown;
         private MaterialPropertyBlock _properties;
         private Transform _camera;
+        private Camera _cameraLens;
+        private Vector3 _labelScale;
         private Vector3 _plateScale;
         private float _phase;
         private float _age;
@@ -55,6 +63,7 @@ namespace SurvivalGame.Inventory
             _properties = new MaterialPropertyBlock();
             _plateScale = _plate.transform.localScale;
             _phase = Random.value * 10f;
+            _labelScale = _labelCanvas.transform.localScale;
         }
 
         private void OnEnable()
@@ -74,6 +83,7 @@ namespace SurvivalGame.Inventory
 
             Camera main = Camera.main;
             _camera = main != null ? main.transform : null;
+            _cameraLens = main;
         }
 
         private void ShowModel()
@@ -149,6 +159,37 @@ namespace SurvivalGame.Inventory
             _plate.transform.localScale = _plateScale * _scale;
         }
 
+        /// <summary>
+        /// How much to grow or shrink the name so its letters stay between <see cref="_labelMinPixels"/> and
+        /// <see cref="_labelMaxPixels"/> tall on screen (1080p): a fixed world size filled the screen up close.
+        /// </summary>
+        private float LabelSizeFactor(float distance, bool isHighlighted)
+        {
+            float pixels = NaturalLabelPixels(distance);
+            float wanted = Mathf.Clamp(pixels, _labelMinPixels, _labelMaxPixels);
+            float factor = pixels > 0.001f ? wanted / pixels : 1f;
+            return factor * (isHighlighted ? _labelHighlightScale : 1f);
+        }
+
+        // How tall the name's letters would be on screen (pixels at 1080p) at its unscaled world size.
+        private float NaturalLabelPixels(float distance)
+        {
+            float fieldOfView = _cameraLens != null ? _cameraLens.fieldOfView : 60f;
+            Vector3 scale = _labelScale == Vector3.zero ? _labelCanvas.transform.localScale : _labelScale;
+            float worldHeight = _label.fontSize * scale.y;
+            float viewHeight = 2f * Mathf.Max(distance, 0.05f) * Mathf.Tan(fieldOfView * 0.5f * Mathf.Deg2Rad);
+            return worldHeight / viewHeight * 1080f;
+        }
+
+        /// <summary>For tests: the name's letter height on screen (pixels at 1080p) seen from this far away.</summary>
+        public float LabelPixelsAt(float distance, bool isHighlighted = false)
+        {
+            return NaturalLabelPixels(distance) * LabelSizeFactor(distance, isHighlighted);
+        }
+
+        /// <summary>For tests: the smallest and largest letter height the name may have on screen (1080p).</summary>
+        public Vector2 LabelPixelLimits => new Vector2(_labelMinPixels, _labelMaxPixels * _labelHighlightScale);
+
         private void UpdateLabel(bool isHighlighted)
         {
             if (_camera == null)
@@ -156,7 +197,8 @@ namespace SurvivalGame.Inventory
                 return;
             }
 
-            bool isNear = (_camera.position - transform.position).sqrMagnitude <= _labelRange * _labelRange;
+            float distance = Vector3.Distance(_camera.position, _labelCanvas.transform.position);
+            bool isNear = distance <= _labelRange;
             _labelCanvas.enabled = isNear;
             if (!isNear)
             {
@@ -164,6 +206,7 @@ namespace SurvivalGame.Inventory
             }
 
             _labelCanvas.transform.rotation = _camera.rotation;
+            _labelCanvas.transform.localScale = _labelScale * LabelSizeFactor(distance, isHighlighted);
 
             string text = _pickup.Count > 1 ? $"{_shown.DisplayName} x{_pickup.Count}" : _shown.DisplayName;
 

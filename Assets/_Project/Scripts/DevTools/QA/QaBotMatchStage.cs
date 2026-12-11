@@ -7,6 +7,7 @@ using SurvivalGame.Match;
 using SurvivalGame.Menus;
 using SurvivalGame.Player;
 using SurvivalGame.Trials;
+using SurvivalGame.UI;
 using SurvivalGame.World;
 using UnityEngine;
 
@@ -103,6 +104,17 @@ namespace SurvivalGame.DevTools.QA
             c.Check("Your death shows the death card", c.LastWaitOk);
             yield return c.WaitReal(0.8f);
             yield return c.Shot("death_card");
+            DeathScreen card = Object.FindAnyObjectByType<DeathScreen>();
+            Transform window = card != null ? card.Root.Find("Window") : null;
+            if (c.Check("Death card window found", window != null))
+            {
+                // Its bottom edge must stay above the top of the Fates' subtitle band (1080p, from the bottom).
+                Vector3[] corners = new Vector3[4];
+                ((RectTransform)window).GetWorldCorners(corners);
+                float bottom = corners[0].y / Screen.height * 1080f;
+                float bandTop = HudLayout.SubtitleY + 64f;
+                c.Check("Death card stays clear of the subtitles", bottom >= bandTop, $"card bottom {bottom:0}, subtitles top {bandTop:0}");
+            }
 
             Dev.KillBots(match.AliveCount - 1);
             yield return c.WaitUntil(() => match.State == MatchState.Finished, 10f);
