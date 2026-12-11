@@ -10,13 +10,71 @@ How to read this file
 - **[not checked]** means it could not be checked at all without a second person, a gamepad, a real internet connection, or a
   real build.
 - **[compile only]** means the code was only compiled outside Unity: it was never run, not even by script. Test those first.
-- Last updated: 2026-12-10 (playtest fixes: practice yard, menu backdrop, challenges, steps, messages, goals and journal, map, compass, solo pause, tunnel, crafting, F1 panel).
+- Last updated: 2026-12-10 (movement feel and traversal: walk and run look, mantle and vault, ladders, faster travel and roads, pickup feed beside the inventory).
 
 Every test starts from the editor: open `Scenes/TestMap`, press Play. You land on the title screen.
 **F1 opens the developer panel**, also on the title screen. Its "Start an offline lobby (no internet)" button is the quickest way
 to test lobby features alone.
 
 ---
+
+## 000000. Movement feel and traversal (new) [script]
+Checked in play mode by script on 2026-12-10 (keys driven from code, side-view frame strips). What still needs real keys
+and eyes is marked **By hand**.
+
+### Walk and run look
+1. Practice (Play > Practice). Walk (W), run (hold Shift), sprint (double-tap Shift and hold), each for a few seconds,
+   watching from the side (turn the camera).
+   - Expected: knees bend; the front foot lands and the back foot pushes off; feet do not slide on the ground; the
+     body leans more the faster you go, rocks a little over the foot that is down, and the free arm swings against
+     the legs, elbow tucked at a run. Start and stop: a small springy lean, no snap.
+   - Script: walk and run frame strips looked right (heel strike, passing pose, knee drive, lean).
+2. Crouch (C) standing and walking: the knees bend, the legs are not squashed.
+3. Jump and land from a ledge: legs tuck in the air, a short knee dip on landing.
+4. Wear the leather leggings and boots (F1 give item, or the armory): knee pads and shin guards bend with the shin.
+5. **By hand:** watch a bot or a second player (Multiplayer Play Mode) walk and run: same motion on their screen.
+
+### Mantle and vault
+Practice yard, or any wall: set up blocks with F1 if needed (a crate, a farm wall, a temple step block).
+1. Walk into a ledge about chest high (1.3 m) and keep pushing: you pull yourself up onto it in under half a second.
+   - Script: 1.3 m block mantled (walking and running), ended on top.
+2. Jump at a higher ledge (1.9 m): you grab it and pull up. A 2.6 m wall: nothing.
+3. Run (Shift) at a low fence (0.8 to 1.0 m): you hurdle it without slowing. Walking into one also vaults it.
+4. A 1.3 m block under a low roof (no room to stand): nothing happens.
+5. Crouched, or while blocking or swinging: no mantle.
+6. **By hand:** does it feel predictable? Too eager on crates and chests (it climbs anything you push into for 0.12 s)?
+   Tune `PlayerTraversal._pushTime` and the heights on the Player prefab.
+7. **By hand:** bots in a match climb over low walls and fences on their own when they bump into them.
+
+### Ladders
+F1 > CHALLENGES or the map to get around; ladders are in the Outskirts (South Watchtower south of the city, a granary
+silo at Sitaria, the Great Forge and a smithy at Kaminos, a treasury at Phoibeion, the stable at Triodos, a cottage at
+Sitaria) and in the City (two stoas, 14 tall houses).
+1. Walk into the foot of the South Watchtower ladder: you grab it. W climbs (about 4 s for 21 m), you step out on top.
+   - Script: up 21 m in 3.6 s + 0.4 s step-out; ended on the top.
+2. On top, walk off the edge onto the ladder (looking away from the wall): you grab it and W takes you down.
+   - Script: down 21 m in 3.6 s, landed at the foot, camera unchanged.
+3. Halfway up press Space: you push off backwards and fall. Halfway up press C: you let go and drop.
+4. On the ladder, look around with the mouse: the camera turns freely, the body stays facing the wall.
+5. Get hit by a Spartoi while climbing: you are knocked off.
+6. **By hand:** the views from the watchtower, the silo and a city rooftop; can a bow user hold a roof? Mobs and bots
+   cannot follow you up (expected for now).
+
+### Faster travel
+1. Solo: double-tap Shift and hold across open ground with no mobs near: the stamina bar drains slowly (about 3 a
+   second). Near a mob or after a fight: it drains fast (12 a second).
+   - Script: edge (r 586) to the city wall (r 400): 16.2, 16.7 and 18.5 s sprinting, 24.3 s running. Away from mobs
+     the sprint ended with about half the bar left; on a line that passed mobs it got down to 11%.
+2. Run along a road (the ring road round the city wall, a gate road, the roads to the towns): noticeably faster.
+   - Script: ring road sprint 12.2 m/s against 10.2 just off it; run 8.5 against 7.2.
+3. City (F1 Trial 2): the four main avenues between the column rows are fast too; the side streets are not.
+4. **By hand:** does the sprint feel good? Is the fight drain harsh enough to keep stamina meaningful in duels?
+
+### Pickup list beside the inventory
+1. Open the inventory (Tab) and pick something up (chop a tree: "+5 Wood"): the pickup list shows left of the window,
+   not over it. Close the inventory: the list is back on the right.
+   - Script (1440p): rows at x 60 to 540, window starts at 562.
+2. **By hand:** a 720p window and a 4:3 or ultrawide window.
 
 ## 00000. Playtest fixes: bugs, information and navigation (new) [script]
 Checked in play mode by script on 2026-12-10 (solo runs with 2, 4 and 8 sections, driven from code with screenshots):
