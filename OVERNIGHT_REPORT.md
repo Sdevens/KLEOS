@@ -131,7 +131,24 @@ plays the hitch-prone path by itself (`sh Tools/agent/perf_build.sh <label>`; RT
 - **Checks:**
   - New suite checks confirm the player and a Spartoi wear their bodies.
   - Stages run: Trial 1 world; Player systems; Bot match; Practice. Result: 109 / 109 passed, 0 console errors.
-  - The crafting check that failed once in Step 4 passed here.
+  - The crafting check that failed once in Step 4 passed here (and in the final full run).
+
+## Step 6: final check (done)
+- **Full QA suite with the world audit:** PASSED, 250 / 250 checks, 0 skipped, 0 console errors, 158 s.
+  The suite went from 245 checks to 250 overnight.
+- **World audit:** 0 problems. Every house, chest, town, grotto, wall and mob zone checked.
+- **Crafting flake from Step 4:** did not come back. It passed in both the Step 5 run and the full run. I believe the
+  Spartoi spawned beside the player interrupted the craft that one time.
+- **Performance budgets:** all pass. Editor numbers:
+  - Median frame 4.2 to 6.4 ms in every stage (budget 25 ms).
+  - The skinned bodies added no measurable cost. Medians match Step 2 within noise.
+  - Load times: Outskirts 0.33 s, City 0.88 s.
+  - Dressing time: under 1 s per scene.
+  - All 81 shader states were warmed up.
+- **Hitches over 250 ms:** 4, all in the editor and at scene loads.
+  - Two are the editor-only skin stall (`LockPersistentManager`, about 600 ms; known, builds don't have it).
+  - Two are the City activation (about 350 ms in the editor, about 130 ms in a build; known, see Open issues).
+  - None are new.
 
 ## Open issues
 - **Medium: a 130 ms frame when the City activates** (Transit 1, while you are sealed in the tunnel; build). Where:
@@ -142,6 +159,13 @@ plays the hitch-prone path by itself (`sh Tools/agent/perf_build.sh <label>`; RT
 - **Low (editor only): 600 ms stall in Play Mode when a scene loads.** IMGUI loads the editor skin through
   AssetDatabase while a load is running. Builds don't have it. It shows as "Loading.LockPersistentManager" under
   `GUIUtility.SetSkin` in the QA budget report.
+- **Low: leg armor on the new bodies.** Leggings and boots are still built on the hidden proxy legs, so they may sit a
+  little off the skinned legs (worst when running). Where: `PlayerAttire`, `HumanoidBody`. Reproduce: wear leggings
+  and boots, sprint, and look from the side. Fix later: parent the armor to the mannequin's calf and thigh bones.
+- **Low: mob deaths still tip over stiffly.** The library has death clips (`Death01`), but the mob's own fall code
+  still drives the body, so the body tips over as one piece. Where: `MobVisuals` dead fall, `MobLook`.
+- **Low: the silver stag kept its old look.** The Universal Animation Library has no four-legged animal, and I found
+  no CC0 stag model overnight. Its glassy shape body still works and reads as a stag.
 - **Low: floating walls not reproduced.** See Step 2. If you still see one, the place name and preset will let me
   check it directly.
 
@@ -192,4 +216,26 @@ Build (development, RTX 5070, 1920x1080, Ultra; 4.2 ms is the 240 Hz display cap
 | City draw calls / set-pass | 29,228 / 267 | 21,345 / 275 |
 
 ## Test these first (top 10)
-(filled in at the end)
+1. **Play a solo match and look at your character in third person.** Walk, run, sprint, crouch (C), dodge, climb a
+   ladder and mantle a ledge. Do the skinned arms and legs stay with the body? Watch for twisted elbows, knees bending
+   the wrong way, and feet sinking into the ground.
+2. **Swing every weapon, block, and draw the bow.** Do the hands hold the grips, and does the torso turn in a fight?
+   Hits use exactly the same hitboxes as before. Tell me if anything feels like it hits where it shouldn't.
+3. **Mobs (F1 to spawn, or play solo Trials 1 and 2):** Spartoi, Hoplite, Harpy, Minotaur and a satyr.
+   - Are they readable at 20 m and at night (glowing eyes)?
+   - Does the walking match the speed, or do they slide (moonwalk)?
+   - Does the Minotaur feel big enough?
+4. **Load times and hitches, the thing you noticed:** go from the title screen to Trial 1, then into the first tunnel
+   and on to the City. Is the tunnel blip gone, or still noticeable? (About 130 ms remains in a build.)
+5. **Hit, block and parry effects.** Practice yard. Are the sparks, rings and flashes readable without being noisy?
+   Parry should feel like the big one.
+6. **Weapon trails** on light and heavy swings, including dual wield. Too long, too bright, or just right?
+7. **UI art:** open the inventory (Tab), map (M), journal (J), the pause menu and the merchant, in daylight and at night.
+   - Do the frames and fonts read well?
+   - Anything cut off or washed out?
+8. **The Low graphics preset** (Settings): does it still look acceptable, and does it run better on a weaker PC if you
+   have one?
+9. **Spell effects** (R to pick a spell, F to cast): beams, bolts, the aura and pillars now have particles. Do they
+   read as magic, and does the screen stay clear in a fight?
+10. **Online with a friend (join code):** check that both of you see each other's skinned bodies, mob bodies and
+    effects. These are looks-only and run on every computer. Watch for anything that shows on one screen only.
