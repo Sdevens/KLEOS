@@ -4,7 +4,7 @@
 
 Everything with an objective answer (does it open, load, pay, swap, spawn, fit on screen, throw no errors) is now
 checked by the automated QA suite: **KLEOS > QA > Run Full Suite** (about 3 minutes; report in
-`Logs/QA/qa_report.txt`, screenshots in `Logs/QA/shots`). Last full run: 2026-12-11 (244 checks), all checks passed, no console
+`Logs/QA/qa_report.txt`, screenshots in `Logs/QA/shots`). Last full run: 2026-12-11 (245 checks), all checks passed, no console
 errors, world audit clean. The list below is only what a person has to judge: feel, look, sound and fun, and the few
 things the suite can't reach (real keys and mouse, a second computer, a 720p window).
 
@@ -15,6 +15,13 @@ things the suite can't reach (real keys and mouse, a second computer, a 720p win
 - **M map, right-click** anywhere: you are put on the ground there.
 - **F1 > TRIALS**: "Solo at Trial 1 / 2 / 3", "End this step now", timer length 0.25x. **F1 > SKY AND CHALLENGES**: time of
   day, storm, open / go to / win any challenge. **VIEW AND PLAYER**: game speed 0.25x to 4x, god mode.
+
+### UI art (new: Step 3)
+- Title, Settings, Pause, Journal, Map, inventory (Tab) and the merchant, at noon and at night: do the gold frames,
+  meander bands and Cinzel titles feel Greek and cohesive? Is any text harder to read than before (Lato body)?
+- Do windows opening with a short fade and slight grow feel snappy, not slow?
+- Item icons (inventory, hotbar, merchant): do the outlined two-tone renders read at a glance? Sigil runes are unchanged.
+- Fonts and frames are stand-ins (`font_title`, `font_body`, `ui_panel_frame`, `ui_buttons`): swap in your own later.
 
 ### Loading and hitches (new: Step 2)
 - Start a solo run and walk into the first tunnel in Window 1 (the old "big glitch"): it should now be a short blip at most

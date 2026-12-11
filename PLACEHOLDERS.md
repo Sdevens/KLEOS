@@ -1235,7 +1235,7 @@ Impact 5 = seen or heard all the time (replace first) ... 1 = rarely noticed.
 - **Impact:** 4
 - **Used in:** Every item square (ItemDefinition icon, hotbar, pouch, merchant)
 - **Drop the final file at:** `Assets/_Project/Resources/Replace/UI/icon_items.png`
-- **Stand-in now:** Coloured square with first letter
+- **Stand-in now:** Renders of the item models, two-tone with a heavy outline (Editor/IconStyler; sigils: drawn runes)
 - **Spec:** 128 px icon per item (weapons, armor, materials, heals, sigils, arrows), transparent background, bold outline, consistent light from top left; file per item named by item asset in a folder.
 
 ### icon_spells
@@ -1251,14 +1251,14 @@ Impact 5 = seen or heard all the time (replace first) ... 1 = rarely noticed.
 - **Impact:** 3
 - **Used in:** HUD and menu panels (HudLayout.ThemedPanel, UiKit)
 - **Drop the final file at:** `Assets/_Project/Resources/Replace/UI/ui_panel_frame.png`
-- **Stand-in now:** Flat dark panel with gold strips
+- **Stand-in now:** Code-drawn stone fill, gold hairline frame with corner diamonds, meander bands on large windows (Menus/UiSkin)
 - **Spec:** 9-slice frame 256 px: dark stone panel with thin gold meander border, slightly see-through.
 
 ### ui_buttons
 - **Impact:** 2
 - **Used in:** Menu buttons (UiKit)
 - **Drop the final file at:** `Assets/_Project/Resources/Replace/UI/ui_buttons.png`
-- **Stand-in now:** Flat rectangles
+- **Stand-in now:** Code-drawn button face with a thin gold frame (Menus/UiSkin)
 - **Spec:** 9-slice button normal/hover/pressed 256x64, stone and gold.
 
 ### ui_compass
@@ -1297,12 +1297,12 @@ Impact 5 = seen or heard all the time (replace first) ... 1 = rarely noticed.
 - **Impact:** 3
 - **Used in:** All UI text
 - **Drop the final file at:** `Assets/_Project/Resources/Replace/Fonts/font_body.ttf`
-- **Stand-in now:** Unity default font
+- **Stand-in now:** Lato (OFL, Resources/Fonts/StandIn)
 - **Spec:** Readable humanist sans with commercial licence (OFL fine), good at 12 to 18 px.
 
 ### font_title
 - **Impact:** 3
 - **Used in:** Titles and banners (UiKit, HudLayout)
 - **Drop the final file at:** `Assets/_Project/Resources/Replace/Fonts/font_title.ttf`
-- **Stand-in now:** Unity default font
+- **Stand-in now:** Cinzel (OFL, Resources/Fonts/StandIn)
 - **Spec:** Greek-inspired display font with commercial licence (OFL fine), e.g. inscriptional capitals.

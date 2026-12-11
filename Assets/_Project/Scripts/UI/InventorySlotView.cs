@@ -59,6 +59,7 @@ namespace SurvivalGame.UI
 
             InventorySlotView view = root.AddComponent<InventorySlotView>();
             view._background = root.GetComponent<Image>();
+            SurvivalGame.Menus.UiSkin.SlotFace(view._background);
 
             Image icon = new GameObject("Icon", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
             icon.transform.SetParent(root.transform, false);

@@ -27,7 +27,7 @@ namespace SurvivalGame.UI
 
         private void Awake()
         {
-            _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            _font = SurvivalGame.Menus.UiKit.Font;
             Build();
             _root.SetActive(false);
         }

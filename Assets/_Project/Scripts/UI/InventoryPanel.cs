@@ -44,7 +44,7 @@ namespace SurvivalGame.UI
         private const float RecipeTextRight = 92f;
         private const float SpellSlotSize = 68f;
 
-        private static readonly Color WindowColor = new Color(0.07f, 0.08f, 0.11f, 0.55f);
+        private static readonly Color WindowColor = new Color(0.075f, 0.07f, 0.065f, 0.94f);
         private static readonly Color Gold = new Color(0.9f, 0.7f, 0.2f);
         private static readonly Color Muted = new Color(0.62f, 0.65f, 0.72f);
         private static readonly Color Warning = new Color(0.9f, 0.5f, 0.42f);
@@ -159,7 +159,7 @@ namespace SurvivalGame.UI
         private void Awake()
         {
             _toggleAction = _inputActions.FindAction("Player/Inventory", true);
-            _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            _font = SurvivalGame.Menus.UiKit.Font;
             BuildScreen();
             _root.SetActive(false);
         }
@@ -327,7 +327,7 @@ namespace SurvivalGame.UI
             _root.transform.SetParent(transform, false);
             Stretch((RectTransform)_root.transform);
 
-            // No backdrop: the window is see-through and sits to the right, so you can craft while walking.
+            // No backdrop: the window sits to the right, so you can still see where you walk while crafting.
             Image window = MakeImage(_root.transform, "Window", WindowColor);
             _window = window.rectTransform;
             _window.anchorMin = new Vector2(1f, 0.5f);
@@ -337,21 +337,9 @@ namespace SurvivalGame.UI
             _window.localScale = new Vector3(WindowScale, WindowScale, 1f);
             _window.sizeDelta = new Vector2(WindowWidth, WindowHeight);
             _shownWindow = _window;
-            // A thin gold frame. (An Outline effect copies the whole see-through window in gold behind it, tinting it tan.)
-            Color frame = new Color(Gold.r, Gold.g, Gold.b, 0.6f);
-            Vector2[] mins = { new Vector2(0f, 1f), Vector2.zero, Vector2.zero, new Vector2(1f, 0f) };
-            Vector2[] maxs = { Vector2.one, new Vector2(1f, 0f), new Vector2(0f, 1f), Vector2.one };
-            Vector2[] offMin = { new Vector2(0f, -2f), Vector2.zero, Vector2.zero, new Vector2(-2f, 0f) };
-            Vector2[] offMax = { Vector2.zero, new Vector2(0f, 2f), new Vector2(2f, 0f), Vector2.zero };
-            for (int i = 0; i < 4; i++)
-            {
-                Image strip = MakeImage(_window, "Frame", frame);
-                strip.raycastTarget = false;
-                strip.rectTransform.anchorMin = mins[i];
-                strip.rectTransform.anchorMax = maxs[i];
-                strip.rectTransform.offsetMin = offMin[i];
-                strip.rectTransform.offsetMax = offMax[i];
-            }
+            // The house panel: stone fill (mostly opaque now, so text stays readable over a bright world) and a gold
+            // frame with meander bands.
+            SurvivalGame.Menus.UiSkin.Panel(window, true);
 
             MakeLabel(_window, "Title", "INVENTORY", new Vector2(-460f, 290f), new Vector2(400f, 36f), 26,
                 FontStyle.Bold, Color.white, TextAnchor.MiddleLeft);

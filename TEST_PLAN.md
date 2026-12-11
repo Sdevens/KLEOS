@@ -162,3 +162,5 @@ and layout.
 | Music | menu, explore (with rests), night, combat, labyrinth, colosseum, boss chosen by state, crossfaded | Auto (music playing) + Human |
 | Ambience | layers by area, time of day, storm and coast | Auto (layers chosen) + Human |
 | Event sounds | footsteps by surface, combat, bow, spells, mobs, Minotaur, chests, chopping, pickups, crafting, UI, match stingers | Human (listen) |
+| UI skin | OFL fonts load (Lato body, Cinzel titles), code-drawn frame, fill, button and slot sprites build | Auto (smoke check) |
+| UI art layout | every screen with the new fonts and frames: no cut-off or overlapping text | Auto (UI audit in Menus, HUD and inventory stages) + Human (look) |

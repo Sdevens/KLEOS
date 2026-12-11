@@ -66,6 +66,24 @@ plays the hitch-prone path by itself (`sh Tools/agent/perf_build.sh <label>`; RT
   - The Stop hook now also catches a failed compile the editor still holds.
 - Full QA suite: **244 / 244 passed, 0 console errors** (152 s).
 
+## Step 3: UI art (done)
+- **Fonts:** Cinzel (titles, bold 34 px and up) and Lato (all other screen text), both SIL OFL 1.1, from the Google
+  Fonts repository, in `Resources/Fonts/StandIn`, listed in LICENSES.md. Registered as the `font_title` / `font_body`
+  stand-ins, so your own fonts replace them by id.
+- **Frames and panels:** `Menus/UiSkin` draws them in code: a stone fill, a gold hairline frame with corner diamonds,
+  Greek meander bands on big windows, button faces, inset item slots. Every menu window, button, HUD panel, the
+  inventory and its slots use it. Final art can replace the frame and buttons through `ui_panel_frame` / `ui_buttons`.
+- **Icons:** the item icons were already rendered from the real 3D models. A new tool (KLEOS > Art > Style Item Icons)
+  turns them into flat two-tone icons with a heavy ink outline. The original renders are kept in
+  `Data/Icons/Source~`, so the tool can be rerun safely. The sigil runes stay as they were.
+- **Animation:** windows fade in and grow slightly (0.16 s) when they open.
+- **Bug fixed:** the inventory and HUD panels looked washed-out in daylight. Unity's UI blends in linear light, so a
+  "55% dark" panel looked much lighter. Raised the inventory window to 94% and the HUD panels to 84% / 66%.
+- **Bug fixed:** the frame decorations took a row in panels that stack their contents (the goals tracker grew an empty
+  bar). They now ignore the layout.
+- Checks: a new smoke check (fonts and skin load); the Menus, Trial 1 HUD and player systems stages, then the full suite
+  (the UI changes touch every screen): **245 / 245 passed, 0 console errors.**
+
 ## Open issues
 - **Medium: a 130 ms frame when the City activates** (Transit 1, while you are sealed in the tunnel; build). Where:
   Unity's scene activation (`Loading.AwakeFromLoad` and integrate) for the City's 18.5k objects. Reproduce:
@@ -82,6 +100,10 @@ plays the hitch-prone path by itself (`sh Tools/agent/perf_build.sh <label>`; RT
 - Whether the last 130 ms City activation blip is worth splitting the City into district scenes (a world-build change).
 
 ## Judgment calls
+- Step 3: the frames and panels are drawn in code rather than as images, so they scale cleanly and your final art can
+  replace them by id. The merchant keeps its own colour-coded buy and sell layout; only its font changed.
+- Step 3: the 3D world text (bot names, section barrier signs) keeps Unity's built-in font. Its material is tied to the
+  font, and nothing there looked wrong.
 - Ultra is what this PC detects (12 GB VRAM, 8 cores): MSAA 4x, 4096 shadow map, 150 m shadows, 140 m grass. High
   keeps the look you approved.
 - Static batching rather than a run-time mesh merge (a proven built-in, keeps the dresser working).
@@ -91,7 +113,8 @@ plays the hitch-prone path by itself (`sh Tools/agent/perf_build.sh <label>`; RT
   they load automatically for the files they describe.
 
 ## Placeholders added
-(none yet)
+- None new. Updated the stand-in text of `font_title` (Cinzel), `font_body` (Lato), `ui_panel_frame` and `ui_buttons`
+  (code-drawn skin) and `icon_items` (styled model renders). PLACEHOLDERS.md was regenerated.
 
 ## Performance numbers
 Build (development, RTX 5070, 1920x1080, Ultra; 4.2 ms is the 240 Hz display cap):

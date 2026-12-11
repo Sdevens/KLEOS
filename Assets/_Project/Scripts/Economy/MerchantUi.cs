@@ -90,7 +90,7 @@ namespace SurvivalGame.Economy
         private void Awake()
         {
             _instance = this;
-            _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            _font = SurvivalGame.Menus.UiKit.Font;
             Build();
             _root.SetActive(false);
             EnsureEventSystem();

@@ -141,6 +141,13 @@ namespace SurvivalGame.EditorTools
 
             lines.Add($"{(unknown.Count == 0 ? "PASS" : "FAIL")}|Every sound played in code is in the sound bank|" +
                       (unknown.Count == 0 ? "ok" : string.Join(", ", unknown)));
+            // UI art (Step 3): the OFL stand-in fonts load and the code-drawn skin sprites build.
+            bool fonts = SurvivalGame.Menus.UiKit.Font != null && SurvivalGame.Menus.UiKit.Font.name != "LegacyRuntime"
+                         && SurvivalGame.Menus.UiKit.TitleFont != null && SurvivalGame.Menus.UiKit.TitleFont.name != "LegacyRuntime";
+            bool skin = SurvivalGame.Menus.UiSkin.Frame != null && SurvivalGame.Menus.UiSkin.PanelFill != null
+                        && SurvivalGame.Menus.UiSkin.Button != null && SurvivalGame.Menus.UiSkin.Slot != null;
+            lines.Add($"{(fonts && skin ? "PASS" : "FAIL")}|UI skin: fonts and panel sprites load|" +
+                      $"body {SurvivalGame.Menus.UiKit.Font?.name}, title {SurvivalGame.Menus.UiKit.TitleFont?.name}, sprites {(skin ? "ok" : "missing")}");
             return string.Join("\n", lines);
         }
 

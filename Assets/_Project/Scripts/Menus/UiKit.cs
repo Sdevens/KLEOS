@@ -19,19 +19,52 @@ namespace SurvivalGame.Menus
         public static readonly Color Bad = new Color(0.9f, 0.4f, 0.35f);
         public static readonly Color ButtonColor = new Color(0.14f, 0.15f, 0.21f, 0.95f);
 
-        private static Font _font;
+        /// <summary>Text bigger than this and bold is a title: it gets the carved display face.</summary>
+        public const int TitleSize = 34;
 
+        private static Font _font;
+        private static Font _titleFont;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetFonts()
+        {
+            _font = null;
+            _titleFont = null;
+        }
+
+        /// <summary>The body face (placeholder <c>font_body</c>; stand-in Lato, OFL), else Unity's built-in font.</summary>
         public static Font Font
         {
             get
             {
                 if (_font == null)
                 {
-                    _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                    _font = Placeholders.Replaceable.Font("font_body") ?? Resources.Load<Font>("Fonts/StandIn/Lato-Regular") ??
+                            Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
                 }
 
                 return _font;
             }
+        }
+
+        /// <summary>The carved-Roman display face for titles (placeholder <c>font_title</c>; stand-in Cinzel, OFL).</summary>
+        public static Font TitleFont
+        {
+            get
+            {
+                if (_titleFont == null)
+                {
+                    _titleFont = Placeholders.Replaceable.Font("font_title") ?? Resources.Load<Font>("Fonts/StandIn/Cinzel") ?? Font;
+                }
+
+                return _titleFont;
+            }
+        }
+
+        /// <summary>Big bold text uses the title face, everything else the body face.</summary>
+        public static Font FontFor(int size, FontStyle style)
+        {
+            return size >= TitleSize && (style == FontStyle.Bold || style == FontStyle.BoldAndItalic) ? TitleFont : Font;
         }
 
         // ---------- Basics ----------
@@ -74,7 +107,7 @@ namespace SurvivalGame.Menus
         {
             Text label = new GameObject("Label", typeof(RectTransform), typeof(Text)).GetComponent<Text>();
             label.transform.SetParent(parent, false);
-            label.font = Font;
+            label.font = FontFor(size, style);
             label.text = text;
             label.fontSize = size;
             label.fontStyle = style;
@@ -84,6 +117,12 @@ namespace SurvivalGame.Menus
             label.horizontalOverflow = HorizontalWrapMode.Wrap;
             label.verticalOverflow = VerticalWrapMode.Overflow;
             return label;
+        }
+
+        /// <summary>The house panel look (stone fill and gold frame) on an existing image; see <see cref="UiSkin"/>.</summary>
+        public static void Skin(Image panel, bool meander = false)
+        {
+            UiSkin.Panel(panel, meander);
         }
 
         /// <summary>A thin border drawn as four strips, so the fill of the panel is left alone.</summary>
@@ -178,7 +217,8 @@ namespace SurvivalGame.Menus
             window.rectTransform.sizeDelta = size;
             window.rectTransform.anchorMin = window.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
             window.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-            Frame(window, GoldDim);
+            UiSkin.Panel(window, size.x >= 600f && size.y >= 400f);
+            window.gameObject.AddComponent<UiMotion>();
 
             RectTransform content = Column(window.transform, "Content", 14f, 28, TextAnchor.UpperCenter);
             Stretch(content);
@@ -197,6 +237,7 @@ namespace SurvivalGame.Menus
             float height = 64f, int fontSize = 28, Color? accent = null)
         {
             Image image = Box(parent, text, accent ?? ButtonColor);
+            UiSkin.ButtonFace(image);
             image.raycastTarget = true;
             Button button = image.gameObject.AddComponent<Button>();
             button.targetGraphic = image;

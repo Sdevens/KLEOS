@@ -8,6 +8,8 @@ accepted (CC0 preferred). No paid or API-key services are used. Add a row whenev
 | Impact Sounds 1.0 | Stand-in footsteps (grass, stone, wood), weapon and shield impacts, hits on flesh, chopping | https://kenney.nl/assets/impact-sounds | Kenney (www.kenney.nl) | CC0 1.0 (license file in the pack) |
 | RPG Audio 1.0 | Stand-in cloth and equip sounds, coins, book/journal, doors, chests, blade draw, chop | https://kenney.nl/assets/rpg-audio | Kenney (www.kenney.nl) | CC0 1.0 (license file in the pack) |
 | Interface Sounds 1.0 | Stand-in UI clicks, hovers, open/close, confirm, error, toggles | https://kenney.nl/assets/interface-sounds | Kenney (www.kenney.nl) | CC0 1.0 (license file in the pack) |
+| Cinzel (variable, Regular to Black) | Stand-in title font (`font_title`: titles, banners, window headings) | https://github.com/google/fonts/tree/main/ofl/cinzel | The Cinzel Project Authors (Natanael Gama) | SIL Open Font License 1.1 (`Resources/Fonts/StandIn/Cinzel-OFL.txt`) |
+| Lato (Regular, Bold, Italic) | Stand-in body font (`font_body`: all other UI text) | https://github.com/google/fonts/tree/main/ofl/lato | Lukasz Dziedzic (tyPoland) | SIL Open Font License 1.1 (`Resources/Fonts/StandIn/Lato-OFL.txt`) |
 
 Stand-in files live in `Assets/_Project/Resources/Audio/StandIn/<id>/`, renamed to the placeholder id they stand in
 for; the pack's original file name is kept after the id (for example `sfx_footstep_grass/footstep_grass_000.ogg`).

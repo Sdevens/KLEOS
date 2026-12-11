@@ -29,8 +29,8 @@ namespace SurvivalGame.UI
 
         // ---------- Theme ----------
 
-        public static readonly Color Panel = new Color(0.06f, 0.055f, 0.05f, 0.72f);
-        public static readonly Color PanelSoft = new Color(0.06f, 0.055f, 0.05f, 0.5f);
+        public static readonly Color Panel = new Color(0.06f, 0.055f, 0.05f, 0.84f); // UI blends in linear light: lower alpha washes out over bright scenes
+        public static readonly Color PanelSoft = new Color(0.06f, 0.055f, 0.05f, 0.66f);
         public static readonly Color Gold = UiKit.Gold;
         public static readonly Color GoldLine = new Color(0.92f, 0.72f, 0.22f, 0.8f);
         public static readonly Color Parchment = new Color(0.96f, 0.92f, 0.82f);
@@ -192,7 +192,7 @@ namespace SurvivalGame.UI
         {
             Text text = new GameObject(name, typeof(RectTransform), typeof(Text)).GetComponent<Text>();
             text.transform.SetParent(parent, false);
-            text.font = UiKit.Font;
+            text.font = UiKit.FontFor(size, style);
             text.fontSize = size;
             text.fontStyle = style;
             text.color = color;
@@ -211,8 +211,7 @@ namespace SurvivalGame.UI
         public static Image ThemedPanel(Transform parent, string name, Color? fill = null)
         {
             Image panel = Box(parent, name, fill ?? Panel);
-            Rule(panel.rectTransform, true);
-            Rule(panel.rectTransform, false);
+            UiKit.Skin(panel);
             return panel;
         }
 
