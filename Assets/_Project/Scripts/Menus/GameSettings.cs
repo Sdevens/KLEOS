@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SurvivalGame.Graphics;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -22,7 +23,12 @@ namespace SurvivalGame.Menus
             public int ResolutionWidth;
             public int ResolutionHeight;
             public int DisplayMode = 1; // 0 fullscreen, 1 borderless, 2 windowed
-            public int Quality = -1;
+            public int GraphicsPreset = -1; // -1 = not chosen yet: picked from the hardware on first start
+            public int Shadows = -1; // -1 = follow the preset (same for the next four)
+            public int Grass = -1;
+            public int RenderScale = -1;
+            public int AntiAliasing = -1;
+            public int PostEffects = -1;
             public int FrameCap = 0; // 0 = unlimited
             public bool VSync = true;
 
@@ -66,7 +72,43 @@ namespace SurvivalGame.Menus
         public static int ResolutionWidth { get => Load().ResolutionWidth; set => Set(ref Load().ResolutionWidth, value); }
         public static int ResolutionHeight { get => Load().ResolutionHeight; set => Set(ref Load().ResolutionHeight, value); }
         public static int DisplayMode { get => Load().DisplayMode; set => Set(ref Load().DisplayMode, value); }
-        public static int Quality { get => Load().Quality; set => Set(ref Load().Quality, value); }
+        /// <summary>Graphics preset (GraphicsQuality.Low..Ultra). Choosing one clears the individual choices.</summary>
+        public static int GraphicsPreset
+        {
+            get => Load().GraphicsPreset;
+            set
+            {
+                Data d = Load();
+                d.Shadows = d.Grass = d.RenderScale = d.AntiAliasing = d.PostEffects = -1;
+                d.GraphicsPreset = -2; // forces the change through Set
+                Set(ref d.GraphicsPreset, value);
+            }
+        }
+
+        /// <summary>True when an individual graphics option differs from the preset.</summary>
+        public static bool GraphicsCustom
+        {
+            get
+            {
+                Data d = Load();
+                return d.Shadows >= 0 || d.Grass >= 0 || d.RenderScale > 0 || d.AntiAliasing >= 0 || d.PostEffects >= 0;
+            }
+        }
+
+        public static GraphicsQuality.Options GraphicsOptions
+        {
+            get
+            {
+                Data d = Load();
+                return GraphicsQuality.Resolve(d.GraphicsPreset, d.Shadows, d.Grass, d.RenderScale, d.AntiAliasing, d.PostEffects);
+            }
+        }
+
+        public static int Shadows { get => GraphicsOptions.Shadows; set => Set(ref Load().Shadows, value); }
+        public static int Grass { get => GraphicsOptions.Grass; set => Set(ref Load().Grass, value); }
+        public static int RenderScale { get => GraphicsOptions.RenderScale; set => Set(ref Load().RenderScale, value); }
+        public static int AntiAliasing { get => GraphicsOptions.AntiAliasing; set => Set(ref Load().AntiAliasing, value); }
+        public static bool PostEffects { get => GraphicsOptions.PostEffects; set => Set(ref Load().PostEffects, value ? 1 : 0); }
         public static int FrameCap { get => Load().FrameCap; set => Set(ref Load().FrameCap, value); }
         public static bool VSync { get => Load().VSync; set => Set(ref Load().VSync, value); }
 
@@ -144,9 +186,10 @@ namespace SurvivalGame.Menus
                     JsonUtility.FromJsonOverwrite(json, _data);
                 }
 
-                if (_data.Quality < 0)
+                if (_data.GraphicsPreset < 0)
                 {
-                    _data.Quality = QualitySettings.GetQualityLevel();
+                    _data.GraphicsPreset = GraphicsQuality.DetectPreset();
+                    Save();
                 }
 
                 if (_data.ResolutionWidth <= 0)
@@ -184,10 +227,14 @@ namespace SurvivalGame.Menus
             Data d = Load();
             AudioListener.volume = Mathf.Clamp01(d.Master);
 
-            if (d.Quality >= 0 && d.Quality < QualitySettings.names.Length)
+            // The desktop quality level (the last) is the base; the presets adjust a run-time copy of its URP asset.
+            int pc = QualitySettings.names.Length - 1;
+            if (QualitySettings.GetQualityLevel() != pc)
             {
-                QualitySettings.SetQualityLevel(d.Quality, true);
+                QualitySettings.SetQualityLevel(pc, true);
             }
+
+            GraphicsQuality.Apply(d.GraphicsPreset, GraphicsOptions);
 
             QualitySettings.vSyncCount = d.VSync ? 1 : 0;
             Application.targetFrameRate = d.FrameCap > 0 ? d.FrameCap : -1;
@@ -211,7 +258,8 @@ namespace SurvivalGame.Menus
                     d.DisplayMode = fresh.DisplayMode;
                     d.FrameCap = fresh.FrameCap;
                     d.VSync = fresh.VSync;
-                    d.Quality = QualitySettings.names.Length > 2 ? QualitySettings.names.Length - 2 : 0;
+                    d.GraphicsPreset = GraphicsQuality.DetectPreset();
+                    d.Shadows = d.Grass = d.RenderScale = d.AntiAliasing = d.PostEffects = -1;
                     break;
                 case "audio":
                     d.Master = fresh.Master;

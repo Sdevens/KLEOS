@@ -18,13 +18,75 @@ Judgment calls are also appended to `DEV_NOTES.md`.
   in the bank). Tested: a deliberate compile error blocked the stop with the error message; clean code passes in
   about 12 s. It blocks once per failing state so it can't loop forever, and skips with a warning if Unity is closed.
 
+## Step 2: performance, loading and bugs (done)
+Measured in the editor (Profiler, spike frames with their top markers) and in a **standalone development build** that
+plays the hitch-prone path by itself (`sh Tools/agent/perf_build.sh <label>`; RTX 5070, Ryzen 7800X3D, 1920x1080).
+
+- **The big glitch on first entering the first tunnel: found and mostly fixed.** In solo the window ends as soon as you
+  reach the hall, so the seal and the City load hit right as you walk in. In the editor that frame pair was about
+  1.3 s. Causes and fixes:
+  - `GameObject.CreatePrimitive` (ladders and 10 other run-time callers) fetches Unity's built-in mesh and waits for
+    the whole background load to finish (650 ms). New `World/Primitives.Create` uses meshes cached at start-up; all
+    11 callers switched.
+  - The architecture dresser did all its work in one frame per scene (250 ms). It is now spread over frames (about
+    4 ms each, one scene at a time); the loading screen waits for it.
+  - **Result in the build:** one 130 ms frame left. That is Unity activating the City scene's 18,486 objects (17.8k
+    renderers, 17.4k colliders); see open issues.
+- **Shader pre-warm:** Unity 6 `GraphicsStateCollection`. The build run records every shader state used
+  (`-kleosTraceShaders`, 81 states); `Graphics/ShaderWarmup` warms them on worker threads while the title shows
+  (0.5 s, unseen). The first ever solo start had a 247 ms shader compile behind the loading screen; covered now.
+- **Background loading:** the City already loads during Transit while players are sealed in the tunnel. Load time
+  in the build is 0.27 s, so moving it earlier wasn't needed.
+- **Quality presets Low / Medium / High / Ultra, plus individual options:**
+  - Options: shadows, grass and flowers, render scale, anti-aliasing (Off, FXAA, SMAA, MSAA 4x), bloom.
+  - The preset defaults from the hardware (graphics memory, shader level, cores).
+  - High is the old look. Low: shadows 70 m with 2 cascades and a 1024 map, grass 65 m at 60% density, render
+    scale 85%, FXAA, no bloom.
+  - Applied to a run-time copy of the URP asset, so project files never change.
+  - Settings > Video shows "(custom)" next to the preset when an option differs.
+- **City draw calls:** static batching turned on for Windows builds. Build City: 29,228 -> 21,345 draw calls,
+  5.7 -> 5.2 ms median, City dressing 0.56 -> 0.25 s, build +22 MB.
+- **Floating buildings:** the audit already measured visible geometry, but it passed a structure as soon as one piece
+  touched the ground, so walls hanging off a slope slipped through. It now checks that every base piece reaches the
+  ground along its whole footprint (visible mesh, its own frame). Result: zero cases in the built world. The likely
+  cause of what you saw is terrain level of detail: the island drew terrain at pixel error 6, which lets the drawn
+  ground sit a metre or more off at mid range. It now follows quality (Ultra 1, High 2, Medium 3, Low 4). Not
+  confirmed by eye; see "test these first".
+- **QA budgets** (new suite stage "Performance budgets"):
+  - Every stage is a `HitchProbe` segment.
+  - Budgets: median frame per play stage, worst frame outside loading screens, scene load and dressing times,
+    shader warm-up done.
+  - Hitches over 250 ms are listed with their causes.
+  - Quality presets reach the pipeline.
+- **Tools added:**
+  - `DevTools/Perf/HitchProbe` (frame segments, hitches with causes, load times; editor and development builds).
+  - `PerfMarkers` ("KLEOS.*" markers around scene dressing).
+  - `PerfAutorun` (`-kleosPerfRun`).
+  - `Tools/agent/` Spikes.cs (editor Profiler spike report), Scenario.cs, Build.cs, Shot.cs, perf_build.sh.
+  - The Stop hook now also catches a failed compile the editor still holds.
+- Full QA suite: **244 / 244 passed, 0 console errors** (152 s).
+
 ## Open issues
-(none yet)
+- **Medium: a 130 ms frame when the City activates** (Transit 1, while you are sealed in the tunnel; build). Where:
+  Unity's scene activation (`Loading.AwakeFromLoad` and integrate) for the City's 18.5k objects. Reproduce:
+  `sh Tools/agent/perf_build.sh x`, segment "Window 1: walk into tunnel". Tried: background loading, time-sliced
+  dressing, static batching (no change to this frame). Next options: split the City into district scenes loaded one
+  after another (4 smaller blips), or merge the gray-box colliders and renderers per cell in the builder.
+- **Low (editor only): 600 ms stall in Play Mode when a scene loads.** IMGUI loads the editor skin through
+  AssetDatabase while a load is running. Builds don't have it. It shows as "Loading.LockPersistentManager" under
+  `GUIUtility.SetSkin` in the QA budget report.
+- **Low: floating walls not reproduced.** See Step 2. If you still see one, the place name and preset will let me
+  check it directly.
 
 ## Decisions skipped that need you
-(none yet)
+- Whether the last 130 ms City activation blip is worth splitting the City into district scenes (a world-build change).
 
 ## Judgment calls
+- Ultra is what this PC detects (12 GB VRAM, 8 cores): MSAA 4x, 4096 shadow map, 150 m shadows, 140 m grass. High
+  keeps the look you approved.
+- Static batching rather than a run-time mesh merge (a proven built-in, keeps the dresser working).
+- The hanging-piece audit only reports, it never deletes (the bake would otherwise remove houses automatically).
+- Reverted an unrequested Unity Connect (cloud services) switch-on caused by the build.
 - Rule files live in `.claude/rules/` (path-scoped) rather than separate docs plus an index of links: one copy, and
   they load automatically for the files they describe.
 
@@ -32,7 +94,18 @@ Judgment calls are also appended to `DEV_NOTES.md`.
 (none yet)
 
 ## Performance numbers
-See Step 2.
+Build (development, RTX 5070, 1920x1080, Ultra; 4.2 ms is the 240 Hz display cap):
+
+| | Before Step 2 | After Step 2 |
+|---|---|---|
+| Boot to title | n/a | 3.4 s (shader warm-up 0.5 s inside it) |
+| Solo start to countdown / Trial 1 | n/a | 0.5 s / 8.0 s (the intro) |
+| City load (Transit 1) | n/a | 0.27 s |
+| Worst frame entering the first tunnel (editor) | about 1,300 ms (676 + 640 ms) | about 330 ms |
+| Worst frame entering the first tunnel (build) | not measured before | 127-131 ms |
+| Outskirts median / p99 | | 4.2 / 4.5 ms |
+| City median / p99 | 5.7 / 8.0 ms (no batching) | 5.2 / 7.5 ms |
+| City draw calls / set-pass | 29,228 / 267 | 21,345 / 275 |
 
 ## Test these first (top 10)
 (filled in at the end)

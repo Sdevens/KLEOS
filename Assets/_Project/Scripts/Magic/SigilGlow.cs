@@ -139,7 +139,7 @@ namespace SurvivalGame.Magic
                 Destroy(_stones[index].gameObject);
             }
 
-            GameObject stone = GameObject.CreatePrimitive(passive ? PrimitiveType.Sphere : PrimitiveType.Cube);
+            GameObject stone = SurvivalGame.World.Primitives.Create(passive ? PrimitiveType.Sphere : PrimitiveType.Cube);
             Destroy(stone.GetComponent<Collider>());
             stone.name = "Sigil Glow " + index;
             stone.transform.SetParent(transform, false);

@@ -109,7 +109,7 @@ namespace SurvivalGame.World
         private static void AddMist(Transform piece)
         {
             // A faint curtain, so the line reads even where the mist is thin.
-            GameObject curtain = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            GameObject curtain = Primitives.Create(PrimitiveType.Cube);
             Destroy(curtain.GetComponent<Collider>());
             curtain.transform.SetParent(piece, false);
             curtain.transform.localPosition = new Vector3(0f, -BoxCenterY + 30f, 0f);

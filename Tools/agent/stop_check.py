@@ -73,7 +73,11 @@ def main():
     current, changed = scripts_hash()
     state = load_stamp()
     if state.get("passed") == current:
-        return
+        # Same scripts as the last pass, but the Editor may still hold a failed compile from an in-between state
+        # (a file added and removed again): check that too.
+        last, _ = unity("script", "recompile_status", timeout=30)
+        if not (isinstance(last, dict) and last.get("compilationFailed")):
+            return
     # Already blocked once for exactly this state: let the agent stop and report instead of looping.
     if hook.get("stop_hook_active") and state.get("failed") == current:
         sys.stderr.write("Stop check still failing for the same changes; stopping anyway (report it).\n")

@@ -96,7 +96,7 @@ namespace SurvivalGame.World
 
         private void Part(Transform parent, Vector3 position, Vector3 scale)
         {
-            GameObject part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            GameObject part = Primitives.Create(PrimitiveType.Cube);
             Destroy(part.GetComponent<Collider>());
             part.name = "Ladder Part";
             part.transform.SetParent(parent, false);

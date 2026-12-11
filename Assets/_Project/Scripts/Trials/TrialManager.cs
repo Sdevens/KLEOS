@@ -1396,6 +1396,7 @@ namespace SurvivalGame.Trials
             }
 
             _completedLoads.Remove(sceneName);
+            float began = Time.realtimeSinceStartup;
             SceneEventProgressStatus status;
             while ((status = NetworkManager.SceneManager.LoadScene(sceneName, LoadSceneMode.Additive)) ==
                 SceneEventProgressStatus.SceneEventInProgress)
@@ -1415,6 +1416,7 @@ namespace SurvivalGame.Trials
                 yield return null;
             }
 
+            SurvivalGame.DevTools.Perf.HitchProbe.Load("Load " + sceneName, Time.realtimeSinceStartup - began);
             // New objects made on the host (mobs, pickups) belong in the main scene.
             SceneManager.SetActiveScene(gameObject.scene);
         }
@@ -1457,7 +1459,7 @@ namespace SurvivalGame.Trials
 
         private static IEnumerator FireRoutine(Vector3 position)
         {
-            GameObject column = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            GameObject column = SurvivalGame.World.Primitives.Create(PrimitiveType.Cylinder);
             Destroy(column.GetComponent<Collider>());
             Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
             Renderer renderer = column.GetComponent<Renderer>();

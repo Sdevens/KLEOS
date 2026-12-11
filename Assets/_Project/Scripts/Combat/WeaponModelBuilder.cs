@@ -91,7 +91,7 @@ namespace SurvivalGame.Combat
         public static Renderer CreatePart(PrimitiveType shape, Transform parent, Vector3 position,
             Quaternion rotation, Vector3 scale, Color color)
         {
-            GameObject piece = GameObject.CreatePrimitive(shape);
+            GameObject piece = SurvivalGame.World.Primitives.Create(shape);
             Collider collider = piece.GetComponent<Collider>();
             if (collider != null)
             {

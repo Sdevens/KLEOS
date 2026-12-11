@@ -517,6 +517,24 @@ namespace SurvivalGame.EditorTools
                 Add(kind, item.name, $"floats: its lowest piece is {lowestGap:0.0} m above the ground under it", b.center, Removable(kind, item));
             }
 
+            // Hanging walls: every piece that starts at the structure's base (walls, floors, plinths) must reach the
+            // ground along its whole footprint, measured on the visible mesh in its own frame (a structure on a slope
+            // used to pass because one uphill corner touched while the downhill walls hung in the air). Report only:
+            // the fix belongs in the builder, so nothing is deleted for this.
+            foreach (Renderer piece in Solid(item))
+            {
+                if (piece.bounds.min.y > b.min.y + 0.5f || piece.bounds.size.y < 0.25f && piece.bounds.size.x * piece.bounds.size.z < 1f)
+                {
+                    continue;
+                }
+
+                float hang = HangingGap(piece);
+                if (hang > maxFloat + 0.01f)
+                {
+                    Add(kind, item.name, $"'{piece.name}' does not reach the ground: {hang:0.0} m gap under it", piece.bounds.center, null);
+                }
+            }
+
             float middle = IslandContentBuilder.Ground(b.center);
             if (b.max.y < middle - 0.5f)
             {
@@ -935,6 +953,43 @@ namespace SurvivalGame.EditorTools
 
         // The pieces of a structure that have a real shape: smoke, lines and other effects are left out (a particle
         // system's bounds sit at the world origin until it plays).
+        /// <summary>The biggest gap between a piece's visible underside and the ground, over a 3 x 3 grid of its footprint.</summary>
+        public static float HangingGap(Renderer piece)
+        {
+            Bounds local = piece.localBounds;
+            Transform t = piece.transform;
+
+            // The piece's own axis that points most up (a fallen column or a wheel is turned on its side).
+            Vector3[] axes = { t.right, t.up, t.forward };
+            int upAxis = 0;
+            for (int i = 1; i < 3; i++)
+            {
+                if (Mathf.Abs(axes[i].y) > Mathf.Abs(axes[upAxis].y))
+                {
+                    upAxis = i;
+                }
+            }
+
+            int a = (upAxis + 1) % 3, c = (upAxis + 2) % 3;
+            bool downIsMin = axes[upAxis].y > 0f;
+            float worst = 0f;
+            for (int ia = 0; ia <= 2; ia++)
+            {
+                for (int ic = 0; ic <= 2; ic++)
+                {
+                    // Pull the samples 5 % in from the edges so a piece flush against a slope is not judged by a sliver.
+                    Vector3 point = Vector3.zero;
+                    point[a] = Mathf.Lerp(local.min[a], local.max[a], Mathf.Lerp(0.05f, 0.95f, ia / 2f));
+                    point[c] = Mathf.Lerp(local.min[c], local.max[c], Mathf.Lerp(0.05f, 0.95f, ic / 2f));
+                    point[upAxis] = downIsMin ? local.min[upAxis] : local.max[upAxis];
+                    Vector3 world = t.TransformPoint(point);
+                    worst = Mathf.Max(worst, world.y - IslandContentBuilder.Ground(world));
+                }
+            }
+
+            return worst;
+        }
+
         private static List<Renderer> Solid(Transform item)
         {
             List<Renderer> pieces = new List<Renderer>();

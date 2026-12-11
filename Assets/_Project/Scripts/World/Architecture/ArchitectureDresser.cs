@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using SurvivalGame.Trials;
 using UnityEngine;
@@ -48,6 +49,12 @@ namespace SurvivalGame.World
 
         private readonly List<Place> _places = new List<Place>();
         private readonly List<(Vector3 point, float size)> _fires = new List<(Vector3, float)>();
+        [Tooltip("Milliseconds of dressing per frame while a scene is being dressed.")]
+        [SerializeField] private float _frameBudgetMs = 4f;
+
+        private readonly Queue<Scene> _queue = new Queue<Scene>();
+        private readonly System.Diagnostics.Stopwatch _clock = new System.Diagnostics.Stopwatch();
+        private Coroutine _runner;
         private KitBatch _batch;
         private int _mask;
 
@@ -56,11 +63,15 @@ namespace SurvivalGame.World
 
         public static int ScenesDressed => Dressed.Count;
 
+        /// <summary>True while a loaded scene is still being dressed (spread over frames).</summary>
+        public static bool Busy { get; private set; }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
             Dressed.Clear();
             LastParts = 0;
+            Busy = false;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -90,7 +101,10 @@ namespace SurvivalGame.World
 
         private void HandleLoaded(Scene scene, LoadSceneMode mode)
         {
-            Dress(scene);
+            using (SurvivalGame.DevTools.Perf.PerfMarkers.Architecture.Auto())
+            {
+                Dress(scene);
+            }
         }
 
         private static void HandleUnloaded(Scene scene)
@@ -105,6 +119,41 @@ namespace SurvivalGame.World
                 return;
             }
 
+            // One scene at a time (the batch and the places are shared), a few milliseconds a frame: dressing a whole
+            // area at once froze the game for about 250 ms on every scene load (the City loads while players walk the
+            // tunnels). Scenes load behind the loading screen or out of sight, so a second of plain gray-box is unseen.
+            _queue.Enqueue(scene);
+            if (_runner == null)
+            {
+                _runner = StartCoroutine(RunQueue());
+            }
+        }
+
+        private IEnumerator RunQueue()
+        {
+            Busy = true;
+            while (_queue.Count > 0)
+            {
+                Scene scene = _queue.Dequeue();
+                if (scene.isLoaded)
+                {
+                    yield return DressRoutine(scene);
+                }
+            }
+
+            Busy = false;
+            _runner = null;
+        }
+
+        private bool OverBudget()
+        {
+            return _clock.Elapsed.TotalMilliseconds >= _frameBudgetMs;
+        }
+
+        private IEnumerator DressRoutine(Scene scene)
+        {
+            float began = Time.realtimeSinceStartup;
+            _clock.Restart();
             Physics.SyncTransforms();
             FindPlaces();
             _batch = new KitBatch();
@@ -112,10 +161,34 @@ namespace SurvivalGame.World
             List<Transform> all = new List<Transform>();
             foreach (GameObject root in scene.GetRootGameObjects())
             {
+                if (root == null)
+                {
+                    continue;
+                }
+
                 root.GetComponentsInChildren(false, all);
                 foreach (Transform t in all)
                 {
-                    DressPiece(t);
+                    if (t != null)
+                    {
+                        DressPiece(t);
+                    }
+
+                    if (OverBudget())
+                    {
+                        yield return null;
+                        _clock.Restart();
+                        if (!scene.isLoaded)
+                        {
+                            _batch = null;
+                            yield break;
+                        }
+                    }
+                }
+
+                if (root == null)
+                {
+                    continue;
                 }
 
                 foreach (Tunnel tunnel in root.GetComponentsInChildren<Tunnel>())
@@ -135,10 +208,30 @@ namespace SurvivalGame.World
                         RingOfBraziers(landmark.transform.position, 10f);
                     }
                 }
+
+                if (OverBudget())
+                {
+                    yield return null;
+                    _clock.Restart();
+                }
+            }
+
+            if (!scene.isLoaded)
+            {
+                _batch = null;
+                yield break;
             }
 
             DressRoofs(scene);
+            yield return null;
             StylePlaces(scene);
+            yield return null;
+            if (!scene.isLoaded)
+            {
+                _batch = null;
+                yield break;
+            }
+
             LastParts = _batch.Parts;
             GameObject built = _batch.Build(scene, "Architecture Kit");
             foreach ((Vector3 point, float size) in _fires)
@@ -147,6 +240,8 @@ namespace SurvivalGame.World
             }
 
             _batch = null;
+            SurvivalGame.DevTools.Perf.HitchProbe.Load("Dress " + scene.name, Time.realtimeSinceStartup - began);
+            yield return null;
         }
 
         // ---------------------------------------------------------------- places and styles

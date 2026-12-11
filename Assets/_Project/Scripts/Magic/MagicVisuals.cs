@@ -96,7 +96,7 @@ namespace SurvivalGame.Magic
 
         private static GameObject Shape(PrimitiveType type, Color color, Vector3 position, Vector3 scale)
         {
-            GameObject shape = GameObject.CreatePrimitive(type);
+            GameObject shape = SurvivalGame.World.Primitives.Create(type);
             UnityEngine.Object.Destroy(shape.GetComponent<Collider>());
             shape.transform.position = position;
             shape.transform.localScale = scale;
@@ -310,7 +310,7 @@ namespace SurvivalGame.Magic
 
         private static GameObject GlassShape(PrimitiveType type, Color color, Vector3 position, Vector3 scale)
         {
-            GameObject shape = GameObject.CreatePrimitive(type);
+            GameObject shape = SurvivalGame.World.Primitives.Create(type);
             UnityEngine.Object.Destroy(shape.GetComponent<Collider>());
             shape.transform.position = position;
             shape.transform.localScale = scale;
@@ -337,7 +337,7 @@ namespace SurvivalGame.Magic
                 _seeThrough.color = new Color(0.8f, 0.9f, 1f, 0.75f);
             }
 
-            GameObject shape = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            GameObject shape = SurvivalGame.World.Primitives.Create(PrimitiveType.Capsule);
             UnityEngine.Object.Destroy(shape.GetComponent<Collider>());
             Renderer renderer = shape.GetComponent<Renderer>();
             renderer.sharedMaterial = _seeThrough;

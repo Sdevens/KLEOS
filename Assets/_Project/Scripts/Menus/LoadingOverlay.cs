@@ -70,7 +70,9 @@ namespace SurvivalGame.Menus
 
         private void Update()
         {
-            bool wanted = _holders.Count > 0 || Time.unscaledTime - _shownAt < MinimumSeconds;
+            // Once shown, it also waits for a just-loaded area to finish being dressed (spread over frames).
+            bool wanted = _holders.Count > 0 || Time.unscaledTime - _shownAt < MinimumSeconds ||
+                          (_alpha > 0.5f && SurvivalGame.World.ArchitectureDresser.Busy);
             float target = wanted ? 1f : 0f;
             _alpha = Mathf.MoveTowards(_alpha, target, Time.unscaledDeltaTime / FadeSeconds);
             _group.alpha = _alpha;

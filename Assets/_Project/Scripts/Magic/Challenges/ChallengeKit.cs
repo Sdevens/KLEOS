@@ -140,7 +140,7 @@ namespace SurvivalGame.Magic
         public static GameObject Shape(Transform parent, PrimitiveType type, Color color, Vector3 position, Vector3 scale,
             float glow = 0f, bool collider = false, bool seeThrough = false)
         {
-            GameObject shape = GameObject.CreatePrimitive(type);
+            GameObject shape = SurvivalGame.World.Primitives.Create(type);
             if (!collider)
             {
                 Object.Destroy(shape.GetComponent<Collider>());

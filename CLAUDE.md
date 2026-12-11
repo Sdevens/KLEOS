@@ -39,6 +39,8 @@ folder; add `--caller plugin --skill unity-pipeline` to each `unity command`.
   `unity command script eval "SurvivalGame.EditorTools.QaMenu.RunSuite(); return 1;"` (`RunSuiteWithAudit` after world
   changes). Wait with `unity command script eval --file Tools/agent/Status.cs` until `playing=False`, then read
   `Logs/QA/qa_report.txt` and look at `Logs/QA/shots`. One stage only: `QaMenu.RunStages("<stage name>")`.
+- **Build hitch run (the real measure for load times and hitches):** `sh Tools/agent/perf_build.sh <label>` builds a
+  development player, plays the hitch-prone path by itself and writes `Logs/QA/perf_build_<label>.txt`.
 - **Look book / performance (by hand, visual and perf work):** `QaMenu.RunLookBook("<label>")` writes `Overhaul/<label>/`;
   `QaMenu.RunPerformance("<label>")` writes `Logs/QA/perf_<label>.txt`.
 - **Without a running Editor:** `"C:/Program Files/Unity/Hub/Editor/6000.6.12f1/Editor/Data/DotNetSdk/dotnet.exe" build Assembly-CSharp-Editor.csproj`
@@ -65,6 +67,8 @@ folder; add `--caller plugin --skill unity-pipeline` to each `unity command`.
 - **Placeholder ids:** any `sfx_ music_ amb_ char_ tex_ ...` id used in code must have a registry row (QA fails otherwise).
   Audio rows come from `WIP/tools/audio_rows.py` + `build_registry.py`; visual rows from `visual_rows.py`.
 - **Steps** under `PlayerController._stepHeight` (0.62 m) are walked up; keep new steps lower.
+- **No `GameObject.CreatePrimitive` at run time** (it stalls on background scene loads): use `World/Primitives.Create`.
+  Per-scene work on `sceneLoaded` is spread over frames (see `ArchitectureDresser`), never one long frame.
 - **Unity 6:** `Scene.handle` is a SceneHandle; use `scene.handle.GetRawData()`, not an int.
 - **Editor game-view screenshots lag** a few frames: render a camera to a texture for reliable shots.
 - **Keys Q, G, R, F, I, M, J are reserved**; on-screen hints read live bindings through `UI/KeyNames`.

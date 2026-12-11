@@ -35,7 +35,10 @@ namespace SurvivalGame.World
 
         private void HandleLoaded(Scene scene, LoadSceneMode mode)
         {
-            Dress(scene);
+            using (SurvivalGame.DevTools.Perf.PerfMarkers.Nature.Auto())
+            {
+                Dress(scene);
+            }
         }
 
         private static void Dress(Scene scene)

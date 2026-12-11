@@ -57,7 +57,10 @@ namespace SurvivalGame.World
 
         private void HandleLoaded(Scene scene, LoadSceneMode mode)
         {
-            Swap();
+            using (SurvivalGame.DevTools.Perf.PerfMarkers.Surfaces.Auto())
+            {
+                Swap();
+            }
         }
 
         private void Swap()

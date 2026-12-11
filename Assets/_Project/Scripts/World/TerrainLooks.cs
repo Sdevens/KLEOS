@@ -8,7 +8,8 @@ namespace SurvivalGame.World
     /// The painted terrain (looks only, every computer). Whenever a scene with a Terrain loads, the terrain is drawn
     /// with <c>KLEOS/Terrain</c> and the painted textures: final ones from the placeholder registry
     /// (<c>Replace/Textures/tex_terrain_grass|earth|rock|sand</c>) if they exist, else the stand-ins in
-    /// <c>Resources/Art/Terrain</c>. Grass and flowers (terrain details) are drawn out to <see cref="DetailDistance"/>.
+    /// <c>Resources/Art/Terrain</c>. Grass and flowers (terrain details) are drawn out to the quality setting's grass distance
+    /// (<see cref="SurvivalGame.Graphics.GraphicsQuality.GrassDistance"/>; <see cref="DetailDistance"/> on High).
     /// The terrain asset is never changed. Created at startup, no scene wiring.
     /// </summary>
     public class TerrainLooks : MonoBehaviour
@@ -34,17 +35,22 @@ namespace SurvivalGame.World
         private void OnEnable()
         {
             SceneManager.sceneLoaded += HandleLoaded;
+            SurvivalGame.Graphics.GraphicsQuality.Changed += DressAll;
             DressAll();
         }
 
         private void OnDisable()
         {
             SceneManager.sceneLoaded -= HandleLoaded;
+            SurvivalGame.Graphics.GraphicsQuality.Changed -= DressAll;
         }
 
         private void HandleLoaded(Scene scene, LoadSceneMode mode)
         {
-            DressAll();
+            using (SurvivalGame.DevTools.Perf.PerfMarkers.SceneDress.Auto())
+            {
+                DressAll();
+            }
         }
 
         private static void DressAll()
@@ -57,7 +63,16 @@ namespace SurvivalGame.World
 
         private static void Dress(Terrain terrain)
         {
-            if (terrain == null || terrain.materialTemplate == _material && _material != null)
+            if (terrain == null)
+            {
+                return;
+            }
+
+            // Grass follows the graphics quality setting (also when only the setting changed).
+            terrain.detailObjectDistance = SurvivalGame.Graphics.GraphicsQuality.GrassDistance;
+            terrain.detailObjectDensity = SurvivalGame.Graphics.GraphicsQuality.GrassDensity;
+            terrain.heightmapPixelError = SurvivalGame.Graphics.GraphicsQuality.TerrainPixelError;
+            if (terrain.materialTemplate == _material && _material != null)
             {
                 return;
             }
@@ -70,8 +85,6 @@ namespace SurvivalGame.World
 
             terrain.materialTemplate = material;
             terrain.basemapDistance = 4000f;
-            terrain.detailObjectDistance = DetailDistance;
-            terrain.detailObjectDensity = 1f;
             terrain.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
         }
 

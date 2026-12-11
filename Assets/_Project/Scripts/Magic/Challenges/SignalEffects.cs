@@ -138,7 +138,7 @@ namespace SurvivalGame.Magic
 
         private void Spawn(Emitter emitter)
         {
-            GameObject shape = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            GameObject shape = SurvivalGame.World.Primitives.Create(PrimitiveType.Sphere);
             Destroy(shape.GetComponent<Collider>());
             shape.transform.SetParent(transform, false);
             shape.transform.position = emitter.Point + Random.insideUnitSphere * emitter.Spread;

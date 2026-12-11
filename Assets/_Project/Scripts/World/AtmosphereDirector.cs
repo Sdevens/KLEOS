@@ -63,6 +63,21 @@ namespace SurvivalGame.World
             _instance = go.AddComponent<AtmosphereDirector>();
         }
 
+        private void OnEnable()
+        {
+            SurvivalGame.Graphics.GraphicsQuality.Changed += HandleQualityChanged;
+        }
+
+        private void OnDisable()
+        {
+            SurvivalGame.Graphics.GraphicsQuality.Changed -= HandleQualityChanged;
+        }
+
+        private void HandleQualityChanged()
+        {
+            _preparedCamera = null;
+        }
+
         private void Awake()
         {
             _profile = ScriptableObject.CreateInstance<VolumeProfile>();
@@ -123,6 +138,7 @@ namespace SurvivalGame.World
             _split.highlights.value = Color.Lerp(SkyVisuals.Hex(0xFFE9C9), SkyVisuals.Hex(0xFFC98A), golden * 0.7f + _tunnel * 0.5f);
             _split.balance.value = -10f;
 
+            _bloom.active = SurvivalGame.Graphics.GraphicsQuality.PostEffects;
             _bloom.threshold.value = Mathf.Lerp(1.0f, 0.85f, night);
             _bloom.intensity.value = 0.3f + night * 0.35f + drama * 0.35f + _tunnel * 0.3f + golden * 0.15f;
             _bloom.scatter.value = 0.7f;
@@ -209,8 +225,11 @@ namespace SurvivalGame.World
             _preparedCamera = view;
             UniversalAdditionalCameraData data = view.GetUniversalAdditionalCameraData();
             data.renderPostProcessing = true;
-            data.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+            int aa = SurvivalGame.Graphics.GraphicsQuality.Current.AntiAliasing;
+            data.antialiasing = aa == 1 ? AntialiasingMode.FastApproximateAntialiasing
+                : aa == 2 ? AntialiasingMode.SubpixelMorphologicalAntiAliasing : AntialiasingMode.None;
             data.antialiasingQuality = AntialiasingQuality.Medium;
+            view.allowMSAA = aa == 3;
             view.farClipPlane = Mathf.Max(view.farClipPlane, 4000f);
         }
     }

@@ -135,6 +135,7 @@ namespace SurvivalGame.DevTools.QA
             _results.Clear();
             _errors.Clear();
             float started = Time.realtimeSinceStartup;
+            SurvivalGame.DevTools.Perf.HitchProbe.Clear();
             string folder = Folder;
             try
             {
@@ -193,6 +194,7 @@ namespace SurvivalGame.DevTools.QA
                 _stageErrors = 0;
                 _stageCrashed = false;
                 float stageStart = Time.realtimeSinceStartup;
+                SurvivalGame.DevTools.Perf.HitchProbe.Begin(stage.Name);
                 bool done = false;
                 IEnumerator body = stage.Run(context);
                 Coroutine routine = StartCoroutine(Track(body, () => done = true));
@@ -222,6 +224,11 @@ namespace SurvivalGame.DevTools.QA
                 Dev.FlyInput = null;
                 context.Check("No console errors or exceptions", _stageErrors == 0, _stageErrors == 0 ? string.Empty : $"{_stageErrors} (listed at the end)");
                 context.Info("Stage time", $"{Time.realtimeSinceStartup - stageStart:0.0} s real");
+                SurvivalGame.DevTools.Perf.HitchProbe.Segment frames = SurvivalGame.DevTools.Perf.HitchProbe.End();
+                if (frames != null && frames.Frames.Count > 0)
+                {
+                    context.Info("Frames", $"median {frames.Median:0.0} ms, p99 {frames.P99:0.0}, worst {frames.Max:0}, hitches {frames.Hitches}");
+                }
             }
 
             Dev.SetTimeScale(1f);

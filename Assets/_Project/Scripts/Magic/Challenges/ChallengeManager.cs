@@ -587,7 +587,7 @@ namespace SurvivalGame.Magic
             _challenges[index].ShowsCarried(s, out color);
             if (shown == null)
             {
-                shown = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                shown = SurvivalGame.World.Primitives.Create(PrimitiveType.Sphere);
                 Destroy(shown.GetComponent<Collider>());
                 shown.name = "Carried " + _challenges[index].God;
                 shown.transform.localScale = Vector3.one * 0.45f;

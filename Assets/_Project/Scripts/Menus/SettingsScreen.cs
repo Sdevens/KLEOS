@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SurvivalGame.Graphics;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -108,6 +109,11 @@ namespace SurvivalGame.Menus
             SelectTab(index);
         }
 
+        private static string[] LevelNames()
+        {
+            return new[] { Loc.T("gfx.off"), Loc.T("gfx.low"), Loc.T("gfx.medium"), Loc.T("gfx.high"), Loc.T("gfx.ultra") };
+        }
+
         private CycleControl Track(CycleControl cycle)
         {
             _cycles.Add(cycle);
@@ -140,8 +146,56 @@ namespace SurvivalGame.Menus
             Track(UiKit.CycleRow(c, Loc.T("set.fullscreen"),
                 () => new[] { Loc.T("set.fs.fullscreen"), Loc.T("set.fs.borderless"), Loc.T("set.fs.windowed") },
                 () => GameSettings.DisplayMode, i => GameSettings.DisplayMode = i));
-            Track(UiKit.CycleRow(c, Loc.T("set.quality"), () => QualitySettings.names,
-                () => GameSettings.Quality, i => GameSettings.Quality = i));
+            // Graphics: a preset (picked from the hardware on first start), then each option on its own. Changing an
+            // option marks the preset as custom; choosing a preset again sets every option back to it.
+            Track(UiKit.CycleRow(c, Loc.T("set.quality"),
+                () =>
+                {
+                    string[] names = System.Array.ConvertAll(GraphicsQuality.PresetKeys, Loc.T);
+                    if (GameSettings.GraphicsCustom)
+                    {
+                        names[GameSettings.GraphicsPreset] += " (" + Loc.T("gfx.custom") + ")";
+                    }
+
+                    return names;
+                },
+                () => GameSettings.GraphicsPreset,
+                i =>
+                {
+                    GameSettings.GraphicsPreset = i;
+                    RefreshAll();
+                }));
+            Track(UiKit.CycleRow(c, Loc.T("set.shadows"), LevelNames, () => GameSettings.Shadows, i =>
+            {
+                GameSettings.Shadows = i;
+                RefreshAll();
+            }));
+            Track(UiKit.CycleRow(c, Loc.T("set.grass"), LevelNames, () => GameSettings.Grass, i =>
+            {
+                GameSettings.Grass = i;
+                RefreshAll();
+            }));
+            Track(UiKit.CycleRow(c, Loc.T("set.renderscale"),
+                () => System.Array.ConvertAll(GraphicsQuality.RenderScales, v => v + "%"),
+                () => Mathf.Max(0, System.Array.IndexOf(GraphicsQuality.RenderScales, GameSettings.RenderScale)),
+                i =>
+                {
+                    GameSettings.RenderScale = GraphicsQuality.RenderScales[i];
+                    RefreshAll();
+                }));
+            Track(UiKit.CycleRow(c, Loc.T("set.aa"),
+                () => new[] { Loc.T("gfx.off"), "FXAA", "SMAA", "MSAA 4x" },
+                () => GameSettings.AntiAliasing,
+                i =>
+                {
+                    GameSettings.AntiAliasing = i;
+                    RefreshAll();
+                }));
+            Track(UiKit.ToggleRow(c, Loc.T("set.bloom"), () => GameSettings.PostEffects, v =>
+            {
+                GameSettings.PostEffects = v;
+                RefreshAll();
+            }));
             Track(UiKit.CycleRow(c, Loc.T("set.fpscap"),
                 () => System.Array.ConvertAll(FrameCaps, f => f == 0 ? Loc.T("set.unlimited") : f.ToString()),
                 () => Mathf.Max(0, System.Array.IndexOf(FrameCaps, GameSettings.FrameCap)),

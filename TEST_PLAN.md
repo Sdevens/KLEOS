@@ -149,6 +149,10 @@ and layout.
 | Town character | Kaminos soot-stained stone, Sitaria whitewash and blue, Phoibeion marble and gold, Triodos and Agora awnings, Potters' terracotta; ruins weathered | Human (look book) |
 | Braziers and torches | placed at temples, shrines, town squares, gates and the colosseum; flames and lights at night only | Auto (at least 8 fires) + Human (night walk) |
 | Performance probe | frame time and GPU time at fixed views with shadow and grass settings | Run by hand (KLEOS > QA > Performance), report in Logs/QA/perf_<label>.txt |
+| Performance budgets | each play stage's median frame (25 ms editor) and worst frame outside loading screens (1 s editor), scene load times (8 s), scene dressing times (6 s), dressing finished, shader warm-up list warmed; hitches over 250 ms listed with their causes | Auto (stage "Performance budgets", from `HitchProbe` segments per stage) |
+| Graphics quality | presets Low to Ultra reach the pipeline copy (Low: shadows 70 m, grass 65 m; Ultra: shadows 150 m) and the project asset is untouched; preset picked from the hardware on first start | Auto (budget stage) + Human (Settings > Video looks) |
+| Build hitch run | a development build started with `-kleosPerfRun` plays start-up, solo start, Trial 1, walking into a tunnel, the City load and the City, then writes load times, frame times per segment, hitches with causes and City draw stats | Run by hand: `sh Tools/agent/perf_build.sh <label>` (Editor open) -> Logs/QA/perf_build_<label>.txt |
+| World audit: hanging pieces | every piece starting at a structure's base reaches the ground along its whole footprint (visible mesh, its own frame) | Auto (world audit, report only) |
 
 ### Audio
 | Feature | Working means | Check |
