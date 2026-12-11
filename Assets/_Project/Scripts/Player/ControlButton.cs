@@ -101,5 +101,15 @@ namespace SurvivalGame.Player
             _isHeld = false;
             _pressedFrame = Time.frameCount;
         }
+
+        /// <summary>
+        /// Automated tests only: a press seen during the next frame. Test coroutines run after every Update, so a press made
+        /// with <see cref="Tap"/> there would be gone before any script looked.
+        /// </summary>
+        public void TapNextFrame()
+        {
+            _isHeld = false;
+            _pressedFrame = Time.frameCount + 1;
+        }
     }
 }

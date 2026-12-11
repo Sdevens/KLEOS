@@ -105,6 +105,18 @@ namespace SurvivalGame.Player
         /// <summary>Walking speed share while channeling a beam. Set by the magic script, 1 otherwise.</summary>
         public float MagicSpeedMultiplier { get; set; } = 1f;
 
+        /// <summary>
+        /// Developer tools and automated tests only (noclip and flying): while set, it is asked each frame for this
+        /// frame's movement and replaces walking, jumping and gravity on the owner. <see cref="DevNoclip"/> also turns
+        /// off collisions so the character passes through walls and ground.
+        /// </summary>
+        public System.Func<float, Vector3> DevMover { get; set; }
+
+        /// <summary>With <see cref="DevMover"/> set: true passes through everything.</summary>
+        public bool DevNoclip { get; set; }
+
+        private bool _devCollisionOff;
+
         private float _rootedUntil;
 
         /// <summary>True while vines hold this character in place: no walking, no jumping.</summary>
@@ -386,7 +398,7 @@ namespace SurvivalGame.Player
                     _sprintLatched = false;
                 }
 
-                bool crouchOn = _controls.Crouch.IsPressed;
+                bool crouchOn = _controls.Crouch.IsPressed && DevMover == null;
                 bool wantsCrouch = !InputLocked && crouchOn;
                 _isCrouching.Value = wantsCrouch || (_isCrouching.Value && IsCeilingBlocked());
             }
@@ -441,6 +453,19 @@ namespace SurvivalGame.Player
                 return;
             }
 
+            if (DevMover != null)
+            {
+                MoveByDevTool();
+                return;
+            }
+
+            if (_devCollisionOff)
+            {
+                // Noclip just ended: collide again and fall from here.
+                _devCollisionOff = false;
+                _controller.enabled = true;
+            }
+
             if (_freezeTimer > 0f)
             {
                 _freezeTimer -= Time.deltaTime;
@@ -472,6 +497,36 @@ namespace SurvivalGame.Player
             if ((collisions & CollisionFlags.Above) != 0 && _verticalVelocity > 0f)
             {
                 _verticalVelocity = 0f;
+            }
+        }
+
+        // Flying or noclip from the developer tools: no gravity, no walking, the tool decides the step.
+        private void MoveByDevTool()
+        {
+            // Real seconds, so slow motion or a fast test run does not change flying speed (nothing moves while paused).
+            Vector3 step = DevMover(Time.timeScale > 0f ? Time.unscaledDeltaTime : 0f);
+            _horizontalVelocity = Vector3.zero;
+            _pushVelocity = Vector3.zero;
+            _verticalVelocity = 0f;
+            _dashTimer = 0f;
+            IsSprinting = false;
+            IsFullSprint = false;
+            _stamina.SetSprinting(false);
+            if (DevNoclip)
+            {
+                _devCollisionOff = true;
+                _controller.enabled = false;
+                transform.position += step;
+            }
+            else
+            {
+                if (_devCollisionOff)
+                {
+                    _devCollisionOff = false;
+                    _controller.enabled = true;
+                }
+
+                LastCollisions = _controller.Move(step);
             }
         }
 

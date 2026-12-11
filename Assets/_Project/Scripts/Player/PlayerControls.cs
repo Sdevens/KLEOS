@@ -56,11 +56,22 @@ namespace SurvivalGame.Player
         /// <summary>R: selects the next spell.</summary>
         public ControlButton CycleSpell { get; } = new ControlButton();
 
+        /// <summary>
+        /// Automated tests and developer tools only: while set, replaces the movement keys (or a bot's walking), so a
+        /// test can walk the person's own character. Null hands control back.
+        /// </summary>
+        public Vector2? TestMove { get; set; }
+
         /// <summary>The movement keys: x is left/right, y is back/forward.</summary>
         public Vector2 Move
         {
             get
             {
+                if (TestMove.HasValue)
+                {
+                    return TestMove.Value;
+                }
+
                 if (Frozen)
                 {
                     return Vector2.zero;
@@ -89,6 +100,42 @@ namespace SurvivalGame.Player
                 return;
             }
 
+            BindKeys();
+        }
+
+        /// <summary>
+        /// Automated tests only: true lets go of the person's keys so a test can press this character's buttons the way
+        /// a bot does (<see cref="ControlButton.Tap"/>, <see cref="ControlButton.Hold"/>, <see cref="TestMove"/>); false
+        /// gives the keys back.
+        /// </summary>
+        public bool TestDriven
+        {
+            get => _testDriven;
+            set
+            {
+                if (value == _testDriven || !IsSpawned || !IsOwner || _identity.IsBot)
+                {
+                    return;
+                }
+
+                _testDriven = value;
+                if (value)
+                {
+                    UnbindKeys();
+                }
+                else
+                {
+                    ReleaseAll();
+                    TestMove = null;
+                    BindKeys();
+                }
+            }
+        }
+
+        private bool _testDriven;
+
+        private void BindKeys()
+        {
             _moveAction = _inputActions.FindAction("Player/Move", true);
             _moveAction.Enable();
             Sprint.Bind(_inputActions.FindAction("Player/Sprint", true));
@@ -108,6 +155,13 @@ namespace SurvivalGame.Player
         }
 
         public override void OnNetworkDespawn()
+        {
+            _testDriven = false;
+            TestMove = null;
+            UnbindKeys();
+        }
+
+        private void UnbindKeys()
         {
             // Bots never bound any keys, so removing one leaves the person's keys alone.
             if (_moveAction == null)

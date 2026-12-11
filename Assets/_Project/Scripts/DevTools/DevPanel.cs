@@ -22,8 +22,7 @@ namespace SurvivalGame.DevTools
     /// </summary>
     public class DevPanel : MonoBehaviour
     {
-        private const string TimeMessage = "KleosDevTimeScale";
-        private const float SlowScale = 0.25f;
+        private const string TimeMessage = Dev.TimeScaleMessage;
         private const float Width = 380f;
 
         // The screen height the panel is laid out for; it scales with taller screens.
@@ -34,8 +33,6 @@ namespace SurvivalGame.DevTools
         private CustomMessagingManager _messaging;
         private Vector2 _scroll;
         private bool _isOpen;
-        private bool _godMode;
-        private bool _slowMotion;
         private GUIStyle _readout;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -56,6 +53,11 @@ namespace SurvivalGame.DevTools
         {
             _hitboxes = gameObject.AddComponent<HitboxView>();
             _hitboxes.enabled = false;
+            SurvivalGame.Menus.MapScreen.DevClicked = world =>
+            {
+                DevTravelTools.Remember();
+                Dev.TeleportToMap(world.x, world.y);
+            };
         }
 
         private void OnEnable()
@@ -81,8 +83,6 @@ namespace SurvivalGame.DevTools
         {
             _player = null;
             _isOpen = false;
-            _godMode = false;
-            _slowMotion = false;
             AimCamera.MovePreview = false;
             Time.timeScale = 1f;
         }
@@ -126,16 +126,6 @@ namespace SurvivalGame.DevTools
             Time.timeScale = scale;
         }
 
-        private void SetSlowMotion(bool isSlow)
-        {
-            _slowMotion = isSlow;
-            Time.timeScale = isSlow ? SlowScale : 1f;
-
-            using FastBufferWriter writer = new FastBufferWriter(sizeof(float), Allocator.Temp);
-            writer.WriteValueSafe(Time.timeScale);
-            NetworkManager.Singleton.CustomMessagingManager.SendNamedMessageToAll(TimeMessage, writer);
-        }
-
         private void OnGUI()
         {
             float scale = Mathf.Max(1f, Screen.height / ReferenceHeight);
@@ -159,7 +149,7 @@ namespace SurvivalGame.DevTools
                 return;
             }
 
-            if (_slowMotion || _hitboxes.enabled)
+            if (Time.timeScale < 0.99f && !SurvivalGame.Match.GamePause.IsPaused || _hitboxes.enabled)
             {
                 DrawTiming(Screen.width / scale, Screen.height / scale);
             }
@@ -192,6 +182,16 @@ namespace SurvivalGame.DevTools
             else
             {
                 GUILayout.Label("Most tools are host only.");
+            }
+
+            if (Section("TRAVEL (TELEPORT, FLY, NOCLIP)"))
+            {
+                DevTravelTools.Draw();
+            }
+
+            if (Section("AUTOMATED QA SUITE"))
+            {
+                QA.QaRunner.DrawPanel(host);
             }
 
             if (Section("THE FATES (NARRATOR)"))
@@ -291,9 +291,25 @@ namespace SurvivalGame.DevTools
             }
 
             GUILayout.BeginHorizontal();
-            _godMode = GUILayout.Toggle(_godMode, " God mode");
-            _player.Health.PreventDamage = _godMode;
-            if (GUILayout.Button("Refill HP/stamina"))
+            bool god = GUILayout.Toggle(Dev.GodMode, " God mode");
+            if (god != Dev.GodMode)
+            {
+                Dev.GodMode = god;
+            }
+
+            bool fly = GUILayout.Toggle(Dev.Flying, " Fly");
+            if (fly != Dev.Flying)
+            {
+                Dev.Flying = fly;
+            }
+
+            bool noclip = GUILayout.Toggle(Dev.Noclip, " Noclip");
+            if (noclip != Dev.Noclip)
+            {
+                Dev.Noclip = noclip;
+            }
+
+            if (GUILayout.Button("Refill"))
             {
                 _player.Health.RestoreFull();
                 _player.Stamina.RestoreFull();
@@ -327,21 +343,45 @@ namespace SurvivalGame.DevTools
             GUILayout.EndHorizontal();
         }
 
+        private static readonly float[] GameSpeeds = { 0.25f, 0.5f, 1f, 2f, 4f };
+        private static readonly string[] GameSpeedNames = { "0.25x", "0.5x", "1x", "2x", "4x" };
+
         private void DrawPlayerTools()
         {
-            bool slow = GUILayout.Toggle(_slowMotion, " Slow motion (0.25x)");
-            if (slow != _slowMotion)
+            GUILayout.Label($"Game speed (everyone): {Time.timeScale:0.##}x");
+            int current = -1;
+            for (int i = 0; i < GameSpeeds.Length; i++)
             {
-                SetSlowMotion(slow);
+                if (Mathf.Approximately(GameSpeeds[i], Time.timeScale))
+                {
+                    current = i;
+                }
             }
 
-            _godMode = GUILayout.Toggle(_godMode, " God mode (you take no damage)");
-            _player.Health.PreventDamage = _godMode;
+            int picked = GUILayout.SelectionGrid(current, GameSpeedNames, GameSpeeds.Length);
+            if (picked != current && picked >= 0)
+            {
+                Dev.SetTimeScale(GameSpeeds[picked]);
+            }
+
+            bool god = GUILayout.Toggle(Dev.GodMode, " God mode (you take no damage)");
+            if (god != Dev.GodMode)
+            {
+                Dev.GodMode = god;
+            }
+
+            GUILayout.BeginHorizontal();
             if (GUILayout.Button("Refill health and stamina"))
             {
-                _player.Health.RestoreFull();
-                _player.Stamina.RestoreFull();
+                Dev.Refill();
             }
+
+            if (GUILayout.Button("Kill me"))
+            {
+                Dev.KillMe();
+            }
+
+            GUILayout.EndHorizontal();
         }
 
         private void SpawnSpartoi()

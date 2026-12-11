@@ -30,6 +30,12 @@ namespace SurvivalGame.Menus
         private static readonly Color AreaEdge = new Color(0.92f, 0.72f, 0.22f, 0.9f);
         private static readonly Color RingFire = new Color(1f, 0.4f, 0.15f, 0.95f);
 
+        /// <summary>
+        /// Developer builds only: set by the developer tools, called with the world x and z of a right-click on the map.
+        /// The map closes after it.
+        /// </summary>
+        public static System.Action<Vector2> DevClicked { get; set; }
+
         private RawImage _picture;
         private RectTransform _map;
         private RectTransform _overlay;
@@ -79,7 +85,7 @@ namespace SurvivalGame.Menus
 
             Text close = UiKit.Label(root, string.Empty, 20, FontStyle.Italic, UiKit.Muted, TextAnchor.MiddleLeft);
             UiKit.Place(close.rectTransform, new Vector2(0f, 1f), new Vector2(40f, -92f), new Vector2(380f, 30f));
-            close.text = "M or Esc to close";
+            close.text = Debug.isDebugBuild ? "M or Esc to close   (dev: right-click teleports)" : "M or Esc to close";
 
             _you = new GameObject("You", typeof(RectTransform), typeof(ArrowGraphic)).GetComponent<ArrowGraphic>();
             _you.transform.SetParent(_map, false);
@@ -127,6 +133,14 @@ namespace SurvivalGame.Menus
             if (_toggle != null && Time.frameCount != _openedFrame && _toggle.WasPressedThisFrame() && !KeybindRow.IsBusy)
             {
                 MenuManager.Instance.Pop();
+                return;
+            }
+
+            if (DevClicked != null && Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame &&
+                TryMapToWorld(Mouse.current.position.ReadValue(), out Vector2 world))
+            {
+                MenuManager.Instance.Pop();
+                DevClicked(world);
                 return;
             }
 
@@ -347,6 +361,22 @@ namespace SurvivalGame.Menus
             float edge = MapSize * 0.5f - 12f;
             _you.rectTransform.anchoredPosition = new Vector2(Mathf.Clamp(point.x, -edge, edge), Mathf.Clamp(point.y, -edge, edge));
             _you.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -yaw);
+        }
+
+        // A screen point on the map to the world's x and z; false outside the map square.
+        private bool TryMapToWorld(Vector2 screen, out Vector2 world)
+        {
+            world = Vector2.zero;
+            Canvas canvas = _map.GetComponentInParent<Canvas>();
+            Camera eye = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(_map, screen, eye, out Vector2 local) ||
+                Mathf.Abs(local.x) > MapSize * 0.5f || Mathf.Abs(local.y) > MapSize * 0.5f)
+            {
+                return false;
+            }
+
+            world = local / (MapSize * 0.5f) * WorldRadius;
+            return true;
         }
 
         private static Transform LocalBody()
