@@ -1,4 +1,6 @@
 using System;
+using SurvivalGame.Combat;
+using SurvivalGame.Player;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -12,8 +14,14 @@ namespace SurvivalGame.SurvivalStats
     {
         [SerializeField, Min(1f)] private float _maxStamina = 100f;
 
-        [Tooltip("Stamina lost per second while sprinting.")]
-        [SerializeField, Min(0f)] private float _drainPerSecond = 10f;
+        [Tooltip("Stamina lost per second while sprinting in a fight (an enemy close, or hurt or acting lately).")]
+        [SerializeField, Min(0f)] private float _drainPerSecond = 12f;
+        [Tooltip("Stamina lost per second while sprinting with no fight around: crossing the map is cheap.")]
+        [SerializeField, Min(0f)] private float _travelDrainPerSecond = 3f;
+        [Tooltip("A living enemy (player, bot or mob) this close means a fight, in meters.")]
+        [SerializeField, Min(0f)] private float _combatRange = 25f;
+        [Tooltip("Being hurt, attacking, blocking or dodging counts as a fight for this long, in seconds.")]
+        [SerializeField, Min(0f)] private float _combatMemory = 6f;
         [Tooltip("Scales what attacks, dodges and other actions cost. 0.5 = half the stamina.")]
         [SerializeField, Min(0f)] private float _costMultiplier = 0.5f;
 
@@ -38,6 +46,12 @@ namespace SurvivalGame.SurvivalStats
 
         private float _regenAllowedTime;
         private float _lastSprintTime = float.NegativeInfinity;
+        private float _lastCombatTime = float.NegativeInfinity;
+        private float _nextCombatCheck;
+        private bool _enemyClose;
+        private float _lastHealth;
+        private PlayerIdentity _identity;
+        private Health _health;
 
         /// <summary>Raised whenever the stamina value or exhausted state changes.</summary>
         public event Action Changed;
@@ -51,11 +65,25 @@ namespace SurvivalGame.SurvivalStats
         /// <summary>Stamina from 0 (empty) to 1 (full).</summary>
         public float Normalized => _current.Value / _maxStamina;
 
+        /// <summary>Host only: true while sprinting costs the cheap travel rate (no fight around).</summary>
+        public bool IsTravelling => Time.time - _lastCombatTime > _combatMemory && !_enemyClose;
+
+        private void Awake()
+        {
+            _identity = GetComponent<PlayerIdentity>();
+            _health = GetComponent<Health>();
+        }
+
         public override void OnNetworkSpawn()
         {
             if (IsServer)
             {
                 _current.Value = _maxStamina;
+                if (_health != null)
+                {
+                    _lastHealth = _health.Current;
+                    _health.Changed += HandleHealthChanged;
+                }
             }
 
             _current.OnValueChanged += HandleValueChanged;
@@ -66,6 +94,21 @@ namespace SurvivalGame.SurvivalStats
         {
             _current.OnValueChanged -= HandleValueChanged;
             _isExhausted.OnValueChanged -= HandleExhaustedChanged;
+            if (_health != null)
+            {
+                _health.Changed -= HandleHealthChanged;
+            }
+        }
+
+        // Losing health means a fight.
+        private void HandleHealthChanged()
+        {
+            if (_health.Current < _lastHealth)
+            {
+                _lastCombatTime = Time.time;
+            }
+
+            _lastHealth = _health.Current;
         }
 
         /// <summary>Owner only: reports whether this player is sprinting.</summary>
@@ -102,6 +145,7 @@ namespace SurvivalGame.SurvivalStats
             {
                 SetCurrent(_current.Value - cost);
                 _regenAllowedTime = Time.time + _regenDelay;
+                _lastCombatTime = Time.time;
             }
 
             return true;
@@ -123,6 +167,7 @@ namespace SurvivalGame.SurvivalStats
             {
                 SetCurrent(_current.Value - amount);
                 _regenAllowedTime = Time.time + _regenDelay;
+                _lastCombatTime = Time.time;
             }
         }
 
@@ -145,10 +190,17 @@ namespace SurvivalGame.SurvivalStats
                 return;
             }
 
+            if (Time.time >= _nextCombatCheck)
+            {
+                _nextCombatCheck = Time.time + 0.25f;
+                _enemyClose = _identity != null && EnemyProximity.IsEnemyWithin(_identity, transform.position, _combatRange);
+            }
+
             if (_isSprinting.Value)
             {
                 _lastSprintTime = Time.time;
-                SetCurrent(_current.Value - _drainPerSecond * Time.deltaTime);
+                float drain = IsTravelling ? _travelDrainPerSecond : _drainPerSecond;
+                SetCurrent(_current.Value - drain * Time.deltaTime);
             }
             else if (!RegenPaused && Time.time >= _regenAllowedTime)
             {

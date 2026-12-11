@@ -316,31 +316,7 @@ namespace SurvivalGame.Combat
 
         private bool IsEnemyClose()
         {
-            float limit = _enemyRange * _enemyRange;
-            Vector3 here = transform.position;
-
-            foreach (PlayerIdentity other in PlayerIdentity.All)
-            {
-                if (other == _identity || !_identity.IsEnemyOf(other) || other.Parts.Health.IsDead)
-                {
-                    continue;
-                }
-
-                if ((other.Parts.HitTarget.LatestPosition - here).sqrMagnitude <= limit)
-                {
-                    return true;
-                }
-            }
-
-            foreach (HitTarget target in HitTarget.All)
-            {
-                if (target is MobHitTarget && !target.Health.IsDead && (target.LatestPosition - here).sqrMagnitude <= limit)
-                {
-                    return true;
-                }
-            }
-
-            return false;
+            return EnemyProximity.IsEnemyWithin(_identity, transform.position, _enemyRange);
         }
     }
 }

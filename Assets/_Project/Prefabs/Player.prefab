@@ -1729,7 +1729,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame.SurvivalStats.Stamina
   ShowTopMostFoldoutHeaderGroup: 1
   _maxStamina: 100
-  _drainPerSecond: 10
+  _drainPerSecond: 12
   _costMultiplier: 0.5
   _regenPerSecond: 25
   _regenDelay: 0.6
@@ -1754,8 +1754,8 @@ MonoBehaviour:
   _neckHeight: 1.4
   _torsoWidth: 0.46
   _walkSpeed: 4
-  _runSpeed: 6.5
-  _sprintSpeed: 9
+  _runSpeed: 7.5
+  _sprintSpeed: 11
   _doubleTapWindow: 0.3
   _crouchSpeed: 2
   _acceleration: 40

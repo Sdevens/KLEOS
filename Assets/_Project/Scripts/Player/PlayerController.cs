@@ -36,9 +36,13 @@ namespace SurvivalGame.Player
         [Header("Speeds (meters per second)")]
         [SerializeField, Min(0f)] private float _walkSpeed = 4f;
         [Tooltip("Holding Shift. Costs no stamina.")]
-        [SerializeField, Min(0f)] private float _runSpeed = 6.5f;
-        [Tooltip("Double-tap Shift and hold. Uses stamina.")]
-        [SerializeField, Min(0f)] private float _sprintSpeed = 9f;
+        [SerializeField, Min(0f)] private float _runSpeed = 7.5f;
+        [Tooltip("Double-tap Shift and hold. Uses stamina: little while travelling, a lot in a fight (see Stamina).")]
+        [SerializeField, Min(0f)] private float _sprintSpeed = 11f;
+        [Tooltip("Speed share on a road or a main city avenue (walking, running and sprinting alike).")]
+        [SerializeField, Min(1f)] private float _roadSpeedMultiplier = 1.2f;
+        [Tooltip("How quickly the road boost comes and goes, in seconds.")]
+        [SerializeField, Min(0.01f)] private float _roadBlendTime = 0.4f;
         [Tooltip("Longest gap between the two Shift taps that starts a sprint.")]
         [SerializeField, Min(0.05f)] private float _doubleTapWindow = 0.3f;
         [SerializeField, Min(0f)] private float _crouchSpeed = 2f;
@@ -88,6 +92,9 @@ namespace SurvivalGame.Player
         private float _lastShiftTap = -10f;
         private bool _sprintLatched;
         private bool _autoRunPaused;
+        private float _roadBoost;
+        private float _nextRoadCheck;
+        private bool _roadUnderfoot;
 
         /// <summary>Scales movement speed, for example while attacking.</summary>
         public float SpeedMultiplier { get; set; } = 1f;
@@ -136,6 +143,9 @@ namespace SurvivalGame.Player
         public bool IsFullSprint { get; private set; }
 
         public bool IsGrounded => _coyoteTimer > 0f;
+
+        /// <summary>Owner only: 0 off the road, 1 with the full road boost (it eases in and out).</summary>
+        public float RoadBoost => _roadBoost;
 
         /// <summary>On the owner's computer, whether the feet are on the ground; elsewhere null (only the owner knows).</summary>
         public bool? IsOwnerGrounded => IsSpawned && IsOwner ? IsGrounded : (bool?)null;
@@ -477,6 +487,18 @@ namespace SurvivalGame.Player
             _stamina.SetSprinting(IsFullSprint);
 
             float speed = _isCrouching.Value ? _crouchSpeed : IsFullSprint ? _sprintSpeed : IsSprinting ? _runSpeed : _walkSpeed;
+
+            // Roads are faster. Checked a few times a second (it is a grid lookup); eased so it never jolts.
+            if (Time.time >= _nextRoadCheck)
+            {
+                _nextRoadCheck = Time.time + 0.1f;
+                _roadUnderfoot = SurvivalGame.World.RoadMap.IsRoad(transform.position);
+            }
+
+            bool onRoad = _roadUnderfoot && IsGrounded && !_isCrouching.Value;
+            _roadBoost = Mathf.MoveTowards(_roadBoost, onRoad ? 1f : 0f, Time.deltaTime / _roadBlendTime);
+            speed *= Mathf.Lerp(1f, _roadSpeedMultiplier, _roadBoost);
+
             _horizontalVelocity = Vector3.MoveTowards(_horizontalVelocity, direction * (speed * SpeedMultiplier * MagicSpeedMultiplier),
                 _acceleration * Time.deltaTime);
         }

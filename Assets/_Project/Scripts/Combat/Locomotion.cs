@@ -23,8 +23,8 @@ namespace SurvivalGame.Combat
 
         [Header("Gait speeds (match the Player Controller), m/s")]
         [SerializeField, Min(0.1f)] private float _walkSpeed = 4f;
-        [SerializeField, Min(0.1f)] private float _runSpeed = 7f;
-        [SerializeField, Min(0.1f)] private float _sprintSpeed = 10.5f;
+        [SerializeField, Min(0.1f)] private float _runSpeed = 7.5f;
+        [SerializeField, Min(0.1f)] private float _sprintSpeed = 11f;
         [Tooltip("How quickly the measured speed follows the real one, in seconds. Smooths gait changes.")]
         [SerializeField, Min(0.01f)] private float _speedSmoothing = 0.1f;
 
