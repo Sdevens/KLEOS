@@ -10,11 +10,76 @@ How to read this file
 - **[not checked]** means it could not be checked at all without a second person, a gamepad, a real internet connection, or a
   real build.
 - **[compile only]** means the code was only compiled outside Unity: it was never run, not even by script. Test those first.
-- Last updated: 2026-12-10 (running legs under the body, smaller feet; movement feel and traversal: walk and run look, mantle and vault, ladders, faster travel and roads, pickup feed beside the inventory).
+- Last updated: 2026-12-10 (the Fates narrator: voice lines, subtitles, thread alive counter, scissor kill feed, The Tapestry, match intro; running legs under the body, smaller feet; movement feel and traversal: walk and run look, mantle and vault, ladders, faster travel and roads, pickup feed beside the inventory).
 
 Every test starts from the editor: open `Scenes/TestMap`, press Play. You land on the title screen.
 **F1 opens the developer panel**, also on the title screen. Its "Start an offline lobby (no internet)" button is the quickest way
 to test lobby features alone.
+
+---
+
+## 0000000. The Fates: narrator, thread motif and match intro (new) [script]
+Checked in play mode by script on 2026-12-10 (solo run, then a match with 4 bots; screenshots of the subtitles, the
+thread row, the kill feed, the intro sweep and the golden-thread descent). No recordings exist yet, so every line plays
+the soft placeholder hum. What still needs ears, eyes and keys is marked **By hand**.
+
+### Lines, subtitles and goals
+1. Play > Solo. During the intro (about 7.5 s) "The Fates" speak a match-start line; when Trial I begins Clotho speaks,
+   and the goals panel (top left) gets "Trial I: arm yourself".
+   - Expected: small subtitle in the lower third, the speaker's name in letter-spaced capitals over the line;
+     Clotho silver, Lachesis gold, Atropos crimson, all three pale gold. It fades in and out. Two lines never overlap.
+   - Script: match start, then Trial I, then (with bots) the gates line, then the first-death line, each in turn.
+2. Every line also lands in the journal (J): `Lachesis: "..."`.
+3. Settings > Accessibility > Narration subtitles off: no subtitle (the hum still plays). Settings > Audio >
+   Narrator voice (the Fates): changes the narration volume only.
+4. **By hand, ears:** while a Fate speaks, the rest of the game (thunder, swords) dips to about 40% and comes back.
+5. F1 > THE FATES (NARRATOR): every line of the script is a button. Click one: it plays at once with its subtitle
+   (no goal is set from here). "Queue it with the rules" sends it through the normal queue instead. Host: "Send to
+   everyone" plays it on every computer. "Snip" plays the scissor sound. A `*` marks lines that have a recording.
+
+### Rules worth checking
+1. **Deaths** (4 bots, F1 "Kill 1 bot" a few times): every death plays a soft snip on every computer. The first
+   death always gets "The first thread is cut. It begins." After that a death line at most every 20 s; the last
+   three deaths (3, 2, 1 left) always get a line. With 3+ starters, reaching 2 alive: "Two threads. One loom."
+   - Script: two bots killed at once: snip, then (after the critical gates line) the first-death line, then another.
+2. **Your death:** let a mob or a bot kill you: Atropos speaks to you only ("Your thread is cut..."). Left outside
+   when the gates close: "We warned you." In solo: "Even heroes are cut short."
+3. **Priority and spacing:** critical lines (gates open, 10 s left, the tunnel, the countdown, the arena fire) go
+   first and are never held back; other lines start at most once every 10 s, and a line that waited too long is
+   dropped.
+4. **Gates:** F1 "End this step now" to the window: Lachesis "The labyrinth opens...", the goal "Enter a tunnel".
+   Stay outside: with 10 s left Atropos says "Your thread grows short. Run." (only to you, only if outside).
+5. **Tunnel:** walk into the hidden corridor once the exits wait: "Rest, little threads..." (only to you), goal
+   "Rest in the passage".
+6. **Hints:** halfway through Trial I (timer 0.25x helps), up to two hints for challenges still open and possible
+   now (Artemis only at night, Apollo only by day without a storm); each one also becomes that challenge's goal.
+7. **Sigils:** win a challenge (F1 CHALLENGES, Win) and pick up the sigil: everyone else hears a claim line
+   (Zeus, Poseidon, Hades have their own), you hear "The gods have noticed you."
+8. **Low health:** drop under 25% health: "Your thread frays." (heal past half to hear it again, 45 s apart).
+9. **Sky:** F1 SKY "Force a storm now": "Father Zeus stirs." The sky passing sunrise or sunset: "The light is turning."
+10. **Trial III:** "The final trial..." (not in solo), the ring starting to close: "The loom tightens." Winner:
+    "Your thread is woven into legend..." Solo Trial III: the Minotaur wakes (Atropos), first roar (Lachesis),
+    victory (all three).
+11. Variants rotate: the same event does not repeat a line until its others have been heard, across matches too.
+
+### Thread motif
+1. Start a match with 4 bots. The status panel's alive count is a row of golden threads (one per contestant) with
+   the number beside it; "N of M alive" (or "gates open at N") under it.
+2. Kill a bot: a thread snaps from the right, the lower part falls and fades, the crimson stub swings and keeps
+   dangling.
+   - Script: two snapped stubs seen after two deaths.
+3. The kill feed at the top right, under credits: "Killer [scissors] Victim (weapon)", newest on top, fades after
+   7 s. Your own name is gold as killer and crimson as victim.
+4. The post-match screen is headed "THE TAPESTRY".
+5. Solo: the panel still says SOLO RUN (no threads).
+
+### Match intro
+1. Play > Solo, or start any match on the island: the camera sweeps round the island and dives toward your spawn
+   (about 4.5 s), then everyone comes down onto their spawn on a golden thread from the sky (3 s). The 3, 2, 1
+   numbers show only at the end. Then "Fight!".
+   - Script: screenshots of the sweep over the colosseum and of the descent with the thread.
+2. Practice (Sandbox) and bot-only batches keep the old short countdown.
+3. **By hand, Multiplayer Play Mode:** both editors see the same moment of the intro and the same lines.
 
 ---
 
