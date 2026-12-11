@@ -58,7 +58,7 @@ namespace SurvivalGame.Menus
             }
 
             MatchManager match = MatchManager.Instance;
-            _alive.text = match != null && match.IsSpawned ? $"{match.AliveCount} / {match.ContestantCount}" : string.Empty;
+            _alive.text = match != null && match.IsSpawned ? Loc.F("death.alive", match.AliveCount, match.ContestantCount) : string.Empty;
         }
     }
 }

@@ -138,7 +138,7 @@ namespace SurvivalGame.Menus
             {
                 _yours.text =
                     $"{Loc.T("post.place")}  {mine.Placement}    {Loc.T("post.kills")}  {mine.Kills}" +
-                    (solo ? $"    {MatchReport.MobKills} monsters" : string.Empty) +
+                    (solo ? $"    {Loc.T("post.monsters")}  {MatchReport.MobKills}" : string.Empty) +
                     $"    {Loc.T("post.damage")}  {mine.Damage}    {Loc.T("post.credits")}  {mine.Credits}\n" +
                     $"{Loc.T("post.trial")}  {trials[Mathf.Clamp(mine.Trial, 1, 3)]}    {Loc.T("post.time")}  {seconds / 60}:{seconds % 60:00}";
                 GameSettings.RecordMatch(won, mine.Kills + mine.MobKills, mine.Trial);

@@ -96,6 +96,7 @@ namespace SurvivalGame.Menus
             { "death.leave", "Leave match" },
             { "death.hint", "Left / Right or bumpers: next player    Esc: menu" },
             { "death.watching", "Watching {0}" },
+            { "death.alive", "{0} of {1} still alive" },
 
             // Post match
             { "post.tapestry", "T H E   T A P E S T R Y" },
@@ -107,6 +108,7 @@ namespace SurvivalGame.Menus
             { "post.nowinner", "Nobody survived." },
             { "post.place", "Placement" },
             { "post.kills", "Kills" },
+            { "post.monsters", "Monsters slain" },
             { "post.damage", "Damage" },
             { "post.credits", "Credits earned" },
             { "post.trial", "Reached" },
