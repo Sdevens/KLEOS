@@ -16,6 +16,7 @@ namespace SurvivalGame.DevTools.QA
             {
                 new QaStage("Menus", QaMenusStage.Run, 60f, false),
                 new QaStage("Solo Trial 1 world", QaSoloOutskirtsStage.Run, 240f, false),
+                new QaStage("World looks", QaWorldLooksStage.Run, 30f, true),
                 new QaStage("Solo player systems", QaSoloSystemsStage.Run, 120f, true),
                 new QaStage("Window 1, tunnel, merchant", c => QaTunnelStage.Run(c, TunnelGroup.CityWall), 180f, true),
                 new QaStage("Solo Trial 2 city", QaCityStage.Run, 150f, true),
@@ -23,6 +24,7 @@ namespace SurvivalGame.DevTools.QA
                 new QaStage("Solo Trial 3 Minotaur", QaArenaStage.Run, 120f, true),
                 new QaStage("Bot match", QaBotMatchStage.Run, 240f, false),
                 new QaStage("Practice", QaPracticeStage.Run, 90f, false),
+                new QaStage("Look book", QaLookStage.Run, 300f, false, true),
             };
         }
     }

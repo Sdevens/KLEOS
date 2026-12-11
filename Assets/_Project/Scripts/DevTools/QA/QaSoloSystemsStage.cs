@@ -162,9 +162,12 @@ namespace SurvivalGame.DevTools.QA
             yield return c.Wait(0.2f);
             int arrowsBefore = player.Inventory.GetTotal(arrow);
             int woodBefore = player.Inventory.GetCount(wood);
+            // A craft is refused mid-action (a weapon switch from the auto-equip above, a flinch): wait for idle.
+            SurvivalGame.Combat.PlayerCombat combat = player.GetComponent<SurvivalGame.Combat.PlayerCombat>();
+            yield return c.WaitUntil(() => combat == null || combat.Action == SurvivalGame.Combat.CombatAction.Idle, 4f);
             crafting.RequestCraft(wood, 1, feather, 1);
             yield return c.Wait(0.3f);
-            c.Check("Crafting starts", crafting.IsCrafting);
+            c.Check("Crafting starts", crafting.IsCrafting, combat != null ? "combat action " + combat.Action : string.Empty);
             yield return c.WaitUntil(() => !crafting.IsCrafting, 5f);
             int arrowsAfter = player.Inventory.GetTotal(arrow);
             c.Check("Wood + Feather makes 5 arrows", arrowsAfter - arrowsBefore == 5, $"{arrowsBefore} -> {arrowsAfter}");

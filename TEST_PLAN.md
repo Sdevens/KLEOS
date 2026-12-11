@@ -19,6 +19,7 @@ Rules
 | 0 | Editor checks | edit mode | every menu text key exists; optional world audit |
 | 1 | Menus | title screen, no game | title, Play, Settings, Profile, Credits screens; settings persist |
 | 2 | Solo Trial 1 world | solo run, Outskirts | solo rules, 2 sections, spawn, starting kit, mob and loot counts and where, satyr, mist wall, teleport tour (towns, sights, grottos, challenges, gates), Trial 1 challenges open/shut by section and won, day/night, storm |
+| 2b | World looks | same run | sky is KLEOS/Sky, fog, atmosphere volume, animated ocean, painted terrain, grass and flowers planted and drawn, every choppable tree stylized, no gray-box crowns left, ambient life |
 | 3 | Solo player systems | same run | auto-equip rules, armor %, crafting, a real fight with a Spartoi (mob hurts you, attack button kills it, +15 credits), a spell cast, solo pause holds the clock, inventory, map (+ right-click teleport), journal |
 | 4 | Window 1, tunnel, merchant | same run, gates open | damage off, tunnels open, walking a tunnel swaps into the hidden corridor, the hall, merchant buy/sell/screen, sealing, City loads and Outskirts unload, far exit opens, walking out into the city, Trial 2 starts, +40 credits, +1 Favor |
 | 5 | Solo Trial 2 city | same run, City | storm planned, mob count and kinds (Hoplite/Harpy), mobs inside the wall, district tour, Zeus only in a storm, the four city challenges won |
@@ -130,3 +131,17 @@ and layout.
 | Teleport to named places | lands on walkable ground | Auto (tour) |
 | Map right-click teleport | lands where clicked | Auto |
 | Fly / noclip | WASD + Space/C, through walls | Human (quick try) |
+
+
+### Visual overhaul (looks)
+| Feature | Working means | Check |
+|---|---|---|
+| Placeholder registry | every placeholder id used in code is registered, paths follow Replace/<Folder>/<id> | Auto (Editor checks) |
+| Sky, sun, moon, stars, clouds | sky dome follows the clock; storms darken it | Auto (in place) + Human (look book) |
+| Atmosphere and post-processing | one volume, graded by time, storm and area; night readable | Auto (in place) + Human (look book) |
+| Ocean | animated waves and foam replace the flat plane; collider kept | Auto (in place) + Human |
+| Painted terrain | KLEOS/Terrain on the island; rock on cliffs; regional colour | Auto (in place) + Human |
+| Grass and wildflowers | planted in the Outskirts only, never on roads or slabs; sway | Auto (planted, drawn) + Human |
+| Stylized trees | every choppable tree and builder plant restyled; chopping unchanged | Auto + Human |
+| Ambient life | butterflies, pollen, fireflies at night, birds, gulls | Auto (running) + Human |
+| Look book | views at dawn, noon, golden hour, night, storm into Overhaul/<label> | Run by hand (KLEOS > QA > Look Book) |

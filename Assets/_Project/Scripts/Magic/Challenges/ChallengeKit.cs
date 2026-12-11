@@ -107,7 +107,7 @@ namespace SurvivalGame.Magic
             Color key = new Color(color.r, color.g, color.b, glow);
             if (!Solid.TryGetValue(key, out Material material) || material == null)
             {
-                Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+                Shader shader = SurvivalGame.World.StylizedShader.Find();
                 material = new Material(shader) { color = color };
                 if (material.HasProperty("_BaseColor"))
                 {

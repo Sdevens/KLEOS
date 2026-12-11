@@ -129,13 +129,13 @@ namespace SurvivalGame.Magic
             view.Cooldown.fillMethod = Image.FillMethod.Vertical;
             view.Cooldown.fillOrigin = 0;
 
-            view.Name = HudLayout.Text(view.Frame.transform, "Name", 12, HudLayout.Parchment, TextAnchor.LowerCenter);
+            view.Name = HudLayout.Text(view.Frame.transform, "Name", 14, HudLayout.Parchment, TextAnchor.LowerCenter);
             HudLayout.Place(view.Name.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 4f),
                 new Vector2(Big - 4f, 18f));
             view.Name.horizontalOverflow = HorizontalWrapMode.Overflow;
 
             // The cast key, shown only on the chosen spell.
-            view.CastKey = HudLayout.KeyCap(view.Frame.transform, "F", 20f);
+            view.CastKey = HudLayout.KeyCap(view.Frame.transform, "F", 22f);
             RectTransform cap = (RectTransform)view.CastKey.transform.parent;
             HudLayout.Place(cap, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(4f, -4f), cap.sizeDelta);
 
@@ -300,6 +300,8 @@ namespace SurvivalGame.Magic
             }
 
             view.Rune.color = spell.Color;
+            // Only the chosen spell is named: the shrunken previews would be unreadable.
+            view.Name.gameObject.SetActive(selected);
             view.Name.text = spell.Name;
             view.Name.color = selected ? HudLayout.Parchment : HudLayout.Muted;
             float left = magic.GetCooldownLeft(slot);

@@ -16,6 +16,12 @@ things the suite can't reach (real keys and mouse, a second computer, a 720p win
 - **F1 > TRIALS**: "Solo at Trial 1 / 2 / 3", "End this step now", timer length 0.25x. **F1 > SKY AND CHALLENGES**: time of
   day, storm, open / go to / win any challenge. **VIEW AND PLAYER**: game speed 0.25x to 4x, god mode.
 
+### Looks (new: visual overhaul)
+- Play solo and walk the Outskirts at noon, then F1 > SKY > night, sunset and a storm. Is everything still easy to
+  read (players, mobs, items, paths)? Is anything too bright, too dark or too busy? Does the grass sway feel calm?
+- Compare `Overhaul/Before_LookBook` with the newest `Overhaul/Phase*` folder. Which places still feel flat?
+- Chop a tree with the axe: it still falls and regrows, with the new look.
+
 ### Solo (do these first)
 1. [ ] **Combat feel.** Play > Solo. Q for the axe, then F1 > GIVE ITEM: Dagger, Short Sword, Spear, Staff, Hunting Bow +
    arrows. F1 "Spawn Spartoi in front of me". Try each weapon: light combo, hold for heavy, running charge, jump attack

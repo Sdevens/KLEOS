@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.RegularExpressions;
 using SurvivalGame.DevTools.QA;
 using SurvivalGame.Menus;
@@ -37,6 +38,20 @@ namespace SurvivalGame.EditorTools
             Start(false, only);
         }
 
+        /// <summary>Renders the look book (fixed views at every time of day) into Overhaul/&lt;label&gt;.</summary>
+        public static void RunLookBook(string label)
+        {
+            UnityEngine.PlayerPrefs.SetString(QaLookStage.LabelKey, string.IsNullOrEmpty(label) ? "Latest" : label);
+            UnityEngine.PlayerPrefs.Save();
+            Start(false, "Look book");
+        }
+
+        [MenuItem("KLEOS/QA/Look Book (screenshots at every time of day)")]
+        public static void RunLookBookMenu()
+        {
+            RunLookBook("Latest");
+        }
+
         [MenuItem("KLEOS/QA/Open Report Folder")]
         public static void OpenFolder()
         {
@@ -54,6 +69,9 @@ namespace SurvivalGame.EditorTools
 
             List<string> lines = new List<string>();
             CheckTextKeys(lines);
+            List<string> registry = PlaceholderWindow.Check();
+            lines.Add($"{(registry.Count == 0 ? "PASS" : "FAIL")}|Placeholder registry: every id in code is registered|" +
+                      (registry.Count == 0 ? "ok" : string.Join("; ", registry.Take(12))));
             SessionState.SetString(QaRunner.AuditKey, string.Empty);
             if (audit)
             {

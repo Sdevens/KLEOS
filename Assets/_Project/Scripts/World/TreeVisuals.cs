@@ -29,6 +29,12 @@ namespace SurvivalGame.World
             _tree = GetComponent<ChoppableTree>();
         }
 
+        // The stylized tree replaces the gray-box boxes (looks only; the collider is on this object).
+        private void Start()
+        {
+            TreeLooks.Dress(_model, TreeLooks.SpeciesAt(transform.position));
+        }
+
         private void OnEnable()
         {
             _tree.Struck += HandleStruck;

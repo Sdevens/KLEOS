@@ -183,7 +183,7 @@ namespace SurvivalGame.EditorTools
             Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (material == null)
             {
-                material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                material = new Material(SurvivalGame.World.StylizedShader.Find());
                 AssetDatabase.CreateAsset(material, path);
             }
 

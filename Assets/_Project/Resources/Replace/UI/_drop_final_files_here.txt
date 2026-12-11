@@ -1,0 +1,1 @@
+Drop final files for KLEOS placeholders here, named by their registry id (see KLEOS > Placeholders > Registry Window or PLACEHOLDERS.md).

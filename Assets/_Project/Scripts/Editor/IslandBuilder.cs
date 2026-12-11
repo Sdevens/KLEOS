@@ -289,7 +289,7 @@ namespace SurvivalGame.EditorTools
             Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (material == null)
             {
-                material = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = new Color(0.08f, 0.32f, 0.5f) };
+                material = new Material(SurvivalGame.World.StylizedShader.Find()) { color = new Color(0.08f, 0.32f, 0.5f) };
                 material.SetFloat("_Smoothness", 0.9f);
                 AssetDatabase.CreateAsset(material, path);
             }

@@ -170,6 +170,11 @@ namespace SurvivalGame.DevTools.QA
             foreach (QaStage stage in stages)
             {
                 number++;
+                if (stage.OnlyWhenAsked && string.IsNullOrEmpty(_only))
+                {
+                    continue;
+                }
+
                 if (!string.IsNullOrEmpty(_only) && !Array.Exists(_only.Split('|'),
                         part => stage.Name.IndexOf(part.Trim(), StringComparison.OrdinalIgnoreCase) >= 0))
                 {

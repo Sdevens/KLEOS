@@ -209,7 +209,7 @@ namespace SurvivalGame.EditorTools
             Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (material == null)
             {
-                material = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = color };
+                material = new Material(SurvivalGame.World.StylizedShader.Find()) { color = color };
                 if (glows)
                 {
                     SurvivalGame.World.GlowMaterial.Apply(material, color * 2f);
@@ -673,7 +673,7 @@ namespace SurvivalGame.EditorTools
             Material stone = AssetDatabase.LoadAssetAtPath<Material>(StonePath);
             if (stone == null)
             {
-                stone = new Material(Shader.Find("Universal Render Pipeline/Lit")) { color = new Color(0.42f, 0.4f, 0.38f) };
+                stone = new Material(SurvivalGame.World.StylizedShader.Find()) { color = new Color(0.42f, 0.4f, 0.38f) };
                 AssetDatabase.CreateAsset(stone, StonePath);
             }
 

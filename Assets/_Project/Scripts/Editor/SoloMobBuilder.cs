@@ -217,7 +217,7 @@ namespace SurvivalGame.EditorTools
         {
             string path = $"{Folder}/Materials/{name}.mat";
             AssetDatabase.DeleteAsset(path);
-            Material material = like != null ? new Material(like) : new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            Material material = like != null ? new Material(like) : new Material(SurvivalGame.World.StylizedShader.Find());
             material.color = color;
             if (material.HasProperty("_BaseColor"))
             {
