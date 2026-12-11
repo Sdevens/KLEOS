@@ -54,7 +54,7 @@ namespace SurvivalGame.Combat
         [SerializeField] private Color _skin = new Color(0.86f, 0.68f, 0.52f);
         [Tooltip("Human legs. The height should match Leg Length on the Player Controller.")]
         [SerializeField] private Vector3 _legSize = new Vector3(0.2f, 0.82f, 0.2f);
-        [SerializeField] private Vector3 _footSize = new Vector3(0.2f, 0.1f, 0.32f);
+        [SerializeField] private Vector3 _footSize = new Vector3(0.12f, 0.08f, 0.25f);
 
         private readonly Transform[] _legs = new Transform[2];
         private readonly Transform[] _knees = new Transform[2];
@@ -208,7 +208,8 @@ namespace SurvivalGame.Combat
             Transform ankle = new GameObject("Ankle").transform;
             ankle.SetParent(knee, false);
             ankle.localPosition = new Vector3(0f, -shin, 0f);
-            WeaponModelBuilder.CreatePart(PrimitiveType.Cube, ankle, new Vector3(0f, -_footSize.y * 0.5f, _footSize.z * 0.25f),
+            // A human foot: about a seventh of the height long, under half as wide, heel just behind the ankle.
+            WeaponModelBuilder.CreatePart(PrimitiveType.Cube, ankle, new Vector3(0f, -_footSize.y * 0.5f, _footSize.z * 0.3f),
                 Quaternion.identity, _footSize, _skin);
 
             // Lines up with the hip when the knee is straight (see GetShinArmorAnchor).
@@ -249,21 +250,24 @@ namespace SurvivalGame.Combat
             float lean = Mathf.Sin(dress * Mathf.PI) * 16f * (dress < 1f ? 1f : 0f);
 
             // The legs first: how far the knees bend decides how far the hips (and the torso) drop.
-            float drop = UpdateLegs(t, dress < 1f ? Mathf.Sin(dress * Mathf.PI) : 0f);
+            float drop = UpdateLegs(t, dress < 1f ? Mathf.Sin(dress * Mathf.PI) : 0f, out float hipHeight);
 
-            // The torso also bobs, shifts its weight and leans with the stride and with momentum (the rig).
-            _pivot.SetLocalPositionAndRotation(Vector3.up * (_rig.Bounce - drop),
-                Quaternion.Euler(lean + _rig.Pitch, _bodyTurn * t + _rig.Twist, _rig.Roll));
+            // The torso also bobs, shifts its weight and leans with the stride and with momentum (the rig). It tips
+            // about the hips, where it meets the legs, so a lean bends the body at the hips instead of sliding the
+            // torso forward off the top of the legs (tipping about the feet did, and left the legs trailing behind).
+            Quaternion turn = Quaternion.Euler(lean + _rig.Pitch, _bodyTurn * t + _rig.Twist, _rig.Roll);
+            Vector3 hips = Vector3.up * hipHeight;
+            _pivot.SetLocalPositionAndRotation(Vector3.up * (_rig.Bounce - drop) + hips - turn * hips, turn);
         }
 
         // Poses both legs and returns how far the hips sink so the lower foot touches the ground.
-        private float UpdateLegs(float stance, float dressBend)
+        private float UpdateLegs(float stance, float dressBend, out float hipHeight)
         {
             float frac = _controller.StandingFraction;
             float length = _legSize.y;
             float thigh = length * _thighShare;
             float shin = length - thigh;
-            float hipHeight = length * frac;
+            hipHeight = length * frac;
             _legRoot.localScale = Vector3.one;
 
             // Crouching bends the knees (forward) until the feet reach the ground, instead of squashing the legs.

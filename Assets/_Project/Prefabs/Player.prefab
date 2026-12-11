@@ -2553,7 +2553,7 @@ MonoBehaviour:
   _stanceStride: 0.45
   _skin: {r: 0.86, g: 0.68, b: 0.52, a: 1}
   _legSize: {x: 0.2, y: 0.82, z: 0.2}
-  _footSize: {x: 0.2, y: 0.1, z: 0.32}
+  _footSize: {x: 0.12, y: 0.08, z: 0.25}
 --- !u!114 &1771272661746959218
 MonoBehaviour:
   m_ObjectHideFlags: 0

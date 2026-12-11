@@ -12,8 +12,10 @@ namespace SurvivalGame.Combat
     /// <see cref="Gait"/>, <see cref="Phase"/>, <see cref="Airborne"/> and <see cref="Traversal"/> as its parameters,
     /// and <see cref="FightStance"/> (legs) and <see cref="CharacterRig"/> (torso and arms) stop reading the poses below.
     /// </para>
-    /// The step phase moves with the distance travelled (one full cycle is two steps), so feet do not slide; the
-    /// stride, knee lift, bounce, lean, arm swing and shoulder twist all blend with the gait.
+    /// The step phase moves with the distance travelled (one full cycle is two steps). Hip and knee angles come from
+    /// <see cref="StrideCurves"/> (measured human walking, running and sprinting): the foot lands just ahead of the
+    /// hip, pushes back under it and swings forward with the knee folded, so the legs stay under the body. Bounce,
+    /// lean, arm swing and shoulder twist blend with the gait.
     /// </summary>
     [DefaultExecutionOrder(50)]
     public class Locomotion : MonoBehaviour
@@ -30,17 +32,13 @@ namespace SurvivalGame.Combat
 
         [Header("Stride (walk, run, sprint)")]
         [Tooltip("Meters covered by one full cycle (two steps).")]
-        [SerializeField] private Vector3 _cycleLength = new Vector3(2.0f, 2.9f, 3.7f);
-        [Tooltip("How far each leg swings forward and back from the hip, in degrees.")]
-        [SerializeField] private Vector3 _hipSwing = new Vector3(26f, 38f, 46f);
-        [Tooltip("How far the knee bends as the leg swings through, in degrees.")]
-        [SerializeField] private Vector3 _kneeLift = new Vector3(42f, 85f, 105f);
-        [Tooltip("How far the knee stays bent under the body's weight, in degrees.")]
-        [SerializeField] private Vector3 _kneeGive = new Vector3(4f, 12f, 16f);
+        [SerializeField] private Vector3 _cycleLength = new Vector3(2.0f, 3.1f, 3.9f);
+        [Tooltip("Scales the stride curves (hip and knee angles). 1 is the measured human gait.")]
+        [SerializeField] private Vector3 _strideScale = new Vector3(1f, 1f, 1f);
 
         [Header("Body (walk, run, sprint)")]
-        [Tooltip("Forward lean of the torso, in degrees.")]
-        [SerializeField] private Vector3 _lean = new Vector3(3f, 8f, 13f);
+        [Tooltip("Forward lean of the torso from the hips, in degrees. Real runners: about 5 jogging, 7 running, 10 sprinting.")]
+        [SerializeField] private Vector3 _lean = new Vector3(2f, 6f, 10f);
         [Tooltip("Rise of the body at the top of each step (walk) or in the air between steps (run), in meters.")]
         [SerializeField] private Vector3 _bounce = new Vector3(0.02f, 0.045f, 0.055f);
         [Tooltip("Sideways weight shift over the foot that is down, in degrees.")]
@@ -71,6 +69,7 @@ namespace SurvivalGame.Combat
         private readonly float[] _knee = new float[2];
         private readonly float[] _armPitch = new float[2];
         private readonly float[] _armRaise = new float[2];
+        private readonly float[] _gaitHip = new float[2];
 
         private PlayerController _controller;
         private Vector3 _lastPosition;
@@ -236,22 +235,24 @@ namespace SurvivalGame.Combat
             float run = Mathf.Clamp01(Gait - 1f);
             float ground = 1f - _air;
 
+            float scale = Blend(_strideScale) * moving;
             for (int side = 0; side < 2; side++)
             {
-                float phase = Phase + (side == Right ? Mathf.PI : 0f);
-                float s = Mathf.Sin(phase);
-                float c = Mathf.Cos(phase) * _direction;
-
-                // The leg is in the air while it swings forward (c > 0): that is when the knee folds.
-                float lift = Mathf.Pow(Mathf.Max(0f, c), 1.3f);
-                float hip = s * Blend(_hipSwing) * _direction * moving;
-                float knee = lift * Blend(_kneeLift) * moving + Blend(_kneeGive) * moving * (1f - lift);
+                // 0 is the foot touching down, then the stance, toe-off and the swing forward.
+                float u = (Phase + (side == Right ? Mathf.PI : 0f)) / (Mathf.PI * 2f);
+                StrideCurves.Sample(u, Gait, out float hip, out float knee);
+                _gaitHip[side] = hip;
+                hip *= scale;
+                knee *= scale;
 
                 _hip[side] = Mathf.Lerp(hip, _airHip * (side == Left ? 1f : 0.55f), _air);
                 _knee[side] = Mathf.Lerp(knee, _airKnee * (side == Left ? 1f : 0.8f), _air) + LandBend * ground;
+            }
 
-                // Arms swing against the legs: the left arm comes forward with the right leg.
-                float swing = Blend(_armSwing) * moving * (side == Left ? -s : s) * _direction;
+            for (int side = 0; side < 2; side++)
+            {
+                // Arms swing against the legs: each arm is furthest forward when the other leg's thigh is.
+                float swing = Blend(_armSwing) * moving * StrideCurves.SwingShare(_gaitHip[1 - side], Gait);
                 _armPitch[side] = Mathf.Lerp(swing, 25f, _air);
                 _armRaise[side] = _air * 0.25f;
             }

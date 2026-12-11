@@ -10,7 +10,7 @@ How to read this file
 - **[not checked]** means it could not be checked at all without a second person, a gamepad, a real internet connection, or a
   real build.
 - **[compile only]** means the code was only compiled outside Unity: it was never run, not even by script. Test those first.
-- Last updated: 2026-12-10 (movement feel and traversal: walk and run look, mantle and vault, ladders, faster travel and roads, pickup feed beside the inventory).
+- Last updated: 2026-12-10 (running legs under the body, smaller feet; movement feel and traversal: walk and run look, mantle and vault, ladders, faster travel and roads, pickup feed beside the inventory).
 
 Every test starts from the editor: open `Scenes/TestMap`, press Play. You land on the title screen.
 **F1 opens the developer panel**, also on the title screen. Its "Start an offline lobby (no internet)" button is the quickest way
@@ -29,6 +29,12 @@ and eyes is marked **By hand**.
      body leans more the faster you go, rocks a little over the foot that is down, and the free arm swings against
      the legs, elbow tucked at a run. Start and stop: a small springy lean, no snap.
    - Script: walk and run frame strips looked right (heel strike, passing pose, knee drive, lean).
+   - **Legs under the body (fixed 2026-12-10):** at run and sprint the planted foot lands under or just ahead of the
+     hips, the back foot pushes off only a little behind, and the heel folds up under the body as the leg swings
+     through. The legs must never trail out behind a forward-tipped torso; the torso bends at the hips. Feet are
+     small (0.25 m long, 0.12 m wide, about a seventh of the height), not blocks.
+   - Script: side and back renders at 4, 7.5 and 11 m/s (unspawned Player copies moved at fixed speed on a flat
+     floor) showed the foot ahead of the hip at contact and the torso sitting on the legs.
 2. Crouch (C) standing and walking: the knees bend, the legs are not squashed.
 3. Jump and land from a ledge: legs tuck in the air, a short knee dip on landing.
 4. Wear the leather leggings and boots (F1 give item, or the armory): knee pads and shin guards bend with the shin.
